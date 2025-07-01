@@ -1,0 +1,643 @@
+/* Modal Overlay */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modalContent {
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 1000px;
+  height: 90vh;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.modalHeader h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 1.25rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.closeButton:hover {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.modalBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+/* Form Section */
+.formSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  flex-shrink: 0;
+}
+
+.formRow {
+  display: flex;
+  gap: 1.2rem;
+  justify-content: flex-start;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  min-width: 110px;
+  max-width: 140px;
+  width: auto;
+}
+
+.formLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.125rem;
+}
+
+.formInput,
+.formSelect {
+  padding: 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: #1f2937;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.formInput:focus,
+.formSelect:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.formSelect {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  padding-right: 2rem;
+}
+
+.dateInputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.dateIcon {
+  position: absolute;
+  right: 0.5rem;
+  color: #64748b;
+  pointer-events: none;
+  font-size: 1rem;
+}
+
+.formInput[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Warehouse Selection Section */
+.warehouseSection {
+  background-color: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sectionHeader h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.selectionCount {
+  background-color: #3b82f6;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.warehouseList {
+  padding: 0;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.warehouseItem {
+  display: flex;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background-color: #ffffff;
+  position: relative;
+}
+
+.warehouseItem:last-child {
+  border-bottom: none;
+}
+
+.warehouseItem:hover {
+  background-color: #f8fafc;
+  border-left: 4px solid #3b82f6;
+  padding-left: calc(1.5rem - 4px);
+}
+
+.warehouseItem.selected {
+  background-color: #f0f9ff;
+  border-left: 4px solid #3b82f6;
+  padding-left: calc(1.5rem - 4px);
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.1);
+}
+
+.itemCheckbox {
+  margin-right: 1rem;
+  flex-shrink: 0;
+}
+
+.checkbox {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #d1d5db;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: white;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.warehouseItem.selected .checkbox {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+  color: white;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+.itemContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.primaryInfo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.warehouseName {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.warehouseCode {
+  font-size: 0.875rem;
+  color: #3b82f6;
+  font-weight: 500;
+  background-color: #eff6ff;
+  padding: 0.125rem 0.5rem;
+  border-radius: 12px;
+  border: 1px solid #dbeafe;
+}
+
+.secondaryInfo {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.infoItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.infoLabel {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.infoValue {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.itemActions {
+  margin-left: 1rem;
+  flex-shrink: 0;
+}
+
+.warehouseIcon {
+  font-size: 1.25rem;
+  color: #94a3b8;
+  transition: all 0.2s ease;
+}
+
+.warehouseItem:hover .warehouseIcon,
+.warehouseItem.selected .warehouseIcon {
+  color: #3b82f6;
+}
+
+/* Kilogram Section in Warehouse List */
+.kilogramSection {
+  display: flex;
+  align-items: center;
+  margin-left: 1rem;
+  margin-right: 1rem;
+  padding: 0.75rem;
+  background-color: #f0f9ff;
+  border: 2px solid #3b82f6;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.kilogramInputGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.kilogramLabel {
+  font-size: 0.75rem;
+  color: #1e40af;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.kilogramInputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.kilogramInput {
+  padding: 0.625rem 2.25rem 0.625rem 0.75rem;
+  border: 2px solid #dbeafe;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: #1e40af;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+  width: 110px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.kilogramInput:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  background-color: #f8fafc;
+}
+
+.kilogramInput::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.kilogramUnit {
+  position: absolute;
+  right: 0.625rem;
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+
+
+/* Modal Footer */
+.modalFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.leftActions,
+.rightActions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.formButton {
+  padding: 0.75rem 1.5rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  min-width: 80px;
+}
+
+.closeFormButton {
+  background-color: #6b7280;
+  color: white;
+}
+
+.closeFormButton:hover {
+  background-color: #4b5563;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.clearFormButton {
+  background-color: #f59e0b;
+  color: white;
+}
+
+.clearFormButton:hover {
+  background-color: #d97706;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.submitFormButton {
+  background-color: #10b981;
+  color: white;
+}
+
+.submitFormButton:hover {
+  background-color: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Scrollbar styling */
+.modalBody::-webkit-scrollbar,
+.warehouseList::-webkit-scrollbar {
+  width: 8px;
+}
+
+.modalBody::-webkit-scrollbar-track,
+.warehouseList::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb,
+.warehouseList::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.modalBody::-webkit-scrollbar-thumb:hover,
+.warehouseList::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Firefox scrollbar */
+.modalBody,
+.warehouseList {
+  scrollbar-color: #cbd5e1 #f1f5f9;
+  scrollbar-width: thin;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .modalContent {
+    max-width: 95%;
+  }
+  
+  .warehouseList {
+    max-height: 400px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .formRow {
+    flex-wrap: wrap;
+  }
+  
+  .formGroup {
+    flex: 1 1 calc(33.333% - 0.23rem);
+    min-width: 120px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .formGroup {
+    flex: 1 1 calc(50% - 0.175rem);
+    min-width: 110px;
+  }
+}
+
+@media (max-width: 768px) {
+  .modalOverlay {
+    padding: 0.5rem;
+  }
+  
+  .modalContent {
+    max-height: 95vh;
+  }
+  
+  .modalBody {
+    padding: 1rem;
+  }
+  
+  .formRow {
+    flex-direction: column;
+  }
+  
+  .formGroup {
+    flex: 1;
+    min-width: auto;
+  }
+  
+  .modalFooter {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+  
+  .leftActions,
+  .rightActions {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .formButton {
+    flex: 1;
+  }
+  
+  .formSection {
+    padding: 1rem;
+  }
+  
+  .warehouseItem {
+    padding: 0.75rem 1rem;
+  }
+  
+  .secondaryInfo {
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  
+  .primaryInfo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .warehouseItem {
+    flex-wrap: wrap;
+  }
+  
+  .kilogramSection {
+    width: 100%;
+    margin: 0.75rem 0 0 0;
+    justify-content: center;
+  }
+  
+  .sectionHeader {
+    padding: 0.75rem 1rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .formInput,
+  .formSelect {
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+  
+  .formLabel {
+    font-size: 0.8rem;
+  }
+  
+  .warehouseItem {
+    padding: 0.625rem 0.75rem;
+  }
+  
+  .warehouseName {
+    font-size: 0.9rem;
+  }
+  
+  .warehouseCode {
+    font-size: 0.8rem;
+    padding: 0.1rem 0.4rem;
+  }
+  
+  .infoLabel,
+  .infoValue {
+    font-size: 0.8rem;
+  }
+  
+  .itemCheckbox {
+    margin-right: 0.75rem;
+  }
+  
+  .itemActions {
+    margin-left: 0.75rem;
+  }
+  
+  .warehouseIcon {
+    font-size: 1rem;
+  }
+  
+  .kilogramInput {
+    padding: 0.5rem 2rem 0.5rem 0.5rem;
+    font-size: 0.8rem;
+    width: 100px;
+  }
+  
+  .kilogramLabel {
+    font-size: 0.7rem;
+  }
+  
+  .kilogramUnit {
+    font-size: 0.7rem;
+    right: 0.5rem;
+  }
+  
+  .selectionCount {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.6rem;
+  }
+} 

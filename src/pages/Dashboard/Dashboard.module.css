@@ -1,0 +1,596 @@
+.dashboard {
+  width: 100%;
+  background-color: #f8f9fa;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  color: #2d3748;
+}
+
+/* Sidebar Styles */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background-color: #ffffff;
+  padding: 2rem;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  overflow-y: auto;
+}
+
+.logo h2 {
+  color: #2d3436;
+  font-size: 1.75rem;
+  margin-bottom: 2.5rem;
+  font-weight: 600;
+}
+
+.nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nav li {
+  display: flex;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  margin-bottom: 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+}
+
+.nav li:hover {
+  background-color: #f1f2f6;
+}
+
+.nav li.active {
+  background-color: #0984e3;
+  color: white;
+}
+
+.icon {
+  margin-right: 1rem;
+  font-size: 1.2rem;
+}
+
+/* Main Content Styles */
+.main {
+  flex: 1;
+  padding: 2rem 3rem;
+  margin-left: 280px;
+  width: calc(100% - 280px);
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* Full width main content (no sidebar) */
+.mainFull {
+  flex: 1;
+  padding: 1.5rem 2rem;
+  width: 100%;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* Main content with sidebar */
+.mainWithSidebar {
+  flex: 1;
+  padding: 1.5rem 2rem;
+  margin-left: 260px;
+  width: calc(100% - 260px);
+  height: 100vh;
+  overflow-y: auto;
+  transition: all 0.3s ease;
+}
+
+/* Main content with collapsed sidebar */
+.mainWithCollapsedSidebar {
+  margin-left: 80px;
+  width: calc(100% - 80px);
+}
+
+/* Content Styles */
+.content {
+  padding: 0.5rem 0;
+}
+
+.greeting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.greeting h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.greeting p {
+  margin: 0;
+  color: #64748b;
+  font-size: 1rem;
+}
+
+.dateCard {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.calendarIcon {
+  color: #1976d2;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.dateCard span {
+  font-size: 0.875rem;
+  color: #64748b;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* Stats Grid */
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.statCard {
+  background-color: #ffffff;
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.statCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+}
+
+.statHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+}
+
+.statIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+.trendIndicator {
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.statInfo h3 {
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 0 0 0.5rem 0;
+}
+
+.statInfo p {
+  color: #1e293b;
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem 0;
+}
+
+.statPeriod {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+/* Dashboard Sections */
+.dashboardSections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+/* Section Header */
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.viewAllBtn {
+  padding: 0.5rem 1rem;
+  background-color: transparent;
+  border: none;
+  color: #1976d2;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.2s ease;
+}
+
+.viewAllBtn:hover {
+  background-color: rgba(25, 118, 210, 0.08);
+}
+
+/* Activity Section */
+.activitySection {
+  background-color: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  height: 100%;
+}
+
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.activityItem {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  transition: transform 0.2s ease;
+}
+
+.activityItem:hover {
+  transform: translateX(3px);
+  background-color: #f1f5f9;
+}
+
+.activityIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.activityContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 1;
+}
+
+.activityDetails p {
+  margin: 0 0 0.25rem 0;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.activityTime {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.activityStatus {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #10b981;
+  background-color: rgba(16, 185, 129, 0.1);
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+}
+
+/* Performance Section */
+.performanceSection {
+  background-color: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  height: 100%;
+}
+
+.periodSelector {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.periodSelector button {
+  padding: 0.5rem 1rem;
+  background-color: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.periodSelector button:hover {
+  background-color: #f1f5f9;
+}
+
+.periodActive {
+  background-color: #1976d2 !important;
+  color: white !important;
+}
+
+.chartPlaceholder {
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #f8fafc;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.chartIcon {
+  font-size: 3rem;
+  color: #1976d2;
+  margin-bottom: 1rem;
+}
+
+.chartPlaceholder p {
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.performanceStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.performanceItem h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.performanceItem p {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.progressBar {
+  height: 6px;
+  background-color: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 1200px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 992px) {
+  .dashboardSections {
+    grid-template-columns: 1fr;
+  }
+  
+  .performanceSection {
+    margin-top: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .mainWithSidebar, .mainWithCollapsedSidebar {
+    margin-left: 0;
+    width: 100%;
+    padding: 1rem;
+  }
+  
+  .greeting {
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+  }
+  
+  .dateCard {
+    width: 100%;
+    max-width: 300px;
+    justify-content: center;
+    padding: 0.75rem 1rem;
+    margin: 0 auto;
+  }
+  
+  .content {
+    padding-top: 0;
+  }
+  
+  /* Dashboard sections responsiveness */
+  .dashboardSections {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .activitySection, .performanceSection {
+    padding: 1.25rem;
+  }
+  
+  /* Section header responsiveness */
+  .sectionHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  
+  .periodSelector {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+  }
+  
+  .periodSelector button {
+    flex: 1;
+    text-align: center;
+    padding: 0.5rem 0.25rem;
+  }
+  
+  /* Activity items responsiveness */
+  .activityItem {
+    padding: 0.75rem;
+  }
+  
+  .activityContent {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .activityStatus {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 576px) {
+  .statsGrid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .statCard {
+    padding: 1rem;
+  }
+  
+  .statHeader {
+    margin-bottom: 0.75rem;
+  }
+  
+  .statInfo p {
+    font-size: 1.5rem;
+  }
+  
+  .mainWithSidebar, .mainWithCollapsedSidebar {
+    padding: 0.75rem;
+  }
+  
+  .greeting h1 {
+    font-size: 1.5rem;
+  }
+  
+  .greeting p {
+    font-size: 0.875rem;
+  }
+  
+  /* Performance chart responsiveness */
+  .chartPlaceholder {
+    height: 150px;
+  }
+  
+  .chartIcon {
+    font-size: 2.5rem;
+  }
+  
+  /* Performance stats responsiveness */
+  .performanceStats {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .search {
+    display: none;
+  }
+  
+  .dateCard {
+    padding: 0.5rem 0.75rem;
+    max-width: 200px;
+  }
+  
+  .dateCard span {
+    font-size: 0.8rem;
+  }
+} 
+
+.debugPanel {
+  margin: 20px 0;
+  padding: 15px;
+  background-color: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.debugPanel h3 {
+  margin-top: 0;
+  color: #2c3e50;
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.userInfo {
+  margin-bottom: 15px;
+}
+
+.userInfo p {
+  margin: 5px 0;
+  font-size: 14px;
+}
+
+.logoutButtonDebug {
+  background-color: #e74c3c;
+  color: white;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.logoutButtonDebug:hover {
+  background-color: #c0392b;
+} 

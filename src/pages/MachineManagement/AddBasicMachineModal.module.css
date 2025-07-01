@@ -1,0 +1,523 @@
+/* Modern Add Basic Machine Modal Styles */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(8px);
+  animation: overlayFadeIn 0.3s ease-out;
+}
+
+@keyframes overlayFadeIn {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(8px);
+  }
+}
+
+.modalContainer {
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 580px;
+  box-shadow: 
+    0 25px 50px -12px rgba(0, 0, 0, 0.25),
+    0 0 0 1px rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  animation: modalSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modalHeader {
+  background: white;
+  color: #1f2937;
+  padding: 24px 32px;
+  position: relative;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.modalHeader h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+  position: relative;
+  z-index: 1;
+}
+
+.closeButton {
+  position: absolute !important;
+  top: 20px !important;
+  right: 24px !important;
+  background: #f3f4f6 !important;
+  border: 1px solid #d1d5db !important;
+  color: #6b7280 !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px !important;
+  max-height: 32px !important;
+  border-radius: 50% !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.3s ease !important;
+  z-index: 2 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  outline: none !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+}
+
+.closeButton:hover {
+  background: #e5e7eb !important;
+  transform: rotate(90deg) !important;
+  border-color: #9ca3af !important;
+  color: #374151 !important;
+  text-decoration: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+.closeButton:focus {
+  background: #e5e7eb !important;
+  border-color: #4f46e5 !important;
+  color: #374151 !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2) !important;
+  outline: none !important;
+}
+
+.closeButton:active {
+  background: #d1d5db !important;
+  transform: rotate(90deg) scale(0.95) !important;
+  border-color: #9ca3af !important;
+}
+
+.modalForm {
+  padding: 32px;
+}
+
+.formSection {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.formRow.fullWidth {
+  grid-template-columns: 1fr;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formGroup label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 4px;
+  position: relative;
+}
+
+.labelWithIcon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 12px;
+  margin-bottom: -1px;
+  position: relative;
+  z-index: 1;
+}
+
+.labelWithIcon label {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.dropdownIcon {
+  color: #6b7280;
+  font-size: 0.875rem;
+  transition: all 0.3s ease;
+}
+
+.formGroup input {
+  padding: 14px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  color: #1f2937;
+  background: white;
+  transition: all 0.3s ease;
+  outline: none;
+  font-family: inherit;
+}
+
+.formGroup select {
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  font-size: 0.95rem;
+  color: #1f2937;
+  background: white;
+  transition: all 0.3s ease;
+  outline: none;
+  font-family: inherit;
+  width: 100%;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-image: none !important;
+  cursor: pointer;
+}
+
+/* Remove native dropdown arrows */
+.formGroup select::-ms-expand {
+  display: none;
+}
+
+.formGroup input:focus {
+  border-color: #4f46e5;
+  box-shadow: 
+    0 0 0 4px rgba(79, 70, 229, 0.1),
+    0 4px 12px rgba(79, 70, 229, 0.15);
+  transform: translateY(-1px);
+}
+
+.formGroup select:focus {
+  border-color: #4f46e5;
+  box-shadow: 
+    0 0 0 4px rgba(79, 70, 229, 0.1),
+    0 4px 12px rgba(79, 70, 229, 0.15);
+}
+
+.formGroup select:focus + .labelWithIcon,
+.labelWithIcon:has(+ select:focus) {
+  border-color: #4f46e5;
+  background: #f0f4ff;
+}
+
+.formGroup select:focus ~ .labelWithIcon .dropdownIcon,
+.labelWithIcon:has(+ select:focus) .dropdownIcon {
+  color: #4f46e5;
+  transform: rotate(180deg);
+}
+
+.formGroup input::placeholder {
+  color: #9ca3af;
+}
+
+/* Hover effects for dropdown labels */
+.labelWithIcon:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.labelWithIcon:hover .dropdownIcon {
+  color: #4f46e5;
+}
+
+
+
+/* Error States */
+.inputError {
+  border-color: #ef4444 !important;
+  background: #fef2f2 !important;
+}
+
+.inputError:focus {
+  box-shadow: 
+    0 0 0 4px rgba(239, 68, 68, 0.1),
+    0 4px 12px rgba(239, 68, 68, 0.15) !important;
+}
+
+.errorText {
+  color: #ef4444;
+  font-size: 0.8rem;
+  font-weight: 500;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Success Message */
+.successMessage {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  padding: 16px 24px;
+  margin: -32px -32px 24px -32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  animation: successSlideDown 0.4s ease-out;
+}
+
+@keyframes successSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Modal Footer */
+.modalFooter {
+  padding: 24px 32px 32px;
+  background: #f9fafb;
+  margin: 32px -32px -32px -32px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.modalFooterButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  align-items: center;
+}
+
+/* Button Styles */
+.cancelButton,
+.clearButton,
+.saveButton {
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  outline: none;
+}
+
+.cancelButton {
+  background: #f3f4f6;
+  color: #6b7280;
+  border: 1px solid #d1d5db;
+}
+
+.cancelButton:hover {
+  background: #e5e7eb;
+  color: #4b5563;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.clearButton {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.clearButton:hover {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+}
+
+.saveButton {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
+  border: 1px solid rgba(79, 70, 229, 0.3);
+  min-width: 120px;
+  justify-content: center;
+}
+
+.saveButton:hover:not(:disabled) {
+  background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 25px rgba(79, 70, 229, 0.4);
+}
+
+.saveButton:disabled {
+  background: #d1d5db;
+  color: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+  border-color: #d1d5db;
+}
+
+/* Focus states for accessibility */
+.cancelButton:focus,
+.clearButton:focus,
+.saveButton:focus {
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+  .modalContainer {
+    max-width: 95vw;
+    margin: 20px;
+    border-radius: 16px;
+  }
+  
+  .modalHeader {
+    padding: 20px 24px;
+  }
+  
+  .modalHeader h2 {
+    font-size: 1.25rem;
+  }
+  
+  .modalForm {
+    padding: 24px;
+  }
+  
+  .formRow {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .modalFooter {
+    padding: 20px 24px 24px;
+    margin: 24px -24px -24px -24px;
+  }
+  
+  .modalFooterButtons {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  
+  .cancelButton,
+  .clearButton,
+  .saveButton {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Loading animation */
+@keyframes buttonSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.saveButton:disabled svg {
+  animation: buttonSpin 1s linear infinite;
+}
+
+/* Additional specificity for close button to override global styles */
+.modalContainer .modalHeader .closeButton,
+.modalHeader button.closeButton,
+button.closeButton {
+  position: absolute !important;
+  top: 20px !important;
+  right: 24px !important;
+  background: #f3f4f6 !important;
+  border: 1px solid #d1d5db !important;
+  color: #6b7280 !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px !important;
+  max-height: 32px !important;
+  border-radius: 50% !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.3s ease !important;
+  z-index: 2 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  outline: none !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  font-family: inherit !important;
+  font-weight: normal !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+  user-select: none !important;
+  touch-action: manipulation !important;
+}
+
+.modalContainer .modalHeader .closeButton:hover,
+.modalHeader button.closeButton:hover,
+button.closeButton:hover {
+  background: #e5e7eb !important;
+  transform: rotate(90deg) !important;
+  border-color: #9ca3af !important;
+  color: #374151 !important;
+  text-decoration: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+.modalContainer .modalHeader .closeButton:focus,
+.modalHeader button.closeButton:focus,
+button.closeButton:focus {
+  background: #e5e7eb !important;
+  border-color: #4f46e5 !important;
+  color: #374151 !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2) !important;
+  outline: none !important;
+}
+
+.modalContainer .modalHeader .closeButton:active,
+.modalHeader button.closeButton:active,
+button.closeButton:active {
+  background: #d1d5db !important;
+  transform: rotate(90deg) scale(0.95) !important;
+  border-color: #9ca3af !important;
+} 

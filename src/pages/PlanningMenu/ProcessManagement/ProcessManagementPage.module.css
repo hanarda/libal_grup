@@ -1,0 +1,1463 @@
+.customerManagement {
+  padding: 0rem 1.5rem 1.5rem 1.5rem;
+  width: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Page Header Styles */
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.headerButtons {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.pageHeader h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.pageHeader p {
+  margin: 0;
+  color: #64748b;
+  font-size: 1rem;
+}
+
+.addButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background-color: #1976d2;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.addButton:hover {
+  background-color: #1565c0;
+}
+
+/* Table Card Styles */
+.tableCard {
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.tableHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.searchContainer {
+  position: relative;
+  width: 300px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #3b82f6;
+  font-size: 1rem;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 0.75rem 0.75rem 0.75rem 2.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: black;
+  transition: all 0.2s ease;
+  background-color: #f8fafc;
+}
+
+.searchInput::placeholder {
+  color: black;
+  opacity: 0.7;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  color: #1e40af;
+}
+
+.tableActions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.actionButton:hover {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+/* Scrollbar Styling */
+.tableContainer::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.tableContainer::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.tableContainer::-webkit-scrollbar-thumb {
+  background: #bfdbfe;
+  border-radius: 10px;
+  border: 2px solid #f1f5f9;
+}
+
+.tableContainer::-webkit-scrollbar-thumb:hover {
+  background: #93c5fd;
+}
+
+/* Firefox scrollbar */
+.tableContainer {
+  scrollbar-color: #bfdbfe #f1f5f9;
+  scrollbar-width: thin;
+}
+
+/* Table Container */
+.tableContainer {
+  overflow-x: auto;
+  overflow-y: auto;
+  flex: 1;
+  position: relative;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Table with fixed header */
+.table {
+  width: 100%;
+  min-width: 1100px; /* Decreased minimum width since we removed one column */
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-bottom: 0; /* Ensure no margin below table */
+}
+
+.table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* Column width adjustments - remove the 10th column style */
+/* We now control widths via JS state and colgroup, so these fixed widths can be removed or commented out */
+/*
+.table th:nth-child(1), 
+.table td:nth-child(1) {
+  width: 50px;
+  min-width: 50px;
+}
+
+.table th:nth-child(2), 
+.table td:nth-child(2) {
+  width: 70px;
+  min-width: 70px;
+}
+
+.table th:nth-child(3), 
+.table td:nth-child(3) {
+  width: 220px;
+  min-width: 220px;
+}
+
+.table th:nth-child(4), 
+.table td:nth-child(4) {
+  width: 240px;
+  min-width: 240px;
+}
+
+.table th:nth-child(5), 
+.table td:nth-child(5) {
+  width: 150px;
+  min-width: 150px;
+}
+
+.table th:nth-child(6), 
+.table td:nth-child(6) {
+  width: 120px;
+  min-width: 120px;
+}
+
+.table th:nth-child(7), 
+.table td:nth-child(7) {
+  width: 150px;
+  min-width: 150px;
+}
+
+.table th:nth-child(8), 
+.table td:nth-child(8) {
+  width: 100px;
+  min-width: 100px;
+}
+
+.table th:nth-child(9), 
+.table td:nth-child(9) {
+  width: 120px;
+  min-width: 120px;
+}
+*/
+
+/* Loading State */
+.loadingState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 0;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #dbeafe;
+  border-radius: 50%;
+  border-top: 3px solid #3b82f6;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loadingState p {
+  margin-top: 1rem;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Error State */
+.errorState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 0;
+}
+
+.errorState p {
+  color: #ef4444;
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: center;
+  padding: 1rem 2rem;
+  background-color: #fee2e2;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  max-width: 80%;
+}
+
+/* Table Styles */
+.table th, .table td {
+  padding: 1rem 1.5rem;
+  text-align: left;
+}
+
+.table th {
+  position: relative;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 500;
+  color: #4b5563;
+  background-color: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resizer {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 5px;
+  background: rgba(0, 0, 0, 0.1);
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.resizer:hover,
+.resizer.isResizing {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.resizableTable {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.resizableTable th {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.resizableTable td {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.table td {
+  font-size: 0.875rem;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.sortableHeader {
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+}
+
+.sortableHeader:hover {
+  background-color: #f1f5f9;
+}
+
+.sortAsc, .sortDesc {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.sortAsc {
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 6px solid #3b82f6;
+}
+
+.sortDesc {
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 6px solid #3b82f6;
+}
+
+.checkboxCell {
+  width: 40px;
+}
+
+/* Custom checkbox styling */
+.checkboxCell input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #3b82f6;
+  border-radius: 4px;
+  background-color: white;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.checkboxCell input[type="checkbox"]:checked {
+  background-color: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.checkboxCell input[type="checkbox"]:checked::before {
+  content: '✓';
+  position: absolute;
+  color: white;
+  font-size: 12px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.checkboxCell input[type="checkbox"]:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.nameCell {
+  font-weight: 500;
+  color: #1e293b;
+}
+
+.tableRow {
+  transition: background-color 0.2s ease;
+}
+
+.tableRow:nth-child(odd) {
+  background-color: white;
+}
+
+.tableRow:nth-child(even) {
+  background-color: #f5f8ff;
+}
+
+.tableRow:hover {
+  background-color: #edf2fd;
+}
+
+/* Status Badges */
+.statusBadge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.statusActive {
+  background-color: rgba(0, 194, 146, 0.15);
+  color: #00c292;
+}
+
+.statusInactive {
+  background-color: rgba(244, 67, 54, 0.15);
+  color: #f44336;
+}
+
+.statusPending {
+  background-color: rgba(255, 152, 0, 0.15);
+  color: #ff9800;
+}
+
+/* Actions Cell */
+.actionsCell {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.actionIconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  background-color: #f0f7ff;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  font-size: 0.75rem;
+  font-weight: 500;
+  min-width: 80px;
+  gap: 0.35rem;
+}
+
+.actionIconButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.1);
+}
+
+.actionIconButton:first-child {
+  color: #3b82f6;
+  border-color: #bfdbfe;
+}
+
+.actionIconButton:first-child:hover {
+  background-color: #dbeafe;
+}
+
+.actionIconButton:last-child {
+  color: #f43f5e;
+  border-color: #fecdd3;
+  background-color: #fff1f2;
+}
+
+.actionIconButton:last-child:hover {
+  background-color: #ffe4e6;
+}
+
+.editIcon {
+  color: #3b82f6;
+  font-size: 16px;
+}
+
+.deleteIcon {
+  color: #f43f5e;
+  font-size: 16px;
+}
+
+/* No Data State */
+.noData {
+  text-align: center;
+  padding: 3rem 0 !important;
+  color: #94a3b8;
+  font-size: 0.875rem;
+}
+
+/* Pagination Styles */
+.tablePagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  position: sticky;
+  bottom: 0;
+  background-color: white;
+  z-index: 10;
+  min-width: max-content;
+  width: 100%;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.05);
+  left: 0;
+}
+
+.paginationInfo {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.paginationControls {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.paginationButton {
+  padding: 0.5rem 1rem;
+  border: 1px solid #e2e8f0;
+  background-color: white;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.paginationButton:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.paginationButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.paginationNumber {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  background-color: white;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.paginationNumber:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.activePage {
+  background-color: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+
+.activePage:hover {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+/* Style for pagination ellipsis */
+.paginationEllipsis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.5rem;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 1200px) {
+  .searchContainer {
+    width: 250px;
+  }
+}
+
+@media (max-width: 992px) {
+  .tableActions {
+    display: none;
+  }
+  
+  .searchContainer {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .customerManagement {
+    padding: 1rem;
+  }
+  
+  .pageHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  
+  .addButton {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .tableHeader {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  
+  .searchContainer {
+    width: 100%;
+  }
+  
+  .tablePagination {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+  }
+  
+  .paginationControls {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Add new content layout to display table and details side by side */
+.contentLayout {
+  display: none; /* Keeping the class but hiding it in case it's referenced elsewhere */
+}
+
+/* Radio button styling (replacing checkboxes) */
+.radioCell {
+  width: 40px;
+}
+
+.radioControl {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+
+.radioControl input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.radioCheckmark {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  height: 18px;
+  width: 18px;
+  background-color: white;
+  border: 2px solid #3b82f6;
+  border-radius: 50%;
+}
+
+.radioControl input[type="radio"]:checked ~ .radioCheckmark {
+  background-color: white;
+}
+
+.radioCheckmark:after {
+  content: "";
+  position: absolute;
+  display: none;
+}
+
+.radioControl input[type="radio"]:checked ~ .radioCheckmark:after {
+  display: block;
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+
+/* Selected row styling */
+.selectedRow {
+  background-color: #dbeafe !important;
+}
+
+.selectedRow:hover {
+  background-color: #bfdbfe !important;
+}
+
+/* Customer Details Panel */
+.customerDetailsCard,
+.detailsHeader,
+.detailsActions,
+.detailsList,
+.detailItem,
+.detailIcon,
+.detailContent,
+.detailLabel,
+.detailValue,
+.detailsInlineTitle .customerName,
+.customerProfile,
+.fullWidthButton {
+  display: none;
+}
+
+/* Customer Details Inline (between header and table) */
+.customerDetailsInline {
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+
+.detailsInlineHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.detailsInlineTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.detailsInlineTitle h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.backButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.backButton:hover {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.detailsInlineActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.editButton, .deleteButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.editButton {
+  background-color: #dbeafe;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.editButton:hover {
+  background-color: #bfdbfe;
+}
+
+.deleteButton {
+  background-color: #fee2e2;
+  color: #ef4444;
+  border: 1px solid #fecaca;
+}
+
+.deleteButton:hover {
+  background-color: #fecaca;
+}
+
+.detailsInlineContent {
+  display: flex;
+  padding: 1.25rem 1.5rem;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.detailsInlineProfile {
+  display: flex;
+  gap: 1.25rem;
+  flex: 2;
+}
+
+.customerAvatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #3b82f6;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.customerName {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.customerName h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.customerContact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.contactItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.contactIcon {
+  color: #3b82f6;
+}
+
+.customerStats {
+  display: flex;
+  gap: 2rem;
+  flex: 1;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.statItem {
+  text-align: center;
+}
+
+.statValue {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 0.25rem;
+}
+
+.statLabel {
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Responsive adjustments for customer details */
+@media (max-width: 768px) {
+  .detailsInlineHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+  }
+  
+  .detailsInlineActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  
+  .detailsInlineContent {
+    flex-direction: column;
+    padding: 1rem;
+    gap: 1.5rem;
+  }
+  
+  .customerStats {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 576px) {
+  .editButton span, .deleteButton span {
+    display: none;
+  }
+  
+  .editButton, .deleteButton {
+    padding: 0.5rem;
+  }
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 1.25rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.closeButton:hover {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.customerOverview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+/* Action Buttons Menu */
+.actionButtonsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.actionMenuButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 90px;
+  gap: 0.5rem;
+}
+
+.actionMenuButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.actionMenuButton span {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Responsive adjustments for action buttons */
+@media (max-width: 768px) {
+  .actionButtonsContainer {
+    justify-content: center;
+    padding: 1rem;
+  }
+  
+  .actionMenuButton {
+    min-width: 80px;
+    padding: 0.5rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .actionButtonsContainer {
+    gap: 0.5rem;
+  }
+  
+  .actionMenuButton {
+    min-width: 70px;
+    padding: 0.5rem;
+  }
+  
+  .actionMenuButton span {
+    font-size: 0.7rem;
+  }
+}
+
+:global(body.resizing) {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+/* Column filters styling */
+.filterRow {
+  background-color: #f8fafc;
+  position: sticky;
+  top: 43px; /* Adjust based on the height of your header row */
+  z-index: 9;
+}
+
+.columnFilter {
+  width: 100%;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  color: #1e293b;
+}
+
+/* Style for the select dropdown in filters */
+select.columnFilter {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  padding-right: 2.5rem;
+  height: 38px;
+}
+
+.columnFilter:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+.columnFilter::placeholder {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+/* Make select inputs match text inputs */
+select.columnFilter {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  padding-right: 1.5rem;
+}
+
+/* Column search icon */
+.columnSearchIcon {
+  cursor: pointer;
+  color: #64748b;
+  font-size: 14px;
+  margin-left: 4px;
+  vertical-align: middle;
+  opacity: 0.6;
+  transition: opacity 0.2s, color 0.2s;
+  position: relative;
+  top: -1px;
+}
+
+.columnSearchIcon:hover {
+  opacity: 1;
+  color: #3b82f6;
+}
+
+.sortableHeader {
+  position: relative;
+}
+
+/* Filter Dropdown Styles */
+.filterDropdownContainer {
+  position: relative;
+}
+
+.filterDropdown {
+  position: absolute;
+  top: calc(100% + 5px); /* Position below the button */
+  right: 0;
+  width: 280px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.filterDropdownHeader {
+  padding: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.filterDropdownHeader h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.filterDropdownContent {
+  padding: 1rem;
+  max-height: 300px;
+  overflow-y: auto;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Add scrollbar styling for filter dropdown content */
+.filterDropdownContent::-webkit-scrollbar {
+  width: 6px;
+}
+
+.filterDropdownContent::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.filterDropdownContent::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.filterDropdownContent::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.filterDropdownContent {
+  scrollbar-color: #cbd5e1 #f1f5f9;
+  scrollbar-width: thin;
+}
+
+.columnVisibilityControls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.columnVisibilityLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  padding: 4px 0;
+}
+
+/* Custom checkbox styling with visible indicators */
+.customCheckbox {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  margin-right: 8px;
+}
+
+.hiddenCheckbox {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.checkboxIndicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #3b82f6;
+  border-radius: 4px;
+  background-color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.checkboxChecked {
+  background-color: #3b82f6;
+}
+
+.checkMark {
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.columnVisibilityLabel input[type="checkbox"]:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+@media (max-width: 768px) {
+  .filterDropdown {
+    width: 240px;
+    right: 0; /* Adjust if needed */
+    /* Ensure it doesn't go off-screen */
+    max-width: calc(100vw - 3rem); 
+  }
+}
+
+/* Date Range Filter Styles within Dropdown */
+.dateFilterSection {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0; /* Separator line */
+}
+
+.dateFilterHeader {
+  font-size: 0.8rem; /* Smaller header */
+  font-weight: 600;
+  color: #475569; /* Subdued color */
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.dateRangePicker {
+  margin-bottom: 0.75rem;
+  display: flex;
+  flex-direction: column; /* Stack label and inputs vertically */
+  gap: 0.5rem;
+}
+
+.dateRangeLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #334155;
+  margin-bottom: 0.25rem; /* Space between label and input groups */
+}
+
+.dateInputGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dateInputLabel {
+  font-size: 0.8rem;
+  color: #64748b;
+  width: 60px; /* Fixed width for alignment */
+  text-align: right;
+}
+
+.dateInputWrapper {
+  position: relative; /* Needed for absolute positioning of the icon */
+  display: flex; /* Align input and potential icon */
+  flex-grow: 1;
+}
+
+.dateInput {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  color: #334155;
+  background-color: white;
+  flex-grow: 1; /* Input takes available space in the wrapper */
+  padding-right: 2rem; 
+}
+
+.dateInputIcon {
+  position: absolute;
+  right: 0.6rem; /* Position icon on the right */
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b; /* Icon color */
+  font-size: 1rem; /* Icon size */
+  cursor: pointer; /* Make it clear the icon is clickable */
+}
+
+.dateInput:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+/* Style the calendar icon for date inputs */
+.dateInput::-webkit-calendar-picker-indicator {
+  /* Try to hide the default indicator */
+  opacity: 0;
+  background: transparent;
+  cursor: default; /* Remove pointer cursor if possible */
+  width: 0; /* Collapse if possible */
+  height: 0;
+}
+
+/* --- Clear Filter Buttons --- */
+.clearButton {
+  background-color: #fee2e2; /* Light red background */
+  color: #ef4444; /* Red text/icon color */
+  border: 1px solid #fecaca; /* Red border */
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex; /* Align icon and text if used */
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.clearButton:hover {
+  background-color: #fecaca;
+  color: #dc2626;
+}
+
+/* Specific positioning/styling */
+.clearColumnFilterButton {
+  /* Placed inside the first th of the filter row */
+  /* Adjust padding if needed to center */
+  padding: 0.4rem; /* Make it more square for icon */
+}
+
+.clearDateFilterButton {
+  /* Placed at the bottom of the date filter section in dropdown */
+  margin-top: 0.75rem; /* Space above the button */
+  width: 100%; /* Make it full width */
+  justify-content: center; /* Center text */
+}
+
+/* --- End Clear Filter Buttons --- */
+
+/* Quantity Change Modal Styles */
+.quantityOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.quantityOption {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: white;
+  font-weight: 500;
+  font-size: 1rem;
+}
+
+.quantityOption:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.quantityOption span {
+  flex: 1;
+  text-align: left;
+}
+
+/* Modal Overlay */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modalContent {
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 500px;
+  overflow: hidden;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modalHeader h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.modalBody {
+  padding: 1.5rem;
+} 

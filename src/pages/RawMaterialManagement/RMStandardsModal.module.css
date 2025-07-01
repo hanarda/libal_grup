@@ -1,0 +1,247 @@
+/* RMStandardsModal.module.css */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.modalContent {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  position: relative;
+  overflow: hidden;
+  animation: slideIn 0.3s ease-out;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modalTitle {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.modalDivider {
+  height: 1px;
+  background: linear-gradient(to right, #e0e0e0, #f0f0f0);
+  margin: 15px 0;
+}
+
+.addButton {
+  background: #4a6cf7;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.addButton:hover {
+  background: #3a5ce5;
+  transform: translateY(-1px);
+}
+
+.tableContainer {
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 15px 0;
+  border-radius: 8px;
+  border: 1px solid #eaeaea;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table thead {
+  position: sticky;
+  top: 0;
+  background: #f9fafc;
+  z-index: 1;
+}
+
+.table th {
+  padding: 14px 16px;
+  font-weight: 600;
+  color: #555;
+  border-bottom: 1px solid #eaeaea;
+  font-size: 0.9rem;
+}
+
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #333;
+}
+
+.table tr:hover {
+  background-color: #f8f9ff;
+}
+
+.selectedRow {
+  background-color: #f0f7ff !important;
+}
+
+.nameCell {
+  font-weight: 500;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.infoCell {
+  color: #666;
+  font-family: monospace;
+  background: #f7f8fb;
+  border-radius: 4px;
+  padding: 4px 8px;
+  display: inline-block;
+}
+
+.statusBadge {
+  background: #e6f7e6;
+  color: #25a425;
+  padding: 5px 10px;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.statusBadgeInactive {
+  background: #ffebee;
+  color: #e53935;
+  padding: 5px 10px;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.actionButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.toggleStatusButton {
+  background-color: #f1f5f9;
+  color: #334155;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.toggleStatusButton:hover {
+  background-color: #e2e8f0;
+}
+
+.editButton {
+  background-color: #eff6ff;
+  color: #3b82f6;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.editButton:hover {
+  background-color: #dbeafe;
+}
+
+.closeButton {
+  background: #f0f0f0;
+  color: #555;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 15px;
+  float: right;
+}
+
+.closeButton:hover {
+  background: #e0e0e0;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideIn {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.tableContainer::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.tableContainer::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.tableContainer::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 10px;
+}
+
+.tableContainer::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+  color: #666;
+  font-size: 1rem;
+}
+
+.error {
+  background-color: #fff1f0;
+  color: #cf1322;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  border: 1px solid #ffccc7;
+}
+
+.noData {
+  text-align: center;
+  padding: 30px 0;
+  color: #888;
+  font-style: italic;
+} 

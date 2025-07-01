@@ -1,0 +1,326 @@
+/* Styles based on CustomerAddressModal.module.css */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  overflow-y: auto;
+  padding: 1rem;
+  backdrop-filter: blur(4px);
+}
+
+.modalContainer {
+  background-color: white;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 900px; /* Adjusted width */
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.modalHeader h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.addPersonnelButton { /* Renamed */
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #0ea5e9; /* Changed color to match icon */
+  color: white;
+  border: none;
+}
+
+.addPersonnelButton:hover {
+  background-color: #0284c7;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  color: #64748b;
+  font-size: 1.25rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.closeButton:hover {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.modalContent {
+  padding: 1.25rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modalContent::-webkit-scrollbar {
+  width: 8px;
+}
+
+.modalContent::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.modalContent::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+  border: 2px solid #f1f5f9;
+}
+
+.modalContent::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.personnelList { /* Renamed */
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* Grid layout */
+  gap: 1rem;
+}
+
+.personnelItem { /* Renamed */
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+  background-color: #f8fafc;
+  transition: box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column; /* Stack details vertically */
+}
+
+.personnelItem:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.personnelHeader { /* Renamed */
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed #cbd5e1;
+}
+
+.personnelAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #0ea5e9; /* Match button color */
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.personnelNameTitle {
+  flex: 1;
+}
+
+.personnelName {
+  font-weight: 600;
+  color: #334155;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.personnelTitle {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin: 0.1rem 0 0 0;
+}
+
+.personnelDetails p { /* Renamed */
+  margin: 0.3rem 0;
+  font-size: 0.875rem;
+  color: #475569;
+  line-height: 1.5;
+  display: flex; /* Align icon and text */
+  align-items: center;
+  gap: 0.5rem;
+}
+
+
+.detailIcon {
+  color: #64748b;
+  min-width: 16px; /* Ensure icon alignment */
+}
+
+.noPersonnel { /* Renamed */
+  text-align: center;
+  padding: 2rem;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.noPersonnel svg {
+  margin-bottom: 0.5rem;
+}
+
+/* Button focus styles */
+.addPersonnelButton:focus, .closeButton:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.3); /* Adjusted focus color */
+}
+
+/* Loading and Error States */
+.loadingState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 0;
+  min-height: 200px;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #dbeafe;
+  border-radius: 50%;
+  border-top: 3px solid #3b82f6;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loadingState p {
+  margin-top: 1rem;
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.errorState {
+  padding: 2rem;
+  text-align: center;
+}
+
+.errorState p {
+  color: #ef4444;
+  font-size: 0.875rem;
+  padding: 1rem 1.5rem;
+  background-color: #fee2e2;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  display: inline-block;
+}
+
+/* Personnel Actions */
+.personnelActions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.editButton,
+.deleteButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #64748b;
+}
+
+.editButton:hover {
+  background-color: #dbeafe;
+  color: #3b82f6;
+  border-color: #bfdbfe;
+}
+
+.deleteButton:hover {
+  background-color: #fee2e2;
+  color: #ef4444;
+  border-color: #fecaca;
+}
+
+/* Name with Primary Badge */
+.nameWithBadge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.primaryBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f59e0b;
+  font-size: 0.75rem;
+}
+
+/* Add styles for the personnel header to accommodate the actions */
+.personnelHeader {
+  display: flex;
+  align-items: center;
+}
+
+/* Ensure the name/title section pushes the actions to the right */
+.personnelNameTitle {
+  flex: 1;
+} 

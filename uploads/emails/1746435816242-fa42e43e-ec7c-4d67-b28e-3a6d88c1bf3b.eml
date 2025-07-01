@@ -1,0 +1,751 @@
+Received: from DU0PR09MB6093.eurprd09.prod.outlook.com (2603:10a6:10:407::11)
+ by AS2PR09MB6008.eurprd09.prod.outlook.com with HTTPS; Thu, 27 Feb 2025
+ 06:21:58 +0000
+ARC-Seal: i=2; a=rsa-sha256; s=arcselector10001; d=microsoft.com; cv=pass;
+ b=VvWAEwyUCyGTFAxk1lJ4EXiMCCCVWcoqz4eY/RyW+mYUONdR8EkW/DsszBWAdRn/uJyDYhYho7kfLyot8cV+E6DLawCEXh/Anwdhlrs8RBuEe1rXhXEP3u6teyzIgndnuXAmY4Hf4TbQGX4+BSpre1d78KQQMGnUmVJZsWfImQZD68JfNwZjq05B3TL2qDhVlSI2yxscK0TyctnfapEB++DG/jp7TeXi1HmunJVknu0dgpOXlLaAeIXPbeio4LcJ9SU+xNQ/g7TQoogdIv3dYZyq35kGf/2aNfX7TYJfgx1R/Dza/EQWAnrHQQy9NH8rETLzIKVhMzuHfeFnGUpY+Q==
+ARC-Message-Signature: i=2; a=rsa-sha256; c=relaxed/relaxed; d=microsoft.com;
+ s=arcselector10001;
+ h=From:Date:Subject:Message-ID:Content-Type:MIME-Version:X-MS-Exchange-AntiSpam-MessageData-ChunkCount:X-MS-Exchange-AntiSpam-MessageData-0:X-MS-Exchange-AntiSpam-MessageData-1;
+ bh=T7gZCBM6PiSbdUbUMjh3Mr+YE13DrkYPFGBwPx3TG5Q=;
+ b=v1B1ZqPrd/0Ul4aAUojYuhm6kg+K6wkGtCzLTrDrJgfhFhMMgbRVqmwCjwjpUTZVKlFx0ned5PiH8BhEuh08uky3BLEoON1/5cbjoIKGr3U6rP60VU877+TLPEbCcgCHIm3ODWklJsV9F04IU6rZXJ+eTKeYqdOYadpoXlqUozyJvbz3ERTiPm+7WuVg8PhtoqXeeRsa+Ybg8z+PkLTCXrSnIlnazyzzZcEWZAeXAAT/G155v202rPYuyyuSLzeRU+Y+mWZwAxnnbiY5GlWW/hfNzvx688llMQePMdd0TIdQtY1krW543ezA+T92JjNUjpCRWIaENX8/2iDYQedPwA==
+ARC-Authentication-Results: i=2; mx.microsoft.com 1; spf=pass (sender ip is
+ 2a01:111:f403:c200::3) smtp.rcpttodomain=bakircay.edu.tr
+ smtp.mailfrom=habcarecro.com; dmarc=bestguesspass action=none
+ header.from=habcarecro.com; dkim=pass (signature was verified)
+ header.d=habcarecro.com; arc=pass (0 oda=1 ltdi=1
+ spf=[1,1,smtp.mailfrom=habcarecro.com] dkim=[1,1,header.d=habcarecro.com]
+ dmarc=[1,1,header.from=habcarecro.com])
+Received: from PA7P264CA0500.FRAP264.PROD.OUTLOOK.COM (2603:10a6:102:3da::17)
+ by DU0PR09MB6093.eurprd09.prod.outlook.com (2603:10a6:10:407::11) with
+ Microsoft SMTP Server (version=TLS1_2,
+ cipher=TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384) id 15.20.8466.20; Thu, 27 Feb
+ 2025 06:21:45 +0000
+Received: from AMS0EPF000001A0.eurprd05.prod.outlook.com
+ (2603:10a6:102:3da:cafe::b) by PA7P264CA0500.outlook.office365.com
+ (2603:10a6:102:3da::17) with Microsoft SMTP Server (version=TLS1_3,
+ cipher=TLS_AES_256_GCM_SHA384) id 15.20.8489.18 via Frontend Transport; Thu,
+ 27 Feb 2025 06:21:44 +0000
+Authentication-Results: spf=pass (sender IP is 2a01:111:f403:c200::3)
+ smtp.mailfrom=habcarecro.com; dkim=pass (signature was verified)
+ header.d=habcarecro.com;dmarc=bestguesspass action=none
+ header.from=habcarecro.com;compauth=pass reason=109
+Received-SPF: Pass (protection.outlook.com: domain of habcarecro.com
+ designates 2a01:111:f403:c200::3 as permitted sender)
+ receiver=protection.outlook.com; client-ip=2a01:111:f403:c200::3;
+ helo=DU2PR03CU002.outbound.protection.outlook.com; pr=C
+Received: from DU2PR03CU002.outbound.protection.outlook.com
+ (2a01:111:f403:c200::3) by AMS0EPF000001A0.mail.protection.outlook.com
+ (2603:10a6:20f:fff4:0:14:0:6) with Microsoft SMTP Server (version=TLS1_3,
+ cipher=TLS_AES_256_GCM_SHA384) id 15.20.8489.16 via Frontend Transport; Thu,
+ 27 Feb 2025 06:21:42 +0000
+ARC-Seal: i=1; a=rsa-sha256; s=arcselector10001; d=microsoft.com; cv=none;
+ b=ywl+p1D5u7Y6U6dojhyGF632VLhVV/K0J6XPtQS9UmkgkuQJNL0JhrAqYWnuARWAlvu+vtxSHn9BeIXpwSG/zgCEmzkVjsT1cX2d6I/Q7EZZkusIqyOJ0k6PA5TI+2w1Im4JMl7MIuqyztkkLQf1PwSTzCJ4ZSz1+SkYA64N5o0uTmbWQI78jMz7zU9uWSa/HcLguGlmdcC7aLsOXmk61oZ9/fyw8DQMjJptfPWBldugDxFkWhfWAS+W97JrsdBDM0Z8bbyrMaDRegfjOHXvblM6kxVnCKWkbAyTUvoQjc9tlxALKP3ImphEjX2ZbBPdm3X36BTNkfrQhNlL0OAOEQ==
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=microsoft.com;
+ s=arcselector10001;
+ h=From:Date:Subject:Message-ID:Content-Type:MIME-Version:X-MS-Exchange-AntiSpam-MessageData-ChunkCount:X-MS-Exchange-AntiSpam-MessageData-0:X-MS-Exchange-AntiSpam-MessageData-1;
+ bh=T7gZCBM6PiSbdUbUMjh3Mr+YE13DrkYPFGBwPx3TG5Q=;
+ b=fVBFESsag690puHnIUR2hsS6k2NLa88F+tb+M9GixaSisXd8P8wIUy2qxCQrN4k+/eE+ZwQXgWiPFLFJu5vimT5ZoisHWlw1ZfNunT5/6bwVsnxSNkGHjTq+J4GjcDoFEyVLg0PtdZtSTixOck2xp7ksoYMtd/TI+QBqQ/ooDYBtnGDi9C1nfEFXaL0lI5Pi2C42lE40t7ipYEuFzejCVuftzH3oZInJrSujLK9z5y90TUB2S6b1VVgw+8Ro0lrI06o8Z1gFOx97kLpy81pD99t86QoGEDDxCngd2jK8ToOOYRzQrPgAYoSkheBELAWCGhsyvF2e0nejjnk/WK7YUg==
+ARC-Authentication-Results: i=1; mx.microsoft.com 1; spf=pass
+ smtp.mailfrom=habcarecro.com; dmarc=pass action=none
+ header.from=habcarecro.com; dkim=pass header.d=habcarecro.com; arc=none
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=habcarecro.com;
+ s=selector2;
+ h=From:Date:Subject:Message-ID:Content-Type:MIME-Version:X-MS-Exchange-SenderADCheck;
+ bh=T7gZCBM6PiSbdUbUMjh3Mr+YE13DrkYPFGBwPx3TG5Q=;
+ b=raHyKDWGTPq6LmP4HLo6OvmfwvDVPrQt/AGrVrtOuqx1UI/a6QEuGupMAfZdPbUGKLSoSJTv/xx8qTGnV51AkfPqkUz6/IF3MzScrR2UaM5/GYlsoO3ZNRHIV9MgyIQR01sINdcnoOcZcOHeMcVxD5OASoV8wsTwNMT78B/q9yER8HNFYoXzJcTa+jJHCaKCYWfqX8JCdv57ajVuwn4W9F0yktTUPTVFpaDpQafQAIJdAsNpAPUYQBDE+Y+3mKFPamrNxJ2lhwav5QYQxjsngW/fBhUDxn/dNsFQL++FWM8YA705CUqrLNbwtUlgXVOAYt8Xy5KriRlEI7FgOPUCoQ==
+Received: from PAXPR10MB5349.EURPRD10.PROD.OUTLOOK.COM (2603:10a6:102:289::6)
+ by GV2PR10MB6621.EURPRD10.PROD.OUTLOOK.COM (2603:10a6:150:b9::14) with
+ Microsoft SMTP Server (version=TLS1_2,
+ cipher=TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384) id 15.20.8466.20; Thu, 27 Feb
+ 2025 06:21:28 +0000
+Received: from PAXPR10MB5349.EURPRD10.PROD.OUTLOOK.COM
+ ([fe80::edb:fcc5:7adf:7b13]) by PAXPR10MB5349.EURPRD10.PROD.OUTLOOK.COM
+ ([fe80::edb:fcc5:7adf:7b13%3]) with mapi id 15.20.8466.016; Thu, 27 Feb 2025
+ 06:21:28 +0000
+From: Hatice Alev <hatice.alev@habcarecro.com>
+To: Emre TURAN <emre.turan@bakircay.edu.tr>
+Subject: =?iso-8859-9?Q?=DDlt:_Is=FD___kalibrasyon__ila=E7___kit__takip__dosyas=FD?=
+ =?iso-8859-9?Q?_?=
+Thread-Topic: =?iso-8859-9?Q?Is=FD___kalibrasyon__ila=E7___kit__takip__dosyas=FD_?=
+Thread-Index: AQHbhvAMetsQUJzihEew045f053USbNasbh0
+Date: Thu, 27 Feb 2025 06:21:28 +0000
+Message-ID: <PAXPR10MB5349DFF11FAA643455979FC697CD2@PAXPR10MB5349.EURPRD10.PROD.OUTLOOK.COM>
+References: <PAXPR10MB5349771643B3EC1D626CB1DE97C02@PAXPR10MB5349.EURPRD10.PROD.OUTLOOK.COM>
+In-Reply-To: <PAXPR10MB5349771643B3EC1D626CB1DE97C02@PAXPR10MB5349.EURPRD10.PROD.OUTLOOK.COM>
+Accept-Language: tr-TR, en-US
+Content-Language: tr-TR
+X-MS-Has-Attach: yes
+X-MS-TNEF-Correlator:
+msip_labels:
+Authentication-Results-Original: dkim=none (message not signed)
+ header.d=none;dmarc=none action=none header.from=habcarecro.com;
+x-ms-traffictypediagnostic: PAXPR10MB5349:EE_|GV2PR10MB6621:EE_|AMS0EPF000001A0:EE_|DU0PR09MB6093:EE_|AS2PR09MB6008:EE_
+X-MS-Office365-Filtering-Correlation-Id: 6b2ecaf7-ad8e-4dd2-e9d6-08dd56f700f8
+x-ms-exchange-senderadcheck: 1
+x-ms-exchange-antispam-relay: 0
+X-Microsoft-Antispam-Untrusted: BCL:0;ARA:13230040|366016|1800799024|376014|8096899003|38070700018|13003099007|4053099003;
+X-Microsoft-Antispam-Message-Info-Original: =?us-ascii?Q?t7+O/X/+CitEsRj1Txu+Z1RJuf/9Z7N96S7ISG2BT9kPfwoIga007E4tkiVh?=
+ =?us-ascii?Q?JLwiQgSgXD4ec+/KKbfZ0bOa7xfui3SBmwmV4uC94IQHdQvLY7XVQpg2hd5k?=
+ =?us-ascii?Q?825K4iRF3YrYujKVEW2mmbZUQQYPQjBpzKI7KCmylds+hsYk7wxPyQSIgk39?=
+ =?us-ascii?Q?3k1ld2xU79jFgR4OcwHS6CZbfTnlK9Z2u5RcIvQDiO9lAphivbcY86yCSAVF?=
+ =?us-ascii?Q?octMED+nGryTBk2Qw2suIvvmumQmEnlZehgsn8wf2g1E5JrBhi0Q2p6dbBzL?=
+ =?us-ascii?Q?OeFgxXht3yqFSSvgnP1vkrMfpBL/j77bsh7C/Fm8ko1O8D53t2e0ZNzrc5O3?=
+ =?us-ascii?Q?z3S9AB0lTCtixVrSEIMYSZ8Vd/kgTGe2/L7grTt2a17ZpoknBQiDDsbE1fST?=
+ =?us-ascii?Q?NVYzUUn1EZiBAgX9WAq637vjCLxfJbQi7nVaykToYPeALc5EgnQAuNnVW4Bl?=
+ =?us-ascii?Q?Njf9RoM6lfgISXXy36jgdORcUpqRWsLeUp4ukaOuFT8lFUc1YPtwEhl3z131?=
+ =?us-ascii?Q?FB18OyL3wtsb7C4rIXTBGYkWWJb1Hisyq2ena7gk86sIdJxPxiCe8KCyGUL7?=
+ =?us-ascii?Q?cMGsEcnRONenvlXRD+XJnou45VjkVRRNx8UHfHT44fzgrYrZXSM4PHkLStnz?=
+ =?us-ascii?Q?OZCm9NVoKiYYugq3nLDlkgVlO5LlzDz9c3PJTpZeSGFFvDKODdEHGfOMvp+Y?=
+ =?us-ascii?Q?aa6JB2PI3SgKuix68me7veZ5KufkDks3Ajqmr23OeTaYYROXq/+D1mS40rJp?=
+ =?us-ascii?Q?ciqe7hVeDWfvYmN3u4sN30ficpvxS8ip1tZlcVZvk998pFmKbdKW25HObPWk?=
+ =?us-ascii?Q?qbZKeVVZ0R+bCz1an8qikHKdmyqDyDTohLoUn4Iva6PrJsy3lLWXpCd7WgoE?=
+ =?us-ascii?Q?lAuEP9cex5cmGgovGATuAnlMuWSyZH6ggLRnvaFEsmMpZcAlf95DSLqCodnW?=
+ =?us-ascii?Q?6xnffMhaj116N0G54H9FGMfIAcs6pG1JEmOMFh3PUx8poJ61iWrUUTtbsmId?=
+ =?us-ascii?Q?C1o4Mb6FC8+HuNZWbjK8kyn24reXYdHmWzpBhkZQFJzn9FxOKJUzzZPDCnTj?=
+ =?us-ascii?Q?CWqVxlJ9BItSuRHCtSY0LyjBN3r2dzho47YWaIgHXbd+TQBZyYaCI1P1iUoK?=
+ =?us-ascii?Q?cnp4ZDNCtVe/M+Euq7CBpfV9+uqjSMbhwTxYooPjZT4VzVK2QhEivaK5WoSz?=
+ =?us-ascii?Q?YVjmfegvPAaoAM5E84PiX9MGTvVzW4na4LJYNSCQLGexEj4KvEjRVnzZQ2+a?=
+ =?us-ascii?Q?/Abo+pZfTwH8xrIt6nVNY+ep1iuZxLPPjsgrpAbStLUU1eGjC3CCoDxSLcZD?=
+ =?us-ascii?Q?a2Sg5CLh1teiSkWxHPdzWDTZCATAUak9pP+P7yLE2OaGGw=3D=3D?=
+X-Forefront-Antispam-Report-Untrusted: CIP:255.255.255.255;CTRY:;LANG:tr;SCL:1;SRV:;IPV:NLI;SFV:NSPM;H:PAXPR10MB5349.EURPRD10.PROD.OUTLOOK.COM;PTR:;CAT:NONE;SFS:(13230040)(366016)(1800799024)(376014)(8096899003)(38070700018)(13003099007)(4053099003);DIR:OUT;SFP:1102;
+X-MS-Exchange-AntiSpam-MessageData-Original-ChunkCount: 1
+X-MS-Exchange-AntiSpam-MessageData-Original-0: =?iso-8859-9?Q?YO5Vz6MTAPTVf+UpcmGDk68Pe+XoK53+lfxKaAGpsXyYWEcBs0KC2MQ/Sk?=
+ =?iso-8859-9?Q?W2HT17YmpdzVzl2u3S4VBpgOWOnbvEdlBE8R1L2jJf+i30vX/K4FUCP+zQ?=
+ =?iso-8859-9?Q?+idy4/Qkgx5DZdYXCe/5oRTV5cGm5tY+kdgEqPm8vCow7R/GFi1/PG1SDX?=
+ =?iso-8859-9?Q?1skHObGJGJQTL9NobYSisOnp6PWP7V3k1heUnzwD+SEhDlugRUf3hC/QfP?=
+ =?iso-8859-9?Q?RbMhXmMi/DY8a7VGSLKaGkYfcZpoiOc1y+14Kehx0x3a0YzF3aHX3HKtId?=
+ =?iso-8859-9?Q?pFvejQaC46uJsS0xuN/RzZSld5vxdJH+9e1q//mQU4GsAXCiHi2SFrGdy7?=
+ =?iso-8859-9?Q?DkqJGkXxZdP5A/lBIXrdtg8WsseexuLkb9yQpW5vi9ndP7x1p4JKGSoWot?=
+ =?iso-8859-9?Q?j9YewkBVzDq4l/kH4F30zrgXX4qszz+YLan8mQHqFXcfHC3JqCB8nqlHoH?=
+ =?iso-8859-9?Q?fAFUwYX6uM6a7PHA/J44qNoM3b5MkeFro76WGk/4oFUiIEnmZUAquP/VJ5?=
+ =?iso-8859-9?Q?exvV2A12TueQH+1bZ5GBvoGGK0HPFWsk2DPUwU1EYYZTOMWn6sdvP8PC79?=
+ =?iso-8859-9?Q?79K/NuHT3VYj+xdIkDxki83tAjlX1KhNB2nC79k6UalHKPU1dmKcQEPNip?=
+ =?iso-8859-9?Q?knD4paom2WtTlffO8EVxZk1iGMl8Gh4FNnO5UDqS0j+Rn7E0yjl5SHlaEP?=
+ =?iso-8859-9?Q?HkYcGhuWn2rZFOaAfsMF2oBJ0Wq1t4W9Cmro5m1BZeanCGEe9uSyZRltu2?=
+ =?iso-8859-9?Q?UPlHqbuAyASjqODdcoN0wcdjb2c6V23a5iFrIDrqyMhOxoThHR2IOFlf4s?=
+ =?iso-8859-9?Q?SCTVk7ONe/bVTOrUTWWtF9G47ENZwBGye0qFddvrkLMjgFOTyJfSChcDFW?=
+ =?iso-8859-9?Q?wKEGNa+8eVEGZVOhONgCamNetrFlQCLdXuive9SJrtFKCA/+v0xX6kIGGa?=
+ =?iso-8859-9?Q?G8OWANFq+BkLmWfedpeR3EmDwiBIdAgOQMuQHvTz9GOaRmaOdHN9LG6RFD?=
+ =?iso-8859-9?Q?wzB6N1UoEibpoxl92LXvCaexGppjEsA8VLiAyWQbAR1KRBCzQEdz9+FhQB?=
+ =?iso-8859-9?Q?wnMGF09mRqjUpHM+P9DvtOesyoraCT27Ffmxc76d+zpO318zb2oeDDfMFX?=
+ =?iso-8859-9?Q?v4iwaG/rrvu8g9u2/ZeT+CJ1iKhoCMEBlV/8BNxXRuePE0J2xVWhrLDY/H?=
+ =?iso-8859-9?Q?FX2LUtw6XGp702iiyvtokTz/KW3sAIn6EG+2LUkezl7SdA+rtoGlYBYnzz?=
+ =?iso-8859-9?Q?IrtVkHqwTmFpuKagxrz2UAxXZSOI7d3/7yqnUYRghKoIiVPmf1GRHaWJK+?=
+ =?iso-8859-9?Q?Js7peQLDRQQA0ndH5ZINOwL/CYtPpI3AHZ6thUGEX3Xx5RaL5OQ1JtKml5?=
+ =?iso-8859-9?Q?f9Dlt7RHW+K2UKZqKaKZzlskaGglMVjAcs37XJz4vRveiYRvQFkZBPpjrQ?=
+ =?iso-8859-9?Q?94jNsFl8f0kugrjvFBuRBwTxNLd+HXIPwkZwuhhhE6XAKQYIQhlX0qcq22?=
+ =?iso-8859-9?Q?w23kLXxnvJshVXYfFIkrh9U65dcQ+uPsafFdyGj2AoBrslnNwo4fscWDmC?=
+ =?iso-8859-9?Q?hts1gq/RY0oSLRUYo8qDY5j692im5Wl8g9f8gcQOKvOIBSmlgqkZWV+bwE?=
+ =?iso-8859-9?Q?3lET9jCF66iPirx49utKigHcq/M70WZhqiL5aVXI6dX29TlUAdfOieZw?=
+ =?iso-8859-9?Q?=3D=3D?=
+Content-Type: multipart/mixed;
+	boundary="_004_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_"
+X-MS-Exchange-Transport-CrossTenantHeadersStamped: GV2PR10MB6621
+Return-Path: hatice.alev@habcarecro.com
+X-MS-Exchange-Organization-ExpirationStartTime: 27 Feb 2025 06:21:42.9702
+ (UTC)
+X-MS-Exchange-Organization-ExpirationStartTimeReason: OriginalSubmit
+X-MS-Exchange-Organization-ExpirationInterval: 1:00:00:00.0000000
+X-MS-Exchange-Organization-ExpirationIntervalReason: OriginalSubmit
+X-MS-Exchange-Organization-Network-Message-Id: 6b2ecaf7-ad8e-4dd2-e9d6-08dd56f700f8
+X-EOPAttributedMessage: 0
+X-EOPTenantAttributedMessage: c157b656-e7f1-44e0-873e-8355c4789818:0
+X-MS-Exchange-Organization-MessageDirectionality: Incoming
+X-MS-Exchange-Transport-CrossTenantHeadersStripped: AMS0EPF000001A0.eurprd05.prod.outlook.com
+X-MS-Exchange-Transport-CrossTenantHeadersPromoted: AMS0EPF000001A0.eurprd05.prod.outlook.com
+X-MS-PublicTrafficType: Email
+X-MS-Exchange-Organization-AuthSource: AMS0EPF000001A0.eurprd05.prod.outlook.com
+X-MS-Exchange-Organization-AuthAs: Anonymous
+X-MS-Office365-Filtering-Correlation-Id-Prvs: 5528dd0d-b464-467b-126f-08dd56f6f84f
+X-MS-Exchange-AtpMessageProperties: SA|SL
+X-MS-Exchange-Organization-SCL: 1
+X-Microsoft-Antispam: BCL:0;ARA:13230040|35042699022|31052699007|39142699007|13003099007|4053099003|8096899003;
+X-Forefront-Antispam-Report: CIP:2a01:111:f403:c200::3;CTRY:;LANG:tr;SCL:1;SRV:;IPV:NLI;SFV:NSPM;H:DU2PR03CU002.outbound.protection.outlook.com;PTR:mail-northeuropeazlp170120003.outbound.protection.outlook.com;CAT:NONE;SFS:(13230040)(35042699022)(31052699007)(39142699007)(13003099007)(4053099003)(8096899003);DIR:INB;
+X-MS-Exchange-CrossTenant-OriginalArrivalTime: 27 Feb 2025 06:21:42.8139
+ (UTC)
+X-MS-Exchange-CrossTenant-Network-Message-Id: 6b2ecaf7-ad8e-4dd2-e9d6-08dd56f700f8
+X-MS-Exchange-CrossTenant-Id: c157b656-e7f1-44e0-873e-8355c4789818
+X-MS-Exchange-CrossTenant-AuthSource: AMS0EPF000001A0.eurprd05.prod.outlook.com
+X-MS-Exchange-CrossTenant-AuthAs: Anonymous
+X-MS-Exchange-CrossTenant-FromEntityHeader: Internet
+X-MS-Exchange-Transport-CrossTenantHeadersStamped: DU0PR09MB6093
+X-MS-Exchange-Transport-EndToEndLatency: 00:00:15.7356509
+X-MS-Exchange-Processed-By-BccFoldering: 15.20.8466.015
+X-Microsoft-Antispam-Mailbox-Delivery:
+	ucf:0;jmr:0;auth:0;dest:I;ENG:(910001)(944506478)(944626604)(920097)(930097)(140003);
+X-Microsoft-Antispam-Message-Info:
+	=?iso-8859-9?Q?5TVNYB8V/248CmPVu9k2a6kOUCKG3ZR2gKtpV9iKN/UoRSsK3ppTzMrKQx?=
+ =?iso-8859-9?Q?8Ls4068Wf5SpcEtNNHzph+W9eC989v2U7eXFPwBpL6VOnuPXwx3ZLDqCQQ?=
+ =?iso-8859-9?Q?kx0lVMo0Uwh11Cq8UK8H0ptlxIZTaiAqE7vKTE7sKpyOYgr6E0Yx+vGJ2c?=
+ =?iso-8859-9?Q?X3kXX85Q6wj8osuDgu2Yt7SKG9a2uE1UAexnv/cqzDkk6+0uGhH4+k5nrx?=
+ =?iso-8859-9?Q?qqd5Bnv8xqkBKcx+I8S8EdkJ437ubrHjuBEj3bJLQkG+kf/DYkIk5o3Rqk?=
+ =?iso-8859-9?Q?/S90qK44l7gxqVMX/0LESOMY4n3xjXEC/7Pk2JGgAzV9i0t/iQSo18Tnta?=
+ =?iso-8859-9?Q?syhPKC8VBd6doGqVrrO4gchX7UmKWeEY436banzsO/4tTj3/7Fn4NIYWld?=
+ =?iso-8859-9?Q?3URwtyaZxzvygVU/KmvYMOacA8reMVFhiJy9cszJ+aK1mOo7iv2Fc02O71?=
+ =?iso-8859-9?Q?bzAkExPjLlftiZqPwshbVP5od1kbGTIp7O8eIZR4ryLks9A4J8I+7ldn3p?=
+ =?iso-8859-9?Q?slbdSXaBFyioi3T8W2vf8AN+IEqCdOc9PH3U2uRoPQlzUo0sScjrVhZ+FL?=
+ =?iso-8859-9?Q?0fVkAPxrMyJZYkxA0C0xE0gPTff+WFSuhrYg5zP3K4C9pMtOsv08dIOnLP?=
+ =?iso-8859-9?Q?P0Z/gC/LpLkEye5khj5qF8rwuStnnvq+RPA/uKe98gfN5VllbrgFL7SSkk?=
+ =?iso-8859-9?Q?fV2EvVrqcIpJyNbOb9LYFcNI1MOswuXRqkzNdVH/dtjnbw7LPecRM5ryQ2?=
+ =?iso-8859-9?Q?+oxbSy59Y8ORkoaYh8FrNyCRAJfSrd/W9lOlxYoHKXOEvtYsntTBwQ1SgM?=
+ =?iso-8859-9?Q?yP+su5uMhPv5B1y3MCILbHTziFXB2Umh2lZrbfp0oqkRUXbqxT2d/msmfu?=
+ =?iso-8859-9?Q?XmACZTk0hBnh+d72ym4rWgCrdNoUZfAKH7un8Uk7tgRvwMw35T5S8uOhje?=
+ =?iso-8859-9?Q?61fka5dl1lsqA94BCzr4ivmQbH/aqsnwPGqQRTNSD/O1ifEff3IpiJlpXx?=
+ =?iso-8859-9?Q?pN4mhCorOLSlz/tzzlci+a5RmyTbyqux2e5mERjaTVkJjyu3riyAWaeRuz?=
+ =?iso-8859-9?Q?V+5YXggMTV3ou+y60JlRNa0IOReJ/3RN/cCOGMmiOU0gWG80VVhHPbcBEq?=
+ =?iso-8859-9?Q?gHI5gqe/XPUGiJnVG/9uFGoJJO6t4t/3N6RkFNKNknQdu/RIsIqSMS0beG?=
+ =?iso-8859-9?Q?eu5akKG0i4vG1jInvkXkd2Evl2+rie28wuq7xUYKyOnYhOH42ccOPFSFdN?=
+ =?iso-8859-9?Q?cFRJQguHXO3KbY8cRjrRYsvtLVR6uXqg1k3iyDRUH4vP44Y59DkDoNAZWv?=
+ =?iso-8859-9?Q?zzwnPe71wBVqoUXrzpprFqhccvhrWtjXgSga4UIySyFlNPMtJoPvL3Jv26?=
+ =?iso-8859-9?Q?fjnF2c627hexf/biI45Yv+OZO0EinGIy2xydEEPY49e0ig8nd9Qp+VO2+z?=
+ =?iso-8859-9?Q?+aJ2L0awDKRyAXx9PTnBqiWbgfwN2kGrwhigAfIeFERq2gabnZ2Yp6jtxZ?=
+ =?iso-8859-9?Q?k/YhULStM8uNPdFxOUTcJgWxS+DLg0Ldtr3RoYOfgS/H7B/U/yV53onygZ?=
+ =?iso-8859-9?Q?1II8YDepg8dDWB+M+E0N/q24PxPIDqvwRnxDfOma+CabW1kRqfX25nwR9g?=
+ =?iso-8859-9?Q?SyPFZs2b4aqDuPAmcc32ZZvF4n6uj7LZPhLtrlZm+vldaCGEDDhbI84AHl?=
+ =?iso-8859-9?Q?tjhA1DpaTBoQz2UbvHodf5hDL+Ybkt70MctGle3lKKZ4GEVThQNP8yZDL/?=
+ =?iso-8859-9?Q?lS2vrvwK8PJ/R4XLmdlyQEfxxJb0V9MpRUgFJeriiD3JKvqJ+eVw5Sw5G2?=
+ =?iso-8859-9?Q?Sw68vXcV+FBJMyPp9LQ75epMOKVfM3ADYx9YukB7qVbF7jtr9lGQwAe440?=
+ =?iso-8859-9?Q?/+n/I9Vsrd1sNyToSAH4vLkY9ZPlfSCPzwVz1rdxyN24X6WCzh43fcleLU?=
+ =?iso-8859-9?Q?utxIijcJBnBvqdWzZi2c/YgGFpl0mh3wysvyDKOjotQKMQIdJn3yfUSdk4?=
+ =?iso-8859-9?Q?ytQFlw05nIEciy6MeialCzIaZUsziECu2NFKTZMY3hfyOUi8hlYhQ06jBT?=
+ =?iso-8859-9?Q?2A1Ge4OvKCzZ7M25MHWuEoY41iSYyrDt1Z3RejVy0VgJ04Si5Yc9VEI=3D?=
+MIME-Version: 1.0
+
+--_004_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_
+Content-Type: multipart/alternative;
+	boundary="_000_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_"
+
+--_000_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_
+Content-Type: text/plain; charset="iso-8859-9"
+Content-Transfer-Encoding: quoted-printable
+
+
+
+
+Hatice Alev
+
+Clinical Operation  Manager
+
+Mobile : +90 532 351 67 74
+
+Web: https://habcarecro.com/
+
+________________________________
+G=F6nderen: Hatice Alev
+G=F6nderildi: 24 =DEubat 2025 Pazartesi 22:20
+Kime: Nagihan Cici Sara=E7 <nagihan.cicisarac@habcarecro.com>
+Konu: Is=FD kalibrasyon ila=E7 kit takip dosyas=FD
+
+Klinik Ara=FEt=FDrma Kit Kabul Formu
+1. =C7ALI=DEMA B=DDLG=DDLER=DD
+
+  *
+Protokol Numaras=FD: ________________________
+  *
+Klinik Ara=FEt=FDrma Merkezi: ________________________
+  *
+Kabul Tarihi: //______
+
+2. G=D6NDER=DDC=DD B=DDLG=DDLER=DD
+
+  *
+Sponsor/CRO Ad=FD: ________________________
+  *
+Sevkiyat Tarihi: //______
+  *
+Takip Numaras=FD: ________________________
+
+3. KABUL ED=DDLEN K=DDT DETAYLARI
+Kit Tipi
+Lot Numaras=FD
+Son Kullanma Tarihi
+Miktar
+________
+___________
+//____
+______
+________
+___________
+//____
+______
+________
+___________
+//____
+______
+4. DURUM DE=D0ERLEND=DDRMES=DD
+________________________________
+5. KABUL EDEN YETK=DDL=DD
+
+  *
+Ad=FD ve Soyad=FD: ________________________
+  *
+G=F6revi/Unvan=FD: ________________________
+  *
+=DDmza: ________________________
+  *
+Tarih: //______
+
+6. EK A=C7IKLAMALAR
+________________________________
+________________________________
+Not: Eksik veya hasarl=FD kitlerin rapor edilmesi halinde sponsor/CRO ile d=
+erhal ileti=FEime ge=E7ilmelidir.
+
+
+
+--_000_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_
+Content-Type: text/html; charset="iso-8859-9"
+Content-Transfer-Encoding: quoted-printable
+
+<html><head>
+<meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Diso-8859-=
+9">
+<style type=3D"text/css" style=3D"display:none;"> P {margin-top:0;margin-bo=
+ttom:0;} </style>
+</head>
+<body dir=3D"ltr">
+<div style=3D"font-family: Aptos, Aptos_EmbeddedFont, Aptos_MSFontService, =
+Calibri, Helvetica, sans-serif; font-size: 12pt; color: rgb(0, 0, 0);">
+</div>
+<div class=3D"elementToProof" style=3D"font-family: Aptos, Aptos_EmbeddedFo=
+nt, Aptos_MSFontService, Calibri, Helvetica, sans-serif; font-size: 12pt; c=
+olor: rgb(0, 0, 0);">
+<br>
+</div>
+<div class=3D"elementToProof" style=3D"font-family: Aptos, Aptos_EmbeddedFo=
+nt, Aptos_MSFontService, Calibri, Helvetica, sans-serif; font-size: 12pt; c=
+olor: rgb(0, 0, 0);">
+<br>
+</div>
+<div class=3D"elementToProof" style=3D"font-family: Aptos, Aptos_EmbeddedFo=
+nt, Aptos_MSFontService, Calibri, Helvetica, sans-serif; font-size: 12pt; c=
+olor: rgb(0, 0, 0);">
+<br>
+</div>
+<div id=3D"Signature" class=3D"elementToProof">
+<div style=3D"font-family: Calibri, sans-serif; font-size: 12pt; color: rgb=
+(37, 111, 114);">
+Hatice Alev&nbsp;</div>
+<p style=3D"text-align: left; background-color: white; margin: 0cm; font-fa=
+mily: Calibri, sans-serif; font-size: 11pt; color: rgb(32, 31, 30);">
+<span style=3D"font-size: 12pt; color: rgb(37, 111, 114);">Clinical Operati=
+on &nbsp;Manager&nbsp;</span></p>
+<p style=3D"text-align: left; background-color: white; margin: 0cm; font-fa=
+mily: Calibri, sans-serif; font-size: 11pt; color: rgb(32, 31, 30);">
+<span style=3D"font-size: 12pt; color: rgb(37, 111, 114);">Mobile : +90 532=
+ 351 67 74</span></p>
+<p style=3D"text-align: left; background-color: white; margin: 0cm; font-fa=
+mily: Calibri, sans-serif; font-size: 11pt; color: rgb(32, 31, 30);">
+<span style=3D"font-size: 12pt; color: rgb(37, 111, 114);">Web: </span><spa=
+n style=3D"font-size: 12pt; color: rgb(5, 99, 193);"><u><a href=3D"https://=
+habcarecro.com/" target=3D"_blank" rel=3D"noopener noreferrer" data-auth=3D=
+"NotApplicable" data-safelink=3D"true" data-linkindex=3D"0" style=3D"color:=
+ rgb(5, 99, 193); margin: 0px;">https://habcarecro.com/</a></u></span></p>
+<span style=3D"font-size: 12pt;"><br>
+</span></div>
+<div id=3D"appendonsend"></div>
+<hr tabindex=3D"-1" style=3D"display:inline-block; width:98%">
+<div id=3D"divRplyFwdMsg" dir=3D"ltr"><font face=3D"Calibri, sans-serif" co=
+lor=3D"#000000" style=3D"font-size:11pt"><b>G=F6nderen:</b> Hatice Alev<br>
+<b>G=F6nderildi:</b> 24 =DEubat 2025 Pazartesi 22:20<br>
+<b>Kime:</b> Nagihan Cici Sara=E7 &lt;nagihan.cicisarac@habcarecro.com&gt;<=
+br>
+<b>Konu:</b> Is=FD kalibrasyon ila=E7 kit takip dosyas=FD </font>
+<div>&nbsp;</div>
+</div>
+<style type=3D"text/css" style=3D"display:none">
+<!--
+p
+	{margin-top:0;
+	margin-bottom:0}
+-->
+</style>
+<div dir=3D"ltr">
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>Klinik Ara=FEt=FDrma Kit Kabul Formu</b></div>
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>1. =C7ALI=DEMA B=DDLG=DDLER=DD</b></div>
+<ul data-spread=3D"false">
+<li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calib=
+ri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Protokol Numaras=FD: _____=
+___________________</div>
+</li><li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,=
+Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Klinik Ara=FEt=FDrma Merke=
+zi: ________________________</div>
+</li><li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,=
+Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Kabul Tarihi: <b>/</b>/___=
+___</div>
+</li></ul>
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>2. G=D6NDER=DDC=DD B=DDLG=DDLER=DD</b></div>
+<ul data-spread=3D"false">
+<li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calib=
+ri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Sponsor/CRO Ad=FD: _______=
+_________________</div>
+</li><li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,=
+Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Sevkiyat Tarihi: <b>/</b>/=
+______</div>
+</li><li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,=
+Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Takip Numaras=FD: ________=
+________________</div>
+</li></ul>
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>3. KABUL ED=DDLEN K=DDT DETAYLARI</b></div>
+<table class=3D"x_elementToProof">
+<tbody>
+<tr>
+<th style=3D"width:60.875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+Kit Tipi</div>
+</th>
+<th style=3D"width:99.125px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+Lot Numaras=FD</div>
+</th>
+<th style=3D"width:145.688px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+Son Kullanma Tarihi</div>
+</th>
+<th style=3D"width:48.3875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+Miktar</div>
+</th>
+</tr>
+<tr>
+<td style=3D"width:60.875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+________</div>
+</td>
+<td style=3D"width:99.125px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+___________</div>
+</td>
+<td style=3D"width:145.688px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>/</b>/____</div>
+</td>
+<td style=3D"width:48.3875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+______</div>
+</td>
+</tr>
+<tr>
+<td style=3D"width:60.875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+________</div>
+</td>
+<td style=3D"width:99.125px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+___________</div>
+</td>
+<td style=3D"width:145.688px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>/</b>/____</div>
+</td>
+<td style=3D"width:48.3875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+______</div>
+</td>
+</tr>
+<tr>
+<td style=3D"width:60.875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+________</div>
+</td>
+<td style=3D"width:99.125px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+___________</div>
+</td>
+<td style=3D"width:145.688px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>/</b>/____</div>
+</td>
+<td style=3D"width:48.3875px; height:22px">
+<div style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Cali=
+bri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+______</div>
+</td>
+</tr>
+</tbody>
+</table>
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>4. DURUM DE=D0ERLEND=DDRMES=DD</b></div>
+<hr>
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>5. KABUL EDEN YETK=DDL=DD</b></div>
+<ul data-spread=3D"false">
+<li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calib=
+ri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Ad=FD ve Soyad=FD: _______=
+_________________</div>
+</li><li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,=
+Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">G=F6revi/Unvan=FD: _______=
+_________________</div>
+</li><li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,=
+Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">=DDmza: __________________=
+______</div>
+</li><li style=3D"font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,=
+Calibri,Helvetica,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<div style=3D"margin-top:1em; margin-bottom:1em">Tarih: <b>/</b>/______</di=
+v>
+</li></ul>
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>6. EK A=C7IKLAMALAR</b></div>
+<hr>
+<hr>
+<div class=3D"x_elementToProof" style=3D"margin-top:1em; margin-bottom:1em;=
+ font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica=
+,sans-serif; font-size:12pt; color:rgb(0,0,0)">
+<b>Not:</b>&nbsp;Eksik veya hasarl=FD kitlerin rapor edilmesi halinde spons=
+or/CRO ile derhal ileti=FEime ge=E7ilmelidir.</div>
+<div class=3D"x_elementToProof" style=3D"font-family:Aptos,Aptos_EmbeddedFo=
+nt,Aptos_MSFontService,Calibri,Helvetica,sans-serif; font-size:12pt; color:=
+rgb(0,0,0)">
+<br>
+</div>
+<div class=3D"x_elementToProof" style=3D"font-family:Aptos,Aptos_EmbeddedFo=
+nt,Aptos_MSFontService,Calibri,Helvetica,sans-serif; font-size:12pt; color:=
+rgb(0,0,0)">
+<br>
+</div>
+</div>
+</body>
+</html>
+
+--_000_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_--
+
+--_004_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;
+	name="Klinik_Arastirma_kalibrasyon   takibi.xlsx"
+Content-Description: Klinik_Arastirma_kalibrasyon   takibi.xlsx
+Content-Disposition: attachment;
+	filename="Klinik_Arastirma_kalibrasyon   takibi.xlsx"; size=10566;
+	creation-date="Mon, 24 Feb 2025 19:14:27 GMT";
+	modification-date="Thu, 27 Feb 2025 06:21:12 GMT"
+Content-Transfer-Encoding: base64
+
+UEsDBBQABgAIAAAAIQB8bJgWaQEAAKAFAAATAAgCW0NvbnRlbnRfVHlwZXNdLnhtbCCiBAIooAAC
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADM
+lN9qwjAUxu8He4eS29FEHYwxrF7sz+UmzD1A1pzaYJqEnOj07XcadYzRKaKw3TS0yfm+X0+Sbzhe
+NSZbQkDtbMH6vMcysKVT2s4K9jZ9ym9ZhlFaJY2zULA1IBuPLi+G07UHzKjaYsHqGP2dEFjW0Ejk
+zoOlmcqFRkZ6DTPhZTmXMxCDXu9GlM5GsDGPrQYbDR+gkgsTs8cVfd6QBDDIsvvNwtarYNJ7o0sZ
+iVQsrfrhkm8dOFWmNVhrj1eEwUSnQzvzu8G27oVaE7SCbCJDfJYNYYiVER8uzN+dm/P9Ih2Urqp0
+CcqVi4Y6wNEHkAprgNgYnkbeSG133Hv802IUaeifGaT9vyR8JMfgn3Bc/xFHpPMPIj1P35Ikc2AD
+MK4N4LmPYRI95FzLAOo1BkqKswN8197HQfdoEpxHSpQAx3dhFxltde5JCELU8BUaXZfvy5HS6OS2
+Q5t3ClSHt0j5OvoEAAD//wMAUEsDBBQABgAIAAAAIQC1VTAj9AAAAEwCAAALAAgCX3JlbHMvLnJl
+bHMgogQCKKAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAArJJNT8MwDIbvSPyHyPfV3ZAQQkt3QUi7IVR+gEncD7WNoyQb3b8nHBBUGoMDR3+9
+fvzK2908jerIIfbiNKyLEhQ7I7Z3rYaX+nF1ByomcpZGcazhxBF21fXV9plHSnkodr2PKqu4qKFL
+yd8jRtPxRLEQzy5XGgkTpRyGFj2ZgVrGTVneYviuAdVCU+2thrC3N6Dqk8+bf9eWpukNP4g5TOzS
+mRXIc2Jn2a58yGwh9fkaVVNoOWmwYp5yOiJ5X2RswPNEm78T/XwtTpzIUiI0Evgyz0fHJaD1f1q0
+NPHLnXnENwnDq8jwyYKLH6jeAQAA//8DAFBLAwQUAAYACAAAACEAi3fEEeQCAACgBgAADwAAAHhs
+L3dvcmtib29rLnhtbKRVyW7bMBC9F+g/ELwrEuUljhA5iOMENdIWQZvlYiCgJdoiQpEqSXlBkO/p
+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
+SwUGAAAAAAwADAAMAwAAJCYAAAAA
+
+--_004_PAXPR10MB5349DFF11FAA643455979FC697CD2PAXPR10MB5349EURP_--

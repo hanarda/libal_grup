@@ -1,0 +1,316 @@
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(240, 244, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  backdrop-filter: blur(2px);
+  animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modalContent {
+  background: rgba(255,255,255,0.98);
+  border-radius: 22px;
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.10);
+  padding: 2.5rem 2.5rem 2.2rem 2.5rem;
+  min-width: 420px;
+  min-height: 260px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  backdrop-filter: blur(8px) saturate(1.1);
+  border: 1.5px solid rgba(200,210,255,0.13);
+  animation: scaleIn 0.35s cubic-bezier(.23,1.12,.32,1) both;
+}
+
+@keyframes scaleIn {
+  0% { opacity: 0; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.modalTitle {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.5rem;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+.divider {
+  width: 60px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e74c3c 0%, #ffc107 50%, #17b6c9 100%);
+  margin-bottom: 1.5rem;
+  opacity: 0.85;
+}
+
+.cardsContainer {
+  display: flex;
+  gap: 2.2rem;
+  margin-top: 0.2rem;
+}
+
+.card {
+  width: 128px;
+  height: 128px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 18px 0 rgba(0,0,0,0.07);
+  font-weight: 600;
+  font-size: 1.13rem;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s, box-shadow 0.18s;
+  border: 2.5px solid rgba(200,210,255,0.13);
+  background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 100%);
+}
+.card:hover {
+  transform: translateY(-7px) scale(1.06) rotate(-1deg);
+  box-shadow: 0 10px 32px 0 rgba(0,0,0,0.10);
+  z-index: 2;
+}
+.card::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; right: 0; bottom: 0;
+  border-radius: 16px;
+  pointer-events: none;
+  opacity: 0.10;
+  background: radial-gradient(circle at 70% 30%, #fff 0%, transparent 70%);
+}
+.icon {
+  margin-bottom: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.04));
+}
+.label {
+  font-size: 1.13rem;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+@media (max-width: 600px) {
+  .modalContent {
+    min-width: 90vw;
+    padding: 1.2rem 0.5rem 1.2rem 0.5rem;
+  }
+  .cardsContainer {
+    gap: 0.7rem;
+  }
+  .card {
+    width: 90px;
+    height: 90px;
+    font-size: 0.95rem;
+  }
+  .modalTitle {
+    font-size: 1.05rem;
+  }
+}
+
+.groupModalContent {
+  background: rgba(255,255,255,0.92);
+  border-radius: 24px;
+  box-shadow: 0 12px 48px 0 rgba(31, 38, 135, 0.13);
+  padding: 2.2rem 2.2rem 1.5rem 2.2rem;
+  min-width: 700px;
+  max-width: 95vw;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border: 1.5px solid rgba(200,210,255,0.13);
+  backdrop-filter: blur(12px) saturate(1.1);
+  animation: scaleIn 0.35s cubic-bezier(.23,1.12,.32,1) both;
+}
+
+.groupModalHeader {
+  position: relative;
+  margin-bottom: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.groupModalTitle {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.2rem;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+.groupModalDivider {
+  width: 60px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e74c3c 0%, #ffc107 50%, #17b6c9 100%);
+  margin-bottom: 1.2rem;
+  opacity: 0.85;
+}
+
+.groupAddButton {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: linear-gradient(90deg, #1976d2 60%, #21c6e3 100%);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 0.65rem 1.6rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 2px 12px 0 rgba(25, 118, 210, 0.10);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+.groupAddButton:hover {
+  background: linear-gradient(90deg, #1565c0 60%, #21c6e3 100%);
+  box-shadow: 0 4px 18px 0 rgba(25, 118, 210, 0.18);
+  transform: translateY(-2px) scale(1.04);
+}
+
+.groupTableContainer {
+  background: rgba(248,250,252,0.95);
+  border-radius: 16px;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.04);
+  padding: 0;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 1.5rem;
+  max-height: 340px;
+}
+
+.groupTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 1rem;
+  min-width: 600px;
+}
+.groupTable thead tr {
+  background: #f1f5f9;
+  color: #1e293b;
+  font-weight: 800;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.groupTable th, .groupTable td {
+  padding: 0.7rem 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.groupTable tbody tr {
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+  transition: background 0.15s;
+}
+.groupTable tbody tr:nth-child(even) {
+  background: #f5f8ff;
+}
+.groupTable tbody tr:hover {
+  background: #e3f0ff;
+}
+.groupCheckbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #1976d2;
+  border-radius: 4px;
+  border: 1.5px solid #b6d4fe;
+  background: #fff;
+  transition: box-shadow 0.15s;
+}
+.groupNameCell {
+  font-weight: 600;
+  color: #1e293b;
+  max-width: 160px;
+}
+.groupNameEnCell, .groupInfoCell {
+  color: #334155;
+  max-width: 170px;
+}
+.groupStatusBadge {
+  background: linear-gradient(90deg, #e6f9f0 60%, #b6fcd5 100%);
+  color: #16a34a;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.97rem;
+  padding: 0.18rem 1.1rem;
+  box-shadow: 0 1px 4px rgba(22,163,74,0.07);
+  letter-spacing: 0.01em;
+  display: inline-block;
+}
+.groupCloseButton {
+  margin-top: 8px;
+  background: linear-gradient(90deg, #e2e8f0 60%, #f8fafc 100%);
+  color: #334155;
+  border: none;
+  border-radius: 999px;
+  padding: 0.85rem 0;
+  font-weight: 700;
+  font-size: 1.08rem;
+  cursor: pointer;
+  align-self: stretch;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.04);
+  transition: background 0.18s, color 0.18s;
+}
+.groupCloseButton:hover {
+  background: linear-gradient(90deg, #cbd5e1 60%, #e2e8f0 100%);
+  color: #1976d2;
+}
+
+@media (max-width: 900px) {
+  .groupModalContent {
+    min-width: 98vw;
+    padding: 1.1rem 0.2rem 1.1rem 0.2rem;
+  }
+  .groupTable {
+    min-width: 500px;
+    font-size: 0.95rem;
+  }
+}
+@media (max-width: 600px) {
+  .groupModalContent {
+    min-width: 100vw;
+    padding: 0.5rem 0.1rem 0.5rem 0.1rem;
+    border-radius: 12px;
+  }
+  .groupTable {
+    min-width: 350px;
+    font-size: 0.91rem;
+  }
+  .groupAddButton {
+    font-size: 0.95rem;
+    padding: 0.5rem 1rem;
+  }
+} 

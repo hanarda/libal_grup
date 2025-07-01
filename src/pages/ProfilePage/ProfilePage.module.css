@@ -1,0 +1,271 @@
+.pageWrapper {
+  padding: 24px;
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 60px);
+  color: #2c3e50;
+}
+
+.pageWrapper button {
+  background-color: #fff;
+  border: 1px solid #dee2e6;
+  color: #495057;
+  padding: 8px 16px;
+}
+
+.pageWrapper button:hover {
+  border-color: #339af0;
+  color: #339af0;
+}
+
+.pageWrapper button[variant="primary"] {
+  background-color: #339af0;
+  color: white;
+  border-color: #339af0;
+}
+
+.pageWrapper button[variant="primary"]:hover {
+  background-color: #228be6;
+  border-color: #228be6;
+  color: white;
+}
+
+.profileHeader {
+  border: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+  color: #2c3e50;
+}
+
+.avatarContainer {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.profileAvatar {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 15px;
+}
+
+.editButton {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 20px !important;
+  padding: 8px 16px;
+  background-color: #339af0 !important;
+  color: white !important;
+  border-color: #339af0 !important;
+}
+
+.editButton:hover {
+  background-color: #228be6 !important;
+  border-color: #228be6 !important;
+  color: white !important;
+}
+
+.profileInfo {
+  background-color: white;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.profileInfo h2 {
+  margin-bottom: 8px;
+  color: #2c3e50;
+  font-size: 24px;
+}
+
+.bioText {
+  color: #6c757d;
+  margin: 16px 0;
+  line-height: 1.6;
+}
+
+.contactInfo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.contactInfo span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6c757d;
+  background-color: #f8f9fa;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.contentCard {
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  margin-bottom: 24px;
+  background-color: white;
+}
+
+.tabContainer {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.tabContainer button {
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: transparent;
+}
+
+.tabContainer button[variant="primary"] {
+  background-color: #339af0;
+  color: white;
+}
+
+.activityFeed {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.activityItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.activityItem:hover {
+  background-color: #e9ecef;
+}
+
+.activityIcon {
+  background-color: #e7f5ff;
+  color: #339af0;
+  padding: 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.activityContent p {
+  margin: 0;
+  color: #495057;
+}
+
+.activityContent small {
+  color: #adb5bd;
+}
+
+.statsCard, .documentsCard {
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  background-color: white;
+  color: #2c3e50;
+}
+
+.statItem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.statItem:last-child {
+  border-bottom: none;
+}
+
+.statItem svg {
+  color: #339af0;
+  font-size: 24px;
+}
+
+.statItem h6 {
+  margin: 0;
+  color: #6c757d;
+  font-size: 14px;
+}
+
+.statItem span {
+  color: #2c3e50;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.documentItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.documentItem:last-child {
+  border-bottom: none;
+}
+
+.documentItem svg {
+  color: #339af0;
+}
+
+.documentItem span {
+  flex: 1;
+  color: #495057;
+}
+
+/* Form styles */
+.contentCard input,
+.contentCard textarea,
+.contentCard select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  color: #495057;
+  background-color: white;
+}
+
+.contentCard input:disabled,
+.contentCard textarea:disabled,
+.contentCard select:disabled {
+  background-color: #f8f9fa;
+  cursor: not-allowed;
+}
+
+.contentCard label {
+  color: #495057;
+  font-weight: 500;
+  margin-bottom: 8px;
+  display: block;
+}
+
+/* Card headers */
+.contentCard h5,
+.statsCard h5,
+.documentsCard h5 {
+  color: #2c3e50;
+  font-size: 18px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}

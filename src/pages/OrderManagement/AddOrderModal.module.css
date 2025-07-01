@@ -1,0 +1,460 @@
+/* AddOrderModal.module.css */
+
+/* Mimic general styles from OrderManagementPage.module.css */
+:root {
+    --primary-color: #1976d2; /* Blue used in OrderManagement addButton */
+    --primary-hover: #1565c0;
+    --secondary-color: #64748b; /* Gray for text/secondary buttons */
+    --secondary-hover: #475569;
+    --tertiary-color: #f8fafc; /* Light gray for backgrounds/tertiary buttons */
+    --tertiary-hover: #f1f5f9;
+    --border-color: #e2e8f0;
+    --input-bg: #f8fafc;
+    --input-focus-border: #3b82f6; /* Blue from OrderManagement search focus */
+    --input-focus-shadow: rgba(59, 130, 246, 0.2);
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --danger-color: #ef4444;
+    --danger-hover: #dc2626;
+    --danger-bg: #fee2e2;
+    --danger-border: #fecaca;
+    --base-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    --border-radius: 8px;
+    --box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.modalOverlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent background */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000; /* Ensure it's above other content */
+    padding: 1rem;
+    font-family: var(--base-font-family);
+}
+
+.modalContent {
+    background-color: white;
+    border-radius: var(--border-radius);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 1200px; /* Increased to match EditOrderModal */
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Prevent content overflow */
+}
+
+.modalHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--tertiary-color);
+}
+
+.modalHeader h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.closeButton {
+    background: none;
+    border: none;
+    color: var(--secondary-color);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    display: flex; /* Align icon properly */
+    align-items: center;
+    justify-content: center;
+}
+
+.closeButton:hover {
+    background-color: var(--tertiary-hover);
+    color: var(--secondary-hover);
+}
+
+.modalBody {
+    padding: 1.5rem;
+    overflow-y: auto; /* Allow scrolling for content */
+    flex-grow: 1; /* Take available space */
+}
+
+/* Form Grid for top inputs */
+.formGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr); /* Two columns */
+    gap: 1.5rem; /* Gap between columns and rows */
+    margin-bottom: 1.5rem;
+}
+
+.formGroup {
+    display: flex;
+    flex-direction: column;
+}
+
+.formGroup label {
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.selectInput,
+.textInput {
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    background-color: var(--input-bg);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    width: 100%; /* Ensure input takes full width of wrapper */
+    box-sizing: border-box; /* Include padding/border in width */
+}
+
+/* Style the wrapper div */
+.selectWrapper {
+    position: relative; /* Needed for potential absolute positioning inside later */
+    width: 100%;
+    overflow: hidden; /* Hide the overflowing part of the select */
+    border-radius: var(--border-radius); /* Match the input's border-radius */
+}
+
+.selectInput:focus,
+.textInput:focus {
+    outline: none;
+    border-color: var(--input-focus-border);
+    box-shadow: 0 0 0 3px var(--input-focus-shadow);
+}
+
+.selectInput {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.5rem; /* Make space for arrow */
+}
+
+.selectInput:disabled {
+    background-color: #e9ecef; /* Standard disabled color */
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* Style for options within the select to handle overflow */
+.selectInput option {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap; /* Ensure text stays on one line */
+}
+
+/* Rows Section */
+.rowsSectionHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.rowsSectionHeader h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.addRowButton {
+    display: inline-flex; /* Changed to inline-flex */
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    background-color: #22c55e; /* Green color from OrderManagement */
+    color: white;
+    border: none;
+    border-radius: var(--border-radius);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.addRowButton:hover {
+    background-color: #16a34a; /* Darker green */
+}
+
+/* Table Styles */
+.tableContainer {
+    overflow-x: auto; /* Allow horizontal scrolling if table is wide */
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+    max-height: 300px; /* Limit table height, adjust as needed */
+    overflow-y: auto; /* Scroll vertically within container */
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px; /* Prevent excessive shrinking */
+}
+
+.table th,
+.table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.table th {
+    background-color: var(--tertiary-color);
+    font-weight: 500;
+    color: var(--text-secondary);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table td {
+    color: var(--text-primary);
+}
+
+.tableInput {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    box-sizing: border-box; /* Include padding and border in width */
+}
+
+.tableInput:focus {
+    outline: none;
+    border-color: var(--input-focus-border);
+    box-shadow: 0 0 0 2px var(--input-focus-shadow);
+}
+
+/* Remove button in table */
+.removeRowButton {
+    background: none;
+    border: none;
+    color: var(--danger-color);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.removeRowButton:hover {
+    color: var(--danger-hover);
+    background-color: var(--danger-bg);
+}
+
+.noRows {
+    text-align: center;
+    padding: 2rem 1rem !important; /* Override td padding */
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+/* Modal Footer */
+.modalFooter {
+    display: flex;
+    justify-content: flex-end; /* Align buttons to the right */
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border-color);
+    background-color: var(--tertiary-color);
+    gap: 0.75rem; /* Space between buttons */
+}
+
+/* Button Styles */
+.primaryButton,
+.secondaryButton,
+.tertiaryButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--border-radius);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.primaryButton {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.primaryButton:hover {
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
+}
+
+.secondaryButton {
+    background-color: white;
+    color: var(--secondary-color);
+    border-color: var(--border-color);
+}
+
+.secondaryButton:hover {
+    background-color: var(--tertiary-hover);
+    border-color: #cbd5e1;
+    color: var(--secondary-hover);
+}
+
+.tertiaryButton {
+    background-color: var(--tertiary-color);
+    color: var(--secondary-color);
+    border-color: var(--border-color);
+}
+
+.tertiaryButton:hover {
+    background-color: #f1f5f9; /* Slightly darker than tertiary */
+    border-color: #cbd5e1;
+    color: var(--secondary-hover);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .modalContent {
+        max-width: 95%;
+        max-height: 95vh;
+    }
+    .formGrid {
+        grid-template-columns: 1fr; /* Stack inputs on smaller screens */
+        gap: 1rem;
+    }
+    .modalBody, .modalHeader, .modalFooter {
+        padding: 1rem;
+    }
+    .table th,
+    .table td {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.8rem;
+    }
+    .primaryButton,
+    .secondaryButton,
+    .tertiaryButton {
+        padding: 0.6rem 1rem;
+        font-size: 0.8rem;
+    }
+}
+
+/* Loading and error states */
+.loadingText {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+}
+
+.errorText {
+    color: var(--danger-color);
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+}
+
+/* Error states */
+.errorInput {
+    border-color: var(--danger-color) !important;
+    box-shadow: 0 0 0 1px var(--danger-color);
+}
+
+.errorText {
+    color: var(--danger-color);
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+    display: block;
+}
+
+/* Table error states */
+.table td {
+    position: relative;
+}
+
+.table .errorText {
+    position: absolute;
+    bottom: -1.25rem;
+    left: 0;
+    white-space: nowrap;
+    font-size: 0.7rem;
+}
+
+/* Product name display */
+.productName {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background-color: var(--tertiary-color);
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+}
+
+/* Read-only input styling */
+.readOnlyInput {
+    background-color: var(--tertiary-color);
+    cursor: not-allowed;
+    color: var(--text-secondary);
+}
+
+/* Minimum order quantity error message */
+.minOrderQuantityError {
+    color: var(--danger-color);
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background-color: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.minOrderQuantityError::before {
+    content: "⚠️";
+    font-size: 1rem;
+}
+
+/* Price warning message */
+.priceWarning {
+    color: #d97706; /* Amber 600 */
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background-color: #fef3c7; /* Amber 100 */
+    border: 1px solid #fbbf24; /* Amber 400 */
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.priceWarning::before {
+    content: "💡";
+    font-size: 1rem;
+} 

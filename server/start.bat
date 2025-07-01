@@ -1,0 +1,3 @@
+@echo off
+echo Starting Libal Admin Server...
+npm start 
