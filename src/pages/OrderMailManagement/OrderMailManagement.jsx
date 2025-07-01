@@ -317,36 +317,32 @@ const WorkOrdersManagementPage = () => {
   // İşle modalı açıldığında formu mailden doldur
   useEffect(() => {
     if (processingMail) {
-      // subject içinden quoteNo, productName, documentNo, projectNo gibi alanları çekmeye çalış
       const subject = processingMail.subject || '';
-      // Örnek: Q-2024-001 gibi bir quoteNo varsa
       const quoteNoMatch = subject.match(/Q-\d{4}-\d{3}/);
-      // documentNo ve projectNo için örnek regex veya substring kullanılabilir
-      // Burada basitçe subject'i productName ve documentNo olarak da kullanıyoruz
-      setFormData(prev => ({
-        ...prev,
-        quoteNo: quoteNoMatch ? quoteNoMatch[0] : subject,
+      setFormData({
+        ID: '',
+        quoteNo: quoteNoMatch ? quoteNoMatch[0] : '',
         quoteDate: processingMail.date || '',
         deliveryDate: processingMail.date || '',
+        documentNo: '',
+        projectNo: '',
+        customerProjectNo: '',
+        firstDeliveryDate: '',
+        revisedDelivery: '',
         companyName: processingMail.sender || '',
-        productName: subject,
-        documentNo: subject,
-        projectNo: subject,
-        customerProjectNo: subject,
-        firstDeliveryDate: processingMail.date || '',
-        revisedDelivery: processingMail.date || '',
-        partCode: subject,
-        drawingNo: subject,
-        libalCode: subject,
-        quantity: '1',
-        batchQty: '1',
+        productName: '',
+        partCode: '',
+        drawingNo: '',
+        libalCode: '',
+        quantity: '',
+        batchQty: '',
         shortcut: '',
-        date: processingMail.date || '',
+        date: '',
         euroRate: '',
         dollarRate: '',
         poundRate: '',
         status: '0',
-      }));
+      });
     }
   }, [processingMail]);
 
@@ -943,13 +939,19 @@ const WorkOrdersManagementPage = () => {
             <thead>
               <tr>
                 <th className={styles.radioCell}></th>
-                {columns.map(key =>
+                {columns.map(key => 
                   visibleColumns[key] && (
-                    <th
-                      key={key}
-                      onClick={() => requestSort(key)}
+                    <th 
+                      key={key} 
+                      onClick={() => {
+                        if (didResizeRef.current) {
+                          didResizeRef.current = false;
+                          return;
+                        }
+                        requestSort(key);
+                      }}
                       className={styles.sortableHeader}
-                      style={{ width: `${columnWidths[key] || 120}px`, cursor: 'pointer', userSelect: 'none' }}
+                      style={{ width: `${columnWidths[key] || 120}px` }}
                     >
                       <TableHeaderWithIcon
                         label={t[key] || key}
@@ -959,12 +961,10 @@ const WorkOrdersManagementPage = () => {
                         }}
                       />
                       {sortConfig.key === key && (
-                        <span style={{ marginLeft: 4, fontSize: 14, color: '#2563eb', verticalAlign: 'middle' }}>
-                          {sortConfig.direction === 'ascending' ? '▲' : '▼'}
-                        </span>
+                        <span className={sortConfig.direction === 'ascending' ? styles.sortAsc : styles.sortDesc}></span>
                       )}
-                      <div
-                        className={styles.resizer}
+                      <div 
+                        className={styles.resizer} 
                         onMouseDown={(e) => handleResizeStart(e, key)}
                       ></div>
                     </th>
@@ -1017,7 +1017,7 @@ const WorkOrdersManagementPage = () => {
                         <input 
                           type="radio"
                           checked={selectedWorkOrderId === workOrder.ID}
-                          onChange={() => {}}
+                          onChange={() => setSelectedWorkOrderId(workOrder.ID)}
                           name="selectedWorkOrder"
                         />
                       </div>
