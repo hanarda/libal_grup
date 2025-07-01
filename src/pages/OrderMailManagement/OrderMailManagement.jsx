@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
+import { useMsal } from "@azure/msal-react";
+import { InteractionType } from "@azure/msal-browser";
+import axios from "axios";
 
 // Translations object
 const translations = {
@@ -230,12 +233,25 @@ const WorkOrdersManagementPage = () => {
     DeliveryDate: 120,
     Status: 120
   });
+  const [emails, setEmails] = useState([]);
+  const [showEmails, setShowEmails] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   // Refs for resizing
   const resizingColumnRef = useRef(null);
   const startXRef = useRef(null);
   const startWidthRef = useRef(null);
   const didResizeRef = useRef(false);
+
+  const { instance, accounts } = useMsal();
+
+  // Debug: log accounts state
+  useEffect(() => {
+    console.log('MSAL accounts:', accounts);
+  }, [accounts]);
+
+  // If login is attempted but accounts is still empty, show a warning
+  const [loginTried, setLoginTried] = useState(false);
 
   // Find selected work order
   const selectedWorkOrder = React.useMemo(() => {
@@ -489,19 +505,196 @@ const WorkOrdersManagementPage = () => {
     setSortConfig({ key: 'ID', direction: 'ascending' });
   };
 
+  const handleMailClick = () => {
+    if (accounts && accounts.length > 0) {
+      fetchMails();
+    } else {
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleLogin = () => {
+    instance.loginPopup({
+      scopes: ["Mail.Read"],
+    }).then(() => {
+      setShowLoginModal(false);
+      window.location.reload();
+    });
+  };
+
+  const fetchMails = async () => {
+    try {
+      const response = await instance.acquireTokenSilent({
+        scopes: ["Mail.Read"],
+        account: accounts[0] || {},
+      });
+      const accessToken = response.accessToken;
+      const mailRes = await axios.get(
+        "https://graph.microsoft.com/v1.0/me/messages?$top=10",
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+      setEmails(mailRes.data.value);
+      setShowEmails(true);
+    } catch (err) {
+      alert("Mail çekilemedi. Lütfen tekrar giriş yapın.");
+      handleMailClick();
+    }
+  };
+
+  const handleCloseEmails = () => {
+    setShowEmails(false);
+  };
+
   return (
     <div className={styles.customerManagement}>
+      {/* Login modal if not logged in */}
+      {showLoginModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(0,0,0,0.35)',
+          zIndex: 2000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          <div style={{
+            background: '#fff',
+            borderRadius: 16,
+            minWidth: 350,
+            maxWidth: 400,
+            width: '90%',
+            padding: 32,
+            boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
+            position: 'relative',
+            textAlign: 'center',
+          }}>
+            <button
+              onClick={() => setShowLoginModal(false)}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: 'transparent',
+                border: 'none',
+                fontSize: 26,
+                cursor: 'pointer',
+                color: '#888',
+              }}
+              title="Kapat"
+            >
+              <FiX />
+            </button>
+            <h2 style={{ marginBottom: 18 }}>Mail Görebilmek İçin Giriş Yap</h2>
+            <p style={{ color: '#444', marginBottom: 18 }}>
+              Microsoft hesabınızla giriş yaparak gelen mailleri görüntüleyebilirsiniz.
+            </p>
+            <button
+              className={styles.addButton}
+              style={{ background: '#0078d4', width: '100%', fontSize: 18 }}
+              onClick={handleLogin}
+            >
+              <FiMail style={{ marginRight: 6 }} /> Giriş Yap
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Modal for emails */}
+      {showEmails && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(0,0,0,0.35)',
+          zIndex: 1000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          <div style={{
+            background: '#fff',
+            borderRadius: 16,
+            minWidth: 350,
+            maxWidth: 600,
+            width: '95%',
+            maxHeight: '85vh',
+            overflowY: 'auto',
+            boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
+            position: 'relative',
+            padding: 32,
+          }}>
+            <button
+              onClick={handleCloseEmails}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: 'transparent',
+                border: 'none',
+                fontSize: 26,
+                cursor: 'pointer',
+                color: '#888',
+              }}
+              title="Kapat"
+            >
+              <FiX />
+            </button>
+            <h2 style={{ margin: '0 0 24px 0', textAlign: 'center', fontWeight: 700, fontSize: 24 }}>Gelen Mailler</h2>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {emails.length === 0 && (
+                <li style={{ textAlign: 'center', color: '#888', fontSize: 16 }}>Hiç mail bulunamadı.</li>
+              )}
+              {emails.map(email => (
+                <li key={email.id} style={{
+                  padding: '18px 0',
+                  borderBottom: '1px solid #e0e0e0',
+                  marginBottom: 8,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                }}>
+                  <div style={{ fontWeight: 600, fontSize: 17, color: '#1a237e' }}>{email.subject}</div>
+                  <div style={{ color: '#444', fontSize: 15 }}><strong>Kimden:</strong> {email.from && email.from.emailAddress ? email.from.emailAddress.address : ''}</div>
+                  <div style={{ color: '#888', fontSize: 13 }}><strong>Tarih:</strong> {email.receivedDateTime ? new Date(email.receivedDateTime).toLocaleString() : ''}</div>
+                  {email.bodyPreview && (
+                    <div style={{ color: '#555', fontSize: 14, marginTop: 4, background: '#f5f5f5', borderRadius: 6, padding: 8 }}>
+                      {email.bodyPreview.length > 200 ? email.bodyPreview.slice(0, 200) + '...' : email.bodyPreview}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
       <div className={styles.pageHeader}>
         <div>
           <h1>{t.pageTitle}</h1>
           <p>{t.pageDescription}</p>
         </div>
         <div className={styles.headerButtons}>
-          <button 
+          <button
             className={styles.addButton}
             onClick={() => console.log('Add new work order')}
+            style={{ marginRight: 8 }}
           >
             <FiPlus /> {t.addButton}
+          </button>
+          <button
+            className={styles.addButton}
+            style={{ background: '#0078d4' }}
+            onClick={handleMailClick}
+          >
+            <FiMail style={{ marginRight: 4 }} /> Mail Çek
           </button>
         </div>
       </div>
