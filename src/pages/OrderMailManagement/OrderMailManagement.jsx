@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
 import { InteractionType } from "@azure/msal-browser";
@@ -236,6 +236,7 @@ const WorkOrdersManagementPage = () => {
   const [emails, setEmails] = useState([]);
   const [showEmails, setShowEmails] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState(null);
 
   // Refs for resizing
   const resizingColumnRef = useRef(null);
@@ -529,8 +530,9 @@ const WorkOrdersManagementPage = () => {
         account: accounts[0] || {},
       });
       const accessToken = response.accessToken;
+      // Only fetch mails from Inbox
       const mailRes = await axios.get(
-        "https://graph.microsoft.com/v1.0/me/messages?$top=10",
+        "https://graph.microsoft.com/v1.0/me/mailFolders/Inbox/messages?$top=10",
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -547,6 +549,12 @@ const WorkOrdersManagementPage = () => {
 
   const handleCloseEmails = () => {
     setShowEmails(false);
+  };
+
+  // Mail silme fonksiyonu (frontend)
+  const handleDeleteMail = (id) => {
+    setEmails(prev => prev.filter(mail => mail.id !== id));
+    setOpenMenuId(null);
   };
 
   return (
@@ -622,57 +630,149 @@ const WorkOrdersManagementPage = () => {
         }}>
           <div style={{
             background: '#fff',
-            borderRadius: 16,
+            borderRadius: 18,
             minWidth: 350,
-            maxWidth: 600,
-            width: '95%',
-            maxHeight: '85vh',
-            overflowY: 'auto',
-            boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
+            maxWidth: 650,
+            width: '98%',
+            maxHeight: '88vh',
+            overflow: 'hidden',
+            boxShadow: '0 12px 48px rgba(30,41,59,0.18)',
             position: 'relative',
-            padding: 32,
+            padding: '32px 0 0 0',
+            border: '1.5px solid #e0e7ef',
+            display: 'flex',
+            flexDirection: 'column',
           }}>
             <button
               onClick={handleCloseEmails}
               style={{
                 position: 'absolute',
-                top: 16,
-                right: 16,
+                top: 18,
+                right: 24,
                 background: 'transparent',
                 border: 'none',
-                fontSize: 26,
+                fontSize: 28,
                 cursor: 'pointer',
-                color: '#888',
+                color: '#64748b',
+                zIndex: 2,
               }}
               title="Kapat"
             >
               <FiX />
             </button>
-            <h2 style={{ margin: '0 0 24px 0', textAlign: 'center', fontWeight: 700, fontSize: 24 }}>Gelen Mailler</h2>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-              {emails.length === 0 && (
-                <li style={{ textAlign: 'center', color: '#888', fontSize: 16 }}>Hiç mail bulunamadı.</li>
-              )}
-              {emails.map(email => (
-                <li key={email.id} style={{
-                  padding: '18px 0',
-                  borderBottom: '1px solid #e0e0e0',
-                  marginBottom: 8,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                }}>
-                  <div style={{ fontWeight: 600, fontSize: 17, color: '#1a237e' }}>{email.subject}</div>
-                  <div style={{ color: '#444', fontSize: 15 }}><strong>Kimden:</strong> {email.from && email.from.emailAddress ? email.from.emailAddress.address : ''}</div>
-                  <div style={{ color: '#888', fontSize: 13 }}><strong>Tarih:</strong> {email.receivedDateTime ? new Date(email.receivedDateTime).toLocaleString() : ''}</div>
-                  {email.bodyPreview && (
-                    <div style={{ color: '#555', fontSize: 14, marginTop: 4, background: '#f5f5f5', borderRadius: 6, padding: 8 }}>
-                      {email.bodyPreview.length > 200 ? email.bodyPreview.slice(0, 200) + '...' : email.bodyPreview}
+            <div style={{
+              padding: '0 36px 18px 36px',
+              borderBottom: '1.5px solid #dbeafe',
+              marginBottom: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)',
+              borderTopLeftRadius: 18,
+              borderTopRightRadius: 18,
+            }}>
+              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 24, color: '#1e293b', letterSpacing: 0.5 }}>Gelen Mailler</h2>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', padding: '18px 24px 24px 24px', position: 'relative', background: '#f6faff' }}>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                {emails.length === 0 && (
+                  <li style={{ textAlign: 'center', color: '#888', fontSize: 16 }}>Hiç mail bulunamadı.</li>
+                )}
+                {emails.map(email => (
+                  <li key={email.id} style={{
+                    background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)',
+                    borderRadius: 16,
+                    marginBottom: 22,
+                    boxShadow: '0 4px 16px rgba(59,130,246,0.08)',
+                    borderLeft: '6px solid #3b82f6',
+                    padding: '22px 24px 18px 24px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    transition: 'box-shadow 0.2s, background 0.2s',
+                    cursor: 'pointer',
+                    position: 'relative',
+                  }}
+                  onMouseOver={e => e.currentTarget.style.background = 'linear-gradient(90deg,#dbeafe 0%,#f0f9ff 100%)'}
+                  onMouseOut={e => e.currentTarget.style.background = 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)'}
+                  >
+                    {/* Icon sağ üstte ve menü */}
+                    <span style={{ position: 'absolute', top: 16, right: 18, color: '#64748b', fontSize: 24, cursor: 'pointer', zIndex: 2 }}
+                      onClick={e => { e.stopPropagation(); setOpenMenuId(openMenuId === email.id ? null : email.id); }}
+                    >
+                      <FiMoreHorizontal />
+                    </span>
+                    {openMenuId === email.id && (
+                      <div style={{
+                        position: 'absolute',
+                        top: 44,
+                        right: 18,
+                        background: '#fff',
+                        border: '1.5px solid #dbeafe',
+                        borderRadius: 12,
+                        boxShadow: '0 8px 32px rgba(59,130,246,0.13)',
+                        zIndex: 10,
+                        minWidth: 120,
+                        padding: '8px 0',
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }}>
+                        <button style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#2563eb',
+                          fontSize: 16,
+                          padding: '10px 22px',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          borderRadius: 8,
+                          transition: 'background 0.15s',
+                        }}
+                        onMouseOver={e => e.currentTarget.style.background = '#e0e7ff'}
+                        onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                        onClick={e => { e.stopPropagation(); setOpenMenuId(null); }}
+                        >
+                          <FiPlusIcon /> Ekle
+                        </button>
+                        <button style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#dc2626',
+                          fontSize: 16,
+                          padding: '10px 22px',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          borderRadius: 8,
+                          transition: 'background 0.15s',
+                        }}
+                        onMouseOver={e => e.currentTarget.style.background = '#fee2e2'}
+                        onMouseOut={e => e.currentTarget.style.background = 'transparent'}
+                        onClick={e => { e.stopPropagation(); handleDeleteMail(email.id); }}
+                        >
+                          <FiTrash2 /> Sil
+                        </button>
+                      </div>
+                    )}
+                    <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 3 }}>{email.subject}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 15, color: '#475569', marginBottom: 2 }}>
+                      <span><strong>Kimden:</strong> {email.from && email.from.emailAddress ? email.from.emailAddress.address : ''}</span>
+                      <span style={{ color: '#64748b' }}><strong>Tarih:</strong> {email.receivedDateTime ? new Date(email.receivedDateTime).toLocaleString() : ''}</span>
                     </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+                    {email.bodyPreview && (
+                      <div style={{ color: '#334155', fontSize: 15, marginTop: 6, background: '#e0e7ef', borderRadius: 10, padding: 12, fontStyle: 'italic', maxHeight: 80, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {email.bodyPreview.length > 200 ? email.bodyPreview.slice(0, 200) + '...' : email.bodyPreview}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       )}
