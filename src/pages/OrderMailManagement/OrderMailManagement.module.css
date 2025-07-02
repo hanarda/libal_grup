@@ -1855,11 +1855,22 @@ select.columnFilter {
 
 .unprocessedMailsSection {
   margin-bottom: 1.5rem;
-  max-height: 400px;
-  overflow-y: auto;
   width: 100%;
   padding-left: 8px;
   padding-right: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Scrollable mail list inside the section */
+.mailListScroll {
+  flex: 1 1 auto;
+  max-height: 400px;
+  overflow-y: auto;
+  width: 100%;
+  padding-left: 12px;
+  padding-right: 12px;
+  box-sizing: border-box;
 }
 
 .unprocessedMailList {
@@ -2047,10 +2058,50 @@ select.columnFilter {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #fff;
-  padding: 10px 0 10px 0;
+  background: none;
+  padding: 14px 0 14px 0;
   margin-bottom: 12px;
   display: flex;
-  gap: 12px;
+  gap: 14px;
   border-bottom: 1.5px solid #e3eafc;
+  border-radius: 18px;
+  box-shadow: 0 4px 24px rgba(25, 118, 210, 0.07);
+}
+
+.readMailItem {
+  background: #fff !important;
+  border: 1.5px solid #e3eafc !important;
+  box-shadow: 0 2px 12px rgba(25, 118, 210, 0.06), 0 1.5px 6px rgba(0,0,0,0.02);
+  border-left: 5px solid #1976d2 !important;
+  transition: box-shadow 0.18s, border 0.18s, background 0.18s;
+}
+.readMailItem:hover {
+  box-shadow: 0 6px 24px rgba(25, 118, 210, 0.13), 0 2px 8px rgba(0,0,0,0.04);
+  background: #f8fafc !important;
+}
+
+/* Modern transparent tab buttons */
+.tabButton {
+  padding: 10px 26px;
+  border-radius: 14px;
+  border: none;
+  background: rgba(30, 64, 175, 0.09);
+  color: #1976d2;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+  box-shadow: 0 1.5px 6px rgba(25, 118, 210, 0.04);
+  letter-spacing: 0.01em;
+}
+.tabButton:hover:not(:disabled) {
+  background: rgba(25, 118, 210, 0.18);
+  color: #1256a3;
+  box-shadow: 0 4px 16px rgba(25, 118, 210, 0.10);
+}
+.tabButtonActive {
+  background: rgba(25, 118, 210, 0.13);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 6px 24px rgba(25, 118, 210, 0.13);
 }
