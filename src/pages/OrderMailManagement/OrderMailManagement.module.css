@@ -2059,13 +2059,14 @@ select.columnFilter {
   top: 0;
   z-index: 10;
   background: none;
-  padding: 14px 0 14px 0;
+  padding: 14px 12px 14px 12px;
   margin-bottom: 12px;
   display: flex;
   gap: 14px;
   border-bottom: 1.5px solid #e3eafc;
   border-radius: 18px;
   box-shadow: 0 4px 24px rgba(25, 118, 210, 0.07);
+  box-sizing: border-box;
 }
 
 .readMailItem {
@@ -2104,4 +2105,35 @@ select.columnFilter {
   color: #fff;
   font-weight: 700;
   box-shadow: 0 6px 24px rgba(25, 118, 210, 0.13);
+}
+
+.mailSectionHeader {
+  padding-left: 12px;
+  padding-right: 12px;
+  box-sizing: border-box;
+}
+
+.modernProcessMailForm {
+  background: #f8fafd;
+  border-radius: 18px;
+  box-shadow: 0 4px 24px rgba(25, 118, 210, 0.08);
+  padding: 32px 28px 28px 28px;
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.formButtonRow {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
 }
