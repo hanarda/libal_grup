@@ -11,7 +11,7 @@ import { toast } from 'react-toastify';
 // Translations object
 const translations = {
   en: {
-    pageTitle: "Work Orders Management",
+    pageTitle: "Order Mail Management",
     pageDescription: "Manage and track your work orders",
     addButton: "Add New Work Order",
     selectedWorkOrder: "Selected Work Order",
@@ -78,7 +78,7 @@ const translations = {
     statusCompleted: "Work Order Completed"
   },
   tr: {
-    pageTitle: "İş Emri Yönetimi",
+    pageTitle: "Sipariş Mail Yönetimi",
     pageDescription: "İş emirlerinizi yönetin ve takip edin",
     addButton: "Yeni İş Emri Ekle",
     selectedWorkOrder: "Seçili İş Emri",
@@ -320,6 +320,8 @@ const WorkOrdersManagementPage = () => {
 
   // Yeni iş emri ekleme fonksiyonu
   const [workOrders, setWorkOrders] = useState([]);
+  // Manuel ekleme için modalı açma state'i
+  const [manualAddMode, setManualAddMode] = useState(false);
 
   // Gizlenen mailler state'i localStorage'dan yükle
   const [hiddenMails, setHiddenMails] = useState(() => {
@@ -430,12 +432,13 @@ const WorkOrdersManagementPage = () => {
     };
     setWorkOrders(prev => [...prev, newWorkOrder]);
     setSelectedWorkOrderId(newWorkOrder.ID); // Otomatik seçili yap
-    // Maili işlenmiş olarak kaldır
-    setAllMails(prev => {
-      const updated = prev.filter(m => m.id !== processingMail.id);
-      localStorage.setItem('orderMails', JSON.stringify(updated));
-      return updated;
-    });
+    if (processingMail) {
+      setAllMails(prev => {
+        const updated = prev.filter(m => m.id !== processingMail.id);
+        localStorage.setItem('orderMails', JSON.stringify(updated));
+        return updated;
+      });
+    }
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
@@ -872,6 +875,38 @@ const WorkOrdersManagementPage = () => {
     localStorage.setItem('hiddenMails', JSON.stringify(hiddenMails));
   }, [hiddenMails]);
 
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editFormData, setEditFormData] = useState(null);
+  const [editFormStep, setEditFormStep] = useState(1);
+
+  // Edit mode başlat
+  const handleEditClick = () => {
+    setEditFormData(selectedWorkOrder ? { ...selectedWorkOrder } : null);
+    setEditFormStep(1);
+    setIsEditMode(true);
+  };
+  // Edit input değişikliği
+  const handleEditFormChange = (e) => {
+    const { name, value } = e.target;
+    setEditFormData(prev => ({ ...prev, [name]: value }));
+  };
+  // Edit kaydet
+  const handleEditSave = (e) => {
+    e.preventDefault();
+    setWorkOrders(prev => prev.map(w => w.ID === editFormData.ID ? { ...editFormData } : w));
+    setIsEditMode(false);
+    setEditFormData(null);
+    setEditFormStep(1);
+    setNotification(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated');
+    setTimeout(() => setNotification(''), 2000);
+  };
+  // Edit iptal
+  const handleEditCancel = () => {
+    setIsEditMode(false);
+    setEditFormData(null);
+    setEditFormStep(1);
+  };
+
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -1071,7 +1106,36 @@ const WorkOrdersManagementPage = () => {
         <div className={styles.headerButtons}>
           <button
             className={styles.addButton}
-            onClick={() => console.log('Add new work order')}
+            onClick={() => {
+              setManualAddMode(true);
+              setProcessingMail(null);
+              setShowProcessForm(true);
+              setFormStep(1);
+              setFormData({
+                ID: '',
+                quoteNo: '',
+                quoteDate: '',
+                deliveryDate: '',
+                documentNo: '',
+                projectNo: '',
+                customerProjectNo: '',
+                firstDeliveryDate: '',
+                revisedDelivery: '',
+                companyName: '',
+                productName: '',
+                partCode: '',
+                drawingNo: '',
+                libalCode: '',
+                quantity: '',
+                batchQty: '',
+                shortcut: '',
+                date: '',
+                euroRate: '',
+                dollarRate: '',
+                poundRate: '',
+                status: '0',
+              });
+            }}
             style={{ marginRight: 8 }}
           >
             <FiPlus /> {t.addButton}
@@ -1087,59 +1151,150 @@ const WorkOrdersManagementPage = () => {
       )}
 
       {selectedWorkOrder && (
-        <div className={styles.customerDetailsInline}>
-          <div className={styles.detailsInlineHeader}>
-            <div className={styles.detailsInlineTitle}>
-              <button
-                className={styles.backButton}
-                onClick={handleCloseDetails}
-                title={language === 'en' ? "Back to work order list" : "İş emri listesine dön"}
-              >
-                <FiChevronLeft />
-              </button>
-              <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
-            </div>
-            <div className={styles.detailsInlineActions}>
-              <button
-                className={styles.closeButton}
-                onClick={handleCloseDetails}
-                title={language === 'en' ? "Close details" : "Detayları kapat"}
-              >
-                <FiX />
-              </button>
-            </div>
-          </div>
-          
-          <div className={styles.detailsInlineContent}>
-            <div className={styles.customerAvatar}>
-              {selectedWorkOrder.customerProjectNo ? String(selectedWorkOrder.customerProjectNo).charAt(0) : 'W'}
-            </div>
-            <div className={styles.customerOverview}>
-              <div className={styles.customerName}>
-                <h3>{selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || '-'}</h3>
-                {selectedWorkOrder.status && (
-                  <span className={`${styles.statusBadge} ${getStatusColor(selectedWorkOrder.status)}`}>
-                    {getStatusText(selectedWorkOrder.status)}
-                  </span>
+        <>
+          <div className={styles.customerDetailsInline}>
+            <div className={styles.detailsInlineHeader}>
+              <div className={styles.detailsInlineTitle}>
+                <button
+                  className={styles.backButton}
+                  onClick={handleCloseDetails}
+                  title={language === 'en' ? "Back to work order list" : "İş emri listesine dön"}
+                >
+                  <FiChevronLeft />
+                </button>
+                <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
+              </div>
+              <div className={styles.detailsInlineActions}>
+                {!isEditMode && (
+                  <button
+                    className={styles.addButton}
+                    style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
+                    onClick={handleEditClick}
+                  >
+                    {language === 'tr' ? 'Düzenle' : 'Edit'}
+                  </button>
                 )}
+                <button
+                  className={styles.closeButton}
+                  onClick={handleCloseDetails}
+                  title={language === 'en' ? "Close details" : "Detayları kapat"}
+                >
+                  <FiX />
+                </button>
               </div>
-              <div className={styles.customerContact}>
-                <div className={styles.contactItem}>
-                  <FiUser className={styles.contactIcon} />
-                  <span>{t.partCode}: {selectedWorkOrder.partCode || '-'}</span>
-                </div>
-                <div className={styles.contactItem}>
-                  <FiCalendar className={styles.contactIcon} />
-                  <span>{t.date}: {selectedWorkOrder.date || '-'}</span>
-                </div>
-                <div className={styles.contactItem}>
-                  <FiCalendar className={styles.contactIcon} />
-                  <span>{t.deliveryDate}: {selectedWorkOrder.deliveryDate || '-'}</span>
-                </div>
+            </div>
+            <div className={styles.detailsInlineContent}>
+              <div className={styles.customerAvatar}>
+                {selectedWorkOrder.customerProjectNo ? String(selectedWorkOrder.customerProjectNo).charAt(0) : 'W'}
+              </div>
+              <div className={styles.customerOverview}>
+                {!isEditMode ? (
+                  <div className={styles.customerOverviewDetails}>
+                    <div className={styles.customerName}>
+                      <h3>{selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || '-'}</h3>
+                      {selectedWorkOrder.status && (
+                        <span className={`${styles.statusBadge} ${getStatusColor(selectedWorkOrder.status)}`}>
+                          {getStatusText(selectedWorkOrder.status)}
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.customerContact}>
+                      <div className={styles.contactItem}>
+                        <FiUser className={styles.contactIcon} />
+                        <span>{t.partCode}: {selectedWorkOrder.partCode || '-'}</span>
+                      </div>
+                      <div className={styles.contactItem}>
+                        <FiCalendar className={styles.contactIcon} />
+                        <span>{t.date}: {selectedWorkOrder.date || '-'}</span>
+                      </div>
+                      <div className={styles.contactItem}>
+                        <FiCalendar className={styles.contactIcon} />
+                        <span>{t.deliveryDate}: {selectedWorkOrder.deliveryDate || '-'}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
-        </div>
+          {/* Edit Modal */}
+          {isEditMode && ReactDOM.createPortal(
+            <div className={styles.modalOverlay}>
+              <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '75vh', display: 'flex', flexDirection: 'column' }}>
+                <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ position: 'absolute', top: 18, right: 24, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
+                  <FiX />
+                </button>
+                <div style={{ padding: '28px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18 }}>
+                  <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5 }}>{language === 'tr' ? 'İş Emri Düzenle' : 'Edit Work Order'}</h2>
+                </div>
+                <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+                  <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
+                  <form onSubmit={handleEditSave} className={styles.editWorkOrderForm} style={{ width: '100%', marginTop: 8 }}>
+                    {editFormStep === 1 && (
+                      <>
+                        {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
+                          <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
+                            <label style={{ fontWeight: 500 }}>{t[col]}</label>
+                            <input
+                              name={col}
+                              value={editFormData[col] || ''}
+                              onChange={handleEditFormChange}
+                              placeholder={t[col]}
+                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                            />
+                          </div>
+                        ))}
+                        <div className={styles.formButtonRow}>
+                          <button type="button" className={styles.saveButton} onClick={handleEditCancel}>
+                            {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+                          </button>
+                          <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(2)}>
+                            {language === 'tr' ? 'İlerle' : 'Next'}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {editFormStep === 2 && (
+                      <>
+                        {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
+                          <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
+                            <label style={{ fontWeight: 500 }}>{t[col]}</label>
+                            <input
+                              name={col}
+                              value={editFormData[col] || ''}
+                              onChange={handleEditFormChange}
+                              placeholder={t[col]}
+                              type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                            />
+                          </div>
+                        ))}
+                        <div className={styles.formGroup + ' ' + styles.statusGroup}>
+                          <label>{t.status}</label>
+                          <select name="status" value={editFormData.status || ''} onChange={handleEditFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}>
+                            <option value="0">{t.statusNotApproved}</option>
+                            <option value="1">{t.statusApproved}</option>
+                            <option value="2">{t.statusCompleted}</option>
+                          </select>
+                        </div>
+                        <div className={styles.formButtonRow}>
+                          <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(1)}>
+                            {language === 'tr' ? 'Geri' : 'Back'}
+                          </button>
+                          <button type="submit" className={styles.saveButton}>
+                            {language === 'tr' ? 'Kaydet' : 'Save'}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </form>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
+        </>
       )}
 
       <div className={styles.workOrderCard}>
@@ -1363,39 +1518,45 @@ const WorkOrdersManagementPage = () => {
       </div>
 
       {/* İşle Modalı */}
-      {showProcessForm && processingMail && ReactDOM.createPortal(
+      {showProcessForm && ReactDOM.createPortal(
         <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '75vh', display: 'flex', flexDirection: 'column' }}>
-            <button className={styles.closeButton} onClick={handleCloseForm} type="button" style={{ position: 'absolute', top: 18, right: 24, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
-              <FiX />
-            </button>
-            <div style={{ padding: '28px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18 }}>
-              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5 }}>Mail Detayı</h2>
+          <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
+              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{processingMail ? 'Mail Detayı' : t.addButton}</h2>
+              <button className={styles.closeButton} onClick={handleCloseForm} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
+                <FiX />
+              </button>
             </div>
-            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
               <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
-              <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 6 }}>{processingMail.subject}</div>
-              <div style={{ fontSize: 15, color: '#475569', marginBottom: 2 }}><strong>Kimden:</strong> {processingMail.sender}</div>
-              <div style={{ color: '#64748b', fontSize: 14, marginBottom: 8 }}><strong>Tarih:</strong> {processingMail.date}</div>
-              {processingMail.body && (
-                <div style={{
-                  color: '#334155',
-                  fontSize: 16,
-                  marginTop: 8,
-                  background: '#e0e7ef',
-                  borderRadius: 10,
-                  padding: 16,
-                  fontStyle: 'italic',
-                  maxHeight: '50vh',
-                  overflowY: 'auto',
-                  overflowX: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'pre-line',
-                  scrollbarWidth: 'thin',
-                  scrollbarColor: '#3b82f6 #e0e7ef'
-                }}>
-                  {stripHtmlAndFooter(processingMail.body)}
-                </div>
+              {processingMail ? (
+                <>
+                  <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 6 }}>{processingMail.subject}</div>
+                  <div style={{ fontSize: 15, color: '#475569', marginBottom: 2 }}><strong>Kimden:</strong> {processingMail.sender}</div>
+                  <div style={{ color: '#64748b', fontSize: 14, marginBottom: 8 }}><strong>Tarih:</strong> {processingMail.date}</div>
+                  {processingMail.body && (
+                    <div style={{
+                      color: '#334155',
+                      fontSize: 16,
+                      marginTop: 8,
+                      background: '#e0e7ef',
+                      borderRadius: 10,
+                      padding: 16,
+                      fontStyle: 'italic',
+                      maxHeight: '50vh',
+                      overflowY: 'auto',
+                      overflowX: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'pre-line',
+                      scrollbarWidth: 'thin',
+                      scrollbarColor: '#3b82f6 #e0e7ef'
+                    }}>
+                      {stripHtmlAndFooter(processingMail.body)}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 12, textAlign: 'center' }}>{t.addButton}</div>
               )}
               <form onSubmit={handleFormSubmit} className={styles.processMailForm} 
                 style={{ 
