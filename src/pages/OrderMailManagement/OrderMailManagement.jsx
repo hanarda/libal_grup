@@ -925,8 +925,8 @@ const WorkOrdersManagementPage = () => {
                         <FiX style={{ color: '#ef4444', fontSize: 22 }} />
                       </button>
                     )}
-                    {/* In read tab: mark as unread button */}
-                    {mailTab === 'read' && !isHidden && (
+                    {/* In read or hidden tab: mark as unread button */}
+                    {(mailTab === 'read' || mailTab === 'hidden') && !isHidden && (
                       <button
                         className={styles.markAsUnreadBtn}
                         title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
@@ -941,18 +941,32 @@ const WorkOrdersManagementPage = () => {
                     )}
                     {/* In hidden tab: mark as read button */}
                     {mailTab === 'hidden' && (
-                      <button
-                        className={styles.markAsUnreadBtn}
-                        title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
-                        style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                        onClick={e => {
-                          e.stopPropagation();
-                          markMailAsRead(mail);
-                          setHiddenMails(prev => prev.filter(id => id !== mail.id));
-                        }}
-                      >
-                        <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
-                      </button>
+                      <>
+                        <button
+                          className={styles.markAsUnreadBtn}
+                          title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
+                          style={{ position: 'absolute', bottom: 12, right: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          onClick={e => {
+                            e.stopPropagation();
+                            markMailAsRead(mail);
+                            setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                          }}
+                        >
+                          <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
+                        </button>
+                        <button
+                          className={styles.markAsUnreadBtn}
+                          title={language === 'tr' ? 'Tekrar Unread\'e Taşı' : 'Return to Unread'}
+                          style={{ position: 'absolute', bottom: 12, right: 80, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          onClick={e => {
+                            e.stopPropagation();
+                            setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                            markMailAsUnread(mail);
+                          }}
+                        >
+                          <FiCornerUpLeft style={{ color: '#f59e42', fontSize: 22 }} />
+                        </button>
+                      </>
                     )}
                   </li>
                 );
