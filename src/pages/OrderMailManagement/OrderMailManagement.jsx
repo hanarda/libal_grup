@@ -629,9 +629,14 @@ const WorkOrdersManagementPage = () => {
 
   // MSAL ile mail çekme
   const { instance, accounts } = useMsal();
-  const handleMailClick = () => {
+  const [mailRefreshed, setMailRefreshed] = useState(false);
+  const [mailsFetched, setMailsFetched] = useState(false);
+  const handleMailClick = async () => {
     if (accounts && accounts.length > 0) {
-      fetchMails();
+      await fetchMails();
+      setMailRefreshed(true);
+      setTimeout(() => setMailRefreshed(false), 2000);
+      if (!mailsFetched) setMailsFetched(true);
     } else {
       setShowLoginModal(true);
     }
@@ -641,7 +646,7 @@ const WorkOrdersManagementPage = () => {
       scopes: ["Mail.Read"],
     }).then(() => {
       setShowLoginModal(false);
-      window.location.reload();
+      setMailsFetched(false);
     });
   };
   const fetchMails = async () => {
@@ -669,7 +674,7 @@ const WorkOrdersManagementPage = () => {
       }));
       setUnprocessedMails(prev => {
         const existingIds = new Set(prev.map(m => m.id));
-        return [...prev, ...newMails.filter(m => !existingIds.has(m.id))];
+        return [...newMails.filter(m => !existingIds.has(m.id)), ...prev];
       });
     } catch (err) {
       alert("Mail çekilemedi. Lütfen tekrar giriş yapın.");
@@ -689,47 +694,31 @@ const WorkOrdersManagementPage = () => {
     <div className={styles.customerManagement}>
       {/* İşlenmemiş Mailler En Üstte */}
       {unprocessedMails.length > 0 && (
-        <div className={styles.unprocessedMailsSection} style={{marginBottom: 16}}>
+        <div className={styles.unprocessedMailsSection}>
           <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'İşlenmemiş Mailler' : 'Unprocessed Mails'}</h2>
-          <ul className={styles.unprocessedMailList} style={{
-            padding: 0,
-            margin: 0,
-            listStyle: 'none',
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 28,
-            justifyContent: 'flex-start',
-            maxHeight: 380,
-            overflowY: 'auto',
-          }}>
+          <ul className={styles.unprocessedMailList}>
             {unprocessedMails.map(mail => (
               <li
                 key={mail.id}
                 className={styles.unprocessedMailItem}
-                style={{
-                  background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)',
-                  borderRadius: 16,
-                  boxShadow: '0 4px 16px rgba(59,130,246,0.08)',
-                  borderLeft: '6px solid #3b82f6',
-                  padding: '22px 24px 18px 24px',
-                  minWidth: 320,
-                  maxWidth: 320,
-                  height: 170,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                  position: 'relative',
-                  cursor: 'pointer',
-                  transition: 'box-shadow 0.18s, background 0.18s',
-                }}
                 onClick={() => { setProcessingMail(mail); setShowProcessForm(true); }}
               >
-                <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{mail.subject}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 15, color: '#475569', marginBottom: 2 }}>
-                  <span><strong>Kimden:</strong> {mail.sender}</span>
+                <div className={styles.unprocessedMailHeader}>
+                  <div className={styles.unprocessedMailAvatar}>
+                    <FiMail style={{marginRight: 4, fontSize: 18}} />
+                    {mail.sender && mail.sender[0] ? mail.sender[0].toUpperCase() : 'M'}
+                  </div>
+                  <div className={styles.unprocessedMailSubject}>
+                    {mail.subject ? mail.subject.charAt(0).toUpperCase() + mail.subject.slice(1).toLowerCase() : '-'}
+                  </div>
                 </div>
-                <div style={{ color: '#64748b', fontSize: 14, marginBottom: 2 }}>
-                  <strong>Tarih:</strong> {mail.date}
+                <div className={styles.unprocessedMailSender}>
+                  <FiUser style={{color: '#1976d2', marginRight: 4}} />
+                  {mail.sender}
+                </div>
+                <div className={styles.unprocessedMailDate}>
+                  <FiCalendar style={{color: '#00c292', marginRight: 4}} />
+                  {mail.date}
                 </div>
               </li>
             ))}
@@ -806,13 +795,21 @@ const WorkOrdersManagementPage = () => {
           </button>
           <button
             className={styles.addButton}
-            style={{ background: '#0078d4' }}
+            style={{ background: '#1976d2' }}
             onClick={handleMailClick}
           >
-            <FiMail style={{ marginRight: 4 }} /> Mail Çek
+            <FiMail style={{ marginRight: 4 }} />
+            {mailsFetched ? (language === 'tr' ? 'Mail Yenile' : 'Refresh Mail') : (language === 'tr' ? 'Mail Çek' : 'Fetch Mail')}
           </button>
         </div>
       </div>
+
+      {/* Mail yenilendi bildirimi */}
+      {mailRefreshed && (
+        <div className={styles.mailRefreshedNotification}>
+          {language === 'tr' ? 'Mailler yenilendi' : 'Mails refreshed'}
+        </div>
+      )}
 
       {selectedWorkOrder && (
         <div className={styles.customerDetailsInline}>
