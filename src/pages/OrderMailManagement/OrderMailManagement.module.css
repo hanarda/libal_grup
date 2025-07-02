@@ -2042,3 +2042,15 @@ select.columnFilter {
   background: #fee2e2;
   border-radius: 50%;
 }
+
+.mailTabBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #fff;
+  padding: 10px 0 10px 0;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 12px;
+  border-bottom: 1.5px solid #e3eafc;
+}

@@ -782,7 +782,7 @@ const WorkOrdersManagementPage = () => {
       {allMails.length > 0 && (
         <div className={styles.unprocessedMailsSection}>
           {/* Tab Bar */}
-          <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+          <div className={styles.mailTabBar}>
             <button
               onClick={() => setMailTab('unread')}
               style={{
