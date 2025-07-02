@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
 import { InteractionType } from "@azure/msal-browser";
@@ -275,6 +275,7 @@ const WorkOrdersManagementPage = () => {
 
   // İşlenmemiş mailler state
   const [unprocessedMails, setUnprocessedMails] = useState([]);
+  const [allMails, setAllMails] = useState([]);
   // İşlenmekte olan mail ve form state'i (sonraki adımda kullanılacak)
   const [processingMail, setProcessingMail] = useState(null);
   const [showProcessForm, setShowProcessForm] = useState(false);
@@ -313,6 +314,10 @@ const WorkOrdersManagementPage = () => {
 
   // Bildirim için state
   const [notification, setNotification] = useState('');
+  const [mailRefreshed, setMailRefreshed] = useState(false);
+  const [mailsFetched, setMailsFetched] = useState(false);
+  const [mailTab, setMailTab] = useState('unread'); // 'unread' or 'read' or 'hidden'
+  const [hiddenMails, setHiddenMails] = useState([]); // array of mail ids
 
   // İşle modalı açıldığında formu mailden doldur
   useEffect(() => {
@@ -367,7 +372,7 @@ const WorkOrdersManagementPage = () => {
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
-    setNotification('Mail başarıyla silindi');
+    setNotification(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read');
     setTimeout(() => setNotification(''), 2000);
   };
 
@@ -629,8 +634,6 @@ const WorkOrdersManagementPage = () => {
 
   // MSAL ile mail çekme
   const { instance, accounts } = useMsal();
-  const [mailRefreshed, setMailRefreshed] = useState(false);
-  const [mailsFetched, setMailsFetched] = useState(false);
   const handleMailClick = async () => {
     if (accounts && accounts.length > 0) {
       await fetchMails();
@@ -676,6 +679,10 @@ const WorkOrdersManagementPage = () => {
         const existingIds = new Set(prev.map(m => m.id));
         return [...newMails.filter(m => !existingIds.has(m.id)), ...prev];
       });
+      setAllMails(prev => {
+        const existingIds = new Set(prev.map(m => m.id));
+        return [...newMails.filter(m => !existingIds.has(m.id)), ...prev];
+      });
     } catch (err) {
       alert("Mail çekilemedi. Lütfen tekrar giriş yapın.");
       setShowLoginModal(true);
@@ -693,35 +700,151 @@ const WorkOrdersManagementPage = () => {
   return (
     <div className={styles.customerManagement}>
       {/* İşlenmemiş Mailler En Üstte */}
-      {unprocessedMails.length > 0 && (
+      {allMails.length > 0 && (
         <div className={styles.unprocessedMailsSection}>
-          <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'İşlenmemiş Mailler' : 'Unprocessed Mails'}</h2>
+          {/* Tab Bar */}
+          <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+            <button
+              onClick={() => setMailTab('unread')}
+              style={{
+                padding: '7px 18px',
+                borderRadius: 8,
+                border: 'none',
+                background: mailTab === 'unread' ? '#1976d2' : '#e3eafc',
+                color: mailTab === 'unread' ? '#fff' : '#1976d2',
+                fontWeight: 600,
+                fontSize: 15,
+                cursor: mailTab === 'unread' ? 'default' : 'pointer',
+                boxShadow: mailTab === 'unread' ? '0 2px 8px rgba(25,118,210,0.08)' : 'none',
+                transition: 'all 0.15s',
+              }}
+              disabled={mailTab === 'unread'}
+            >
+              {language === 'tr' ? 'Okunmamışlar' : 'Unread'}
+            </button>
+            <button
+              onClick={() => setMailTab('read')}
+              style={{
+                padding: '7px 18px',
+                borderRadius: 8,
+                border: 'none',
+                background: mailTab === 'read' ? '#1976d2' : '#e3eafc',
+                color: mailTab === 'read' ? '#fff' : '#1976d2',
+                fontWeight: 600,
+                fontSize: 15,
+                cursor: mailTab === 'read' ? 'default' : 'pointer',
+                boxShadow: mailTab === 'read' ? '0 2px 8px rgba(25,118,210,0.08)' : 'none',
+                transition: 'all 0.15s',
+              }}
+              disabled={mailTab === 'read'}
+            >
+              {language === 'tr' ? 'Okunmuşlar' : 'Read'}
+            </button>
+            <button
+              onClick={() => setMailTab('hidden')}
+              style={{
+                padding: '7px 18px',
+                borderRadius: 8,
+                border: 'none',
+                background: mailTab === 'hidden' ? '#1976d2' : '#e3eafc',
+                color: mailTab === 'hidden' ? '#fff' : '#1976d2',
+                fontWeight: 600,
+                fontSize: 15,
+                cursor: mailTab === 'hidden' ? 'default' : 'pointer',
+                boxShadow: mailTab === 'hidden' ? '0 2px 8px rgba(25,118,210,0.08)' : 'none',
+                transition: 'all 0.15s',
+              }}
+              disabled={mailTab === 'hidden'}
+            >
+              {language === 'tr' ? 'Gizlenenler' : 'Hidden'}
+            </button>
+          </div>
+          <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'Mailler' : 'Mails'}</h2>
           <ul className={styles.unprocessedMailList}>
-            {unprocessedMails.map(mail => (
-              <li
-                key={mail.id}
-                className={styles.unprocessedMailItem}
-                onClick={() => { setProcessingMail(mail); setShowProcessForm(true); }}
-              >
-                <div className={styles.unprocessedMailHeader}>
-                  <div className={styles.unprocessedMailAvatar}>
-                    <FiMail style={{marginRight: 4, fontSize: 18}} />
-                    {mail.sender && mail.sender[0] ? mail.sender[0].toUpperCase() : 'M'}
+            {(mailTab === 'unread'
+              ? allMails.filter(mail => unprocessedMails.some(m => m.id === mail.id) && !hiddenMails.includes(mail.id))
+              : mailTab === 'read'
+                ? allMails.filter(mail => !unprocessedMails.some(m => m.id === mail.id) && !hiddenMails.includes(mail.id))
+                : allMails.filter(mail => hiddenMails.includes(mail.id))
+            ).map(mail => {
+              const isUnprocessed = unprocessedMails.some(m => m.id === mail.id);
+              const isHidden = hiddenMails.includes(mail.id);
+              return (
+                <li
+                  key={mail.id}
+                  className={styles.unprocessedMailItem}
+                  onClick={() => { if (isUnprocessed && !isHidden) { setProcessingMail(mail); setShowProcessForm(true); } }}
+                  style={isUnprocessed && !isHidden ? {} : { opacity: 0.7 }}
+                >
+                  <div className={styles.mailStatusIcon}>
+                    {isUnprocessed ? (
+                      <FiXCircle style={{ color: '#ef4444', fontSize: 22 }} title={language === 'tr' ? 'Kaydedilmedi' : 'Not saved'} />
+                    ) : (
+                      <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} title={language === 'tr' ? 'Kaydedildi' : 'Saved'} />
+                    )}
                   </div>
-                  <div className={styles.unprocessedMailSubject}>
-                    {mail.subject ? mail.subject.charAt(0).toUpperCase() + mail.subject.slice(1).toLowerCase() : '-'}
+                  <div className={styles.unprocessedMailHeader}>
+                    <div className={styles.unprocessedMailAvatar}>
+                      {mail.sender && mail.sender[0] ? mail.sender[0].toUpperCase() : 'M'}
+                    </div>
+                    <div className={styles.unprocessedMailSubject}>
+                      {mail.subject ? mail.subject.charAt(0).toUpperCase() + mail.subject.slice(1).toLowerCase() : '-'}
+                    </div>
                   </div>
-                </div>
-                <div className={styles.unprocessedMailSender}>
-                  <FiUser style={{color: '#1976d2', marginRight: 4}} />
-                  {mail.sender}
-                </div>
-                <div className={styles.unprocessedMailDate}>
-                  <FiCalendar style={{color: '#00c292', marginRight: 4}} />
-                  {mail.date}
-                </div>
-              </li>
-            ))}
+                  <div className={styles.unprocessedMailSender}>
+                    <FiUser style={{color: '#1976d2', marginRight: 4}} />
+                    {mail.sender}
+                  </div>
+                  <div className={styles.unprocessedMailDate}>
+                    <FiCalendar style={{color: '#00c292', marginRight: 4}} />
+                    {mail.date}
+                  </div>
+                  {/* Only show in unread tab: Hide button */}
+                  {mailTab === 'unread' && !isHidden && (
+                    <button
+                      className={styles.hideMailBtn}
+                      title={language === 'tr' ? 'Mesajı Gizle' : 'Hide Message'}
+                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      onClick={e => {
+                        e.stopPropagation();
+                        setHiddenMails(prev => [...prev, mail.id]);
+                      }}
+                    >
+                      <FiX style={{ color: '#ef4444', fontSize: 22 }} />
+                    </button>
+                  )}
+                  {/* In read tab: Mark as unread icon */}
+                  {mailTab === 'read' && !isHidden && (
+                    <button
+                      className={styles.markAsUnreadBtn}
+                      title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
+                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      onClick={e => {
+                        e.stopPropagation();
+                        setUnprocessedMails(prev => prev.some(m => m.id === mail.id) ? prev : [{ ...mail }, ...prev]);
+                      }}
+                    >
+                      <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
+                    </button>
+                  )}
+                  {/* In hidden tab: show icon to move back to unread */}
+                  {mailTab === 'hidden' && (
+                    <button
+                      className={styles.markAsUnreadBtn}
+                      title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
+                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      onClick={e => {
+                        e.stopPropagation();
+                        setUnprocessedMails(prev => prev.some(m => m.id === mail.id) ? prev : [{ ...mail }, ...prev]);
+                        setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                      }}
+                    >
+                      <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
