@@ -909,7 +909,7 @@ const WorkOrdersManagementPage = () => {
                             markMailAsUnread(mail);
                           }}
                         >
-                          <FiCornerUpLeft style={{ color: '#f59e42', fontSize: 22 }} />
+                          <FiCornerUpLeft style={{ color: '#ef4444', fontSize: 22 }} />
                         </button>
                       </>
                     )}
