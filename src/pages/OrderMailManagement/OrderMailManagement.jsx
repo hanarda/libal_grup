@@ -319,6 +319,8 @@ const WorkOrdersManagementPage = () => {
 
   // Yeni iş emri ekleme fonksiyonu
   const [workOrders, setWorkOrders] = useState([]);
+  // Manuel ekleme için modalı açma state'i
+  const [manualAddMode, setManualAddMode] = useState(false);
 
   // Gizlenen mailler state'i localStorage'dan yükle
   const [hiddenMails, setHiddenMails] = useState(() => {
@@ -430,12 +432,13 @@ const WorkOrdersManagementPage = () => {
     };
     setWorkOrders(prev => [...prev, newWorkOrder]);
     setSelectedWorkOrderId(newWorkOrder.ID); // Otomatik seçili yap
-    // Maili işlenmiş olarak kaldır
-    setAllMails(prev => {
-      const updated = prev.filter(m => m.id !== processingMail.id);
-      localStorage.setItem('orderMails', JSON.stringify(updated));
-      return updated;
-    });
+    if (processingMail) {
+      setAllMails(prev => {
+        const updated = prev.filter(m => m.id !== processingMail.id);
+        localStorage.setItem('orderMails', JSON.stringify(updated));
+        return updated;
+      });
+    }
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
@@ -1043,7 +1046,36 @@ const WorkOrdersManagementPage = () => {
         <div className={styles.headerButtons}>
           <button
             className={styles.addButton}
-            onClick={() => console.log('Add new work order')}
+            onClick={() => {
+              setManualAddMode(true);
+              setProcessingMail(null);
+              setShowProcessForm(true);
+              setFormStep(1);
+              setFormData({
+                ID: '',
+                quoteNo: '',
+                quoteDate: '',
+                deliveryDate: '',
+                documentNo: '',
+                projectNo: '',
+                customerProjectNo: '',
+                firstDeliveryDate: '',
+                revisedDelivery: '',
+                companyName: '',
+                productName: '',
+                partCode: '',
+                drawingNo: '',
+                libalCode: '',
+                quantity: '',
+                batchQty: '',
+                shortcut: '',
+                date: '',
+                euroRate: '',
+                dollarRate: '',
+                poundRate: '',
+                status: '0',
+              });
+            }}
             style={{ marginRight: 8 }}
           >
             <FiPlus /> {t.addButton}
@@ -1341,39 +1373,45 @@ const WorkOrdersManagementPage = () => {
       </div>
 
       {/* İşle Modalı */}
-      {showProcessForm && processingMail && ReactDOM.createPortal(
+      {showProcessForm && ReactDOM.createPortal(
         <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '75vh', display: 'flex', flexDirection: 'column' }}>
-            <button className={styles.closeButton} onClick={handleCloseForm} type="button" style={{ position: 'absolute', top: 18, right: 24, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
-              <FiX />
-            </button>
-            <div style={{ padding: '28px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18 }}>
-              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5 }}>Mail Detayı</h2>
+          <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
+              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{processingMail ? 'Mail Detayı' : t.addButton}</h2>
+              <button className={styles.closeButton} onClick={handleCloseForm} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
+                <FiX />
+              </button>
             </div>
-            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
               <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
-              <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 6 }}>{processingMail.subject}</div>
-              <div style={{ fontSize: 15, color: '#475569', marginBottom: 2 }}><strong>Kimden:</strong> {processingMail.sender}</div>
-              <div style={{ color: '#64748b', fontSize: 14, marginBottom: 8 }}><strong>Tarih:</strong> {processingMail.date}</div>
-              {processingMail.body && (
-                <div style={{
-                  color: '#334155',
-                  fontSize: 16,
-                  marginTop: 8,
-                  background: '#e0e7ef',
-                  borderRadius: 10,
-                  padding: 16,
-                  fontStyle: 'italic',
-                  maxHeight: '50vh',
-                  overflowY: 'auto',
-                  overflowX: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'pre-line',
-                  scrollbarWidth: 'thin',
-                  scrollbarColor: '#3b82f6 #e0e7ef'
-                }}>
-                  {stripHtmlAndFooter(processingMail.body)}
-                </div>
+              {processingMail ? (
+                <>
+                  <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 6 }}>{processingMail.subject}</div>
+                  <div style={{ fontSize: 15, color: '#475569', marginBottom: 2 }}><strong>Kimden:</strong> {processingMail.sender}</div>
+                  <div style={{ color: '#64748b', fontSize: 14, marginBottom: 8 }}><strong>Tarih:</strong> {processingMail.date}</div>
+                  {processingMail.body && (
+                    <div style={{
+                      color: '#334155',
+                      fontSize: 16,
+                      marginTop: 8,
+                      background: '#e0e7ef',
+                      borderRadius: 10,
+                      padding: 16,
+                      fontStyle: 'italic',
+                      maxHeight: '50vh',
+                      overflowY: 'auto',
+                      overflowX: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'pre-line',
+                      scrollbarWidth: 'thin',
+                      scrollbarColor: '#3b82f6 #e0e7ef'
+                    }}>
+                      {stripHtmlAndFooter(processingMail.body)}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 12, textAlign: 'center' }}>{t.addButton}</div>
               )}
               <form onSubmit={handleFormSubmit} className={styles.processMailForm} 
                 style={{ 
