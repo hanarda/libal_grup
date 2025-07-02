@@ -6,6 +6,7 @@ import { useMsal } from "@azure/msal-react";
 import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
 import axios from "axios";
 import ReactDOM from 'react-dom';
+import { toast } from 'react-toastify';
 
 // Translations object
 const translations = {
@@ -377,7 +378,6 @@ const WorkOrdersManagementPage = () => {
   const [formStep, setFormStep] = useState(1);
 
   // Bildirim için state
-  const [notification, setNotification] = useState('');
   const [mailRefreshed, setMailRefreshed] = useState(false);
   const [mailsFetched, setMailsFetched] = useState(false);
   const [mailTab, setMailTab] = useState('unread'); // 'unread' or 'read' or 'hidden'
@@ -442,8 +442,16 @@ const WorkOrdersManagementPage = () => {
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
-    setNotification(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read');
-    setTimeout(() => setNotification(''), 2000);
+    toast.success(language === 'tr' ? 'Kayıt başarıyla tamamlandı!' : 'Saved successfully!', {
+      position: 'top-right',
+      autoClose: 2500,
+      hideProgressBar: false,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: true,
+      progress: undefined,
+      theme: 'colored',
+    });
   };
 
   // Modalı kapat
@@ -802,8 +810,16 @@ const WorkOrdersManagementPage = () => {
         localStorage.setItem('orderMails', JSON.stringify(updated));
         return updated;
       });
-      setNotification(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read');
-      setTimeout(() => setNotification(''), 2000);
+      toast.success(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read', {
+        position: 'top-right',
+        autoClose: 2500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        progress: undefined,
+        theme: 'colored',
+      });
     } catch (err) {
       if (err instanceof InteractionRequiredAuthError) {
         await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
@@ -831,8 +847,16 @@ const WorkOrdersManagementPage = () => {
         localStorage.setItem('orderMails', JSON.stringify(updated));
         return updated;
       });
-      setNotification(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi' : 'Message marked as unread');
-      setTimeout(() => setNotification(''), 2000);
+      toast.success(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi' : 'Message marked as unread', {
+        position: 'top-right',
+        autoClose: 2500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        progress: undefined,
+        theme: 'colored',
+      });
     } catch (err) {
       if (err instanceof InteractionRequiredAuthError) {
         await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
@@ -853,132 +877,136 @@ const WorkOrdersManagementPage = () => {
 
   return (
     <div className={styles.customerManagement}>
-      {/* İşlenmemiş Mailler En Üstte */}
-      {allMails.length > 0 && (
-        <div className={styles.unprocessedMailsSection}>
-          {/* Tab Bar */}
-          <div className={styles.mailTabBar}>
-            <button
-              className={`${styles.tabButton} ${mailTab === 'unread' ? styles.tabButtonActive : ''}`}
-              onClick={() => setMailTab('unread')}
-              disabled={mailTab === 'unread'}
-            >
-              {language === 'tr' ? 'Okunmamışlar' : 'Unread'}
-            </button>
-            <button
-              className={`${styles.tabButton} ${mailTab === 'read' ? styles.tabButtonActive : ''}`}
-              onClick={() => setMailTab('read')}
-              disabled={mailTab === 'read'}
-            >
-              {language === 'tr' ? 'Okunmuşlar' : 'Read'}
-            </button>
-            <button
-              className={`${styles.tabButton} ${mailTab === 'hidden' ? styles.tabButtonActive : ''}`}
-              onClick={() => setMailTab('hidden')}
-              disabled={mailTab === 'hidden'}
-            >
-              {language === 'tr' ? 'Gizlenenler' : 'Hidden'}
-            </button>
-          </div>
-          <div className={styles.mailSectionHeader}>
-            <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'Mailler' : 'Mails'}</h2>
-          </div>
-          <div className={styles.mailListScroll}>
-            <ul className={styles.unprocessedMailList}>
-              {(mailTab === 'unread'
-                ? allMails.filter(mail => !mail.isRead && !hiddenMails.includes(mail.id))
-                : mailTab === 'read'
-                  ? allMails.filter(mail => mail.isRead && !hiddenMails.includes(mail.id))
-                  : allMails.filter(mail => hiddenMails.includes(mail.id))
-              ).map(mail => {
-                const isHidden = hiddenMails.includes(mail.id);
-                return (
-                  <li
-                    key={mail.id}
-                    className={mailTab === 'read' ? `${styles.unprocessedMailItem} ${styles.readMailItem}` : styles.unprocessedMailItem}
-                    onClick={() => { if (!mail.isRead && !isHidden && mailTab === 'unread') { setProcessingMail(mail); setShowProcessForm(true); } }}
-                    style={!mail.isRead && !isHidden ? {} : { opacity: 0.7 }}
-                  >
-                    <div className={styles.unprocessedMailHeader}>
-                      <div className={styles.unprocessedMailAvatar}>
-                        {mail.sender && mail.sender[0] ? mail.sender[0].toUpperCase() : 'M'}
-                      </div>
-                      <div className={styles.unprocessedMailSubject}>
-                        {mail.subject ? mail.subject.charAt(0).toUpperCase() + mail.subject.slice(1).toLowerCase() : '-'}
-                      </div>
+      <div className={styles.unprocessedMailsSection}>
+        <div className={styles.mailSectionHeader}>
+          <h2 style={{margin: 0, fontSize: '1.1rem'}}>{language === 'tr' ? 'Mailler' : 'Mails'}</h2>
+          <button
+            className={styles.fetchMailButton}
+            onClick={handleMailClick}
+            style={{marginLeft: 16}}
+          >
+            <FiMail style={{ marginRight: 4 }} />
+            {mailsFetched ? (language === 'tr' ? 'Mail Yenile' : 'Refresh Mail') : (language === 'tr' ? 'Mail Çek' : 'Fetch Mail')}
+          </button>
+        </div>
+        <div className={styles.mailTabBar}>
+          <button
+            className={`${styles.tabButton} ${mailTab === 'unread' ? styles.tabButtonActive : ''}`}
+            onClick={() => setMailTab('unread')}
+            disabled={mailTab === 'unread'}
+          >
+            {language === 'tr' ? 'Okunmamışlar' : 'Unread'}
+          </button>
+          <button
+            className={`${styles.tabButton} ${mailTab === 'read' ? styles.tabButtonActive : ''}`}
+            onClick={() => setMailTab('read')}
+            disabled={mailTab === 'read'}
+          >
+            {language === 'tr' ? 'Okunmuşlar' : 'Read'}
+          </button>
+          <button
+            className={`${styles.tabButton} ${mailTab === 'hidden' ? styles.tabButtonActive : ''}`}
+            onClick={() => setMailTab('hidden')}
+            disabled={mailTab === 'hidden'}
+          >
+            {language === 'tr' ? 'Gizlenenler' : 'Hidden'}
+          </button>
+        </div>
+        <div className={styles.mailListScroll}>
+          <ul className={styles.unprocessedMailList}>
+            {(mailTab === 'unread'
+              ? allMails.filter(mail => !mail.isRead && !hiddenMails.includes(mail.id))
+              : mailTab === 'read'
+                ? allMails.filter(mail => mail.isRead && !hiddenMails.includes(mail.id))
+                : allMails.filter(mail => hiddenMails.includes(mail.id))
+            ).map(mail => {
+              const isHidden = hiddenMails.includes(mail.id);
+              return (
+                <li
+                  key={mail.id}
+                  className={mailTab === 'read' ? `${styles.unprocessedMailItem} ${styles.readMailItem}` : styles.unprocessedMailItem}
+                  onClick={() => { if (!mail.isRead && !isHidden && mailTab === 'unread') { setProcessingMail(mail); setShowProcessForm(true); } }}
+                  style={!mail.isRead && !isHidden ? {} : { opacity: 0.7 }}
+                >
+                  <div className={styles.unprocessedMailHeader}>
+                    <div className={styles.unprocessedMailAvatar}>
+                      {mail.sender && mail.sender[0] ? mail.sender[0].toUpperCase() : 'M'}
                     </div>
-                    <div className={styles.unprocessedMailSender}>
-                      <FiUser style={{color: '#1976d2', marginRight: 4}} />
-                      {mail.sender}
+                    <div className={styles.unprocessedMailSubject}>
+                      {mail.subject ? mail.subject.charAt(0).toUpperCase() + mail.subject.slice(1).toLowerCase() : '-'}
                     </div>
-                    <div className={styles.unprocessedMailDate}>
-                      <FiCalendar style={{color: '#00c292', marginRight: 4}} />
-                      {mail.date}
-                    </div>
-                    {/* Only show in unread tab: Hide button */}
-                    {mailTab === 'unread' && !isHidden && (
-                      <button
-                        className={styles.hideMailBtn}
-                        title={language === 'tr' ? 'Mesajı Gizle' : 'Hide Message'}
-                        style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                        onClick={e => {
-                          e.stopPropagation();
-                          setHiddenMails(prev => [...prev, mail.id]);
-                        }}
-                      >
-                        <FiX style={{ color: '#ef4444', fontSize: 22 }} />
-                      </button>
-                    )}
-                    {/* In read or hidden tab: mark as unread button */}
-                    {(mailTab === 'read' || mailTab === 'hidden') && !isHidden && (
+                  </div>
+                  <div className={styles.unprocessedMailSender}>
+                    <FiUser style={{color: '#1976d2', marginRight: 4}} />
+                    {mail.sender}
+                  </div>
+                  <div className={styles.unprocessedMailDate}>
+                    <FiCalendar style={{color: '#00c292', marginRight: 4}} />
+                    {mail.date}
+                  </div>
+                  {/* Only show in unread tab: Hide button */}
+                  {mailTab === 'unread' && !isHidden && (
+                    <button
+                      className={styles.hideMailBtn}
+                      title={language === 'tr' ? 'Mesajı Gizle' : 'Hide Message'}
+                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      onClick={e => {
+                        e.stopPropagation();
+                        setHiddenMails(prev => [...prev, mail.id]);
+                      }}
+                    >
+                      <FiX style={{ color: '#ef4444', fontSize: 22 }} />
+                    </button>
+                  )}
+                  {/* In read or hidden tab: mark as unread button */}
+                  {(mailTab === 'read' || mailTab === 'hidden') && !isHidden && (
+                    <button
+                      className={styles.markAsUnreadBtn}
+                      title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
+                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      onClick={e => {
+                        e.stopPropagation();
+                        markMailAsUnread(mail);
+                      }}
+                    >
+                      <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
+                    </button>
+                  )}
+                  {/* In hidden tab: mark as read button */}
+                  {mailTab === 'hidden' && (
+                    <>
                       <button
                         className={styles.markAsUnreadBtn}
-                        title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
+                        title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
                         style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                         onClick={e => {
                           e.stopPropagation();
+                          markMailAsRead(mail);
+                          setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                        }}
+                      >
+                        <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
+                      </button>
+                      <button
+                        className={styles.markAsUnreadBtn}
+                        title={language === 'tr' ? 'Tekrar Unread\'e Taşı' : 'Return to Unread'}
+                        style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                        onClick={e => {
+                          e.stopPropagation();
+                          setHiddenMails(prev => prev.filter(id => id !== mail.id));
                           markMailAsUnread(mail);
                         }}
                       >
-                        <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
+                        <FiCornerUpLeft style={{ color: '#ef4444', fontSize: 22 }} />
                       </button>
-                    )}
-                    {/* In hidden tab: mark as read button */}
-                    {mailTab === 'hidden' && (
-                      <>
-                        <button
-                          className={styles.markAsUnreadBtn}
-                          title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
-                          style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                          onClick={e => {
-                            e.stopPropagation();
-                            markMailAsRead(mail);
-                            setHiddenMails(prev => prev.filter(id => id !== mail.id));
-                          }}
-                        >
-                          <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
-                        </button>
-                        <button
-                          className={styles.markAsUnreadBtn}
-                          title={language === 'tr' ? 'Tekrar Unread\'e Taşı' : 'Return to Unread'}
-                          style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                          onClick={e => {
-                            e.stopPropagation();
-                            setHiddenMails(prev => prev.filter(id => id !== mail.id));
-                            markMailAsUnread(mail);
-                          }}
-                        >
-                          <FiCornerUpLeft style={{ color: '#ef4444', fontSize: 22 }} />
-                        </button>
-                      </>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      )}
+      </div>
       {/* Login modal if not logged in */}
       {showLoginModal && (
         <div style={{
@@ -1080,14 +1108,6 @@ const WorkOrdersManagementPage = () => {
           >
             <FiPlus /> {t.addButton}
           </button>
-          <button
-            className={styles.addButton}
-            style={{ background: '#1976d2' }}
-            onClick={handleMailClick}
-          >
-            <FiMail style={{ marginRight: 4 }} />
-            {mailsFetched ? (language === 'tr' ? 'Mail Yenile' : 'Refresh Mail') : (language === 'tr' ? 'Mail Çek' : 'Fetch Mail')}
-          </button>
         </div>
       </div>
 
@@ -1154,220 +1174,222 @@ const WorkOrdersManagementPage = () => {
         </div>
       )}
 
-      <div className={styles.tableCard}>
-        <div className={styles.tableHeader}>
-          <div className={styles.searchContainer}>
-            <FiSearch className={styles.searchIcon} />
-            <input
-              type="text"
-              placeholder={t.searchPlaceholder}
-              className={styles.searchInput}
-              value={searchTerm}
-              onChange={handleSearchChange}
-            />
-          </div>
-          <div className={styles.tableActions}>
-            <div className={styles.filterDropdownContainer}>
-              <button 
-                id="filter-button"
-                className={styles.actionButton}
-                onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-              >
-                <FiFilter /> {t.filterButton}
-              </button>
-              {isFilterDropdownOpen && (
-                <div className={styles.filterDropdown}>
-                  <div className={styles.filterDropdownHeader}>
-                    <h4>{t.showHideColumns}</h4>
-                  </div>
-                  <div className={styles.filterDropdownContent}>
-                    <div className={styles.columnVisibilityControls}>
-                      {columns.map(key => (
-                        <label key={key} className={styles.columnVisibilityLabel}>
-                          <div className={styles.customCheckbox}>
-                            <input
-                              type="checkbox"
-                              checked={visibleColumns[key]}
-                              onChange={() => toggleColumnVisibility(key)}
-                              className={styles.hiddenCheckbox}
-                            />
-                            <div className={`${styles.checkboxIndicator} ${visibleColumns[key] ? styles.checkboxChecked : ''}`}>
-                              {visibleColumns[key] && <span className={styles.checkMark}>✓</span>}
+      <div className={styles.workOrderCard}>
+        <div className={styles.tableCard}>
+          <div className={styles.tableHeader}>
+            <div className={styles.searchContainer}>
+              <FiSearch className={styles.searchIcon} />
+              <input
+                type="text"
+                placeholder={t.searchPlaceholder}
+                className={styles.searchInput}
+                value={searchTerm}
+                onChange={handleSearchChange}
+              />
+            </div>
+            <div className={styles.tableActions}>
+              <div className={styles.filterDropdownContainer}>
+                <button 
+                  id="filter-button"
+                  className={styles.actionButton}
+                  onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
+                >
+                  <FiFilter /> {t.filterButton}
+                </button>
+                {isFilterDropdownOpen && (
+                  <div className={styles.filterDropdown}>
+                    <div className={styles.filterDropdownHeader}>
+                      <h4>{t.showHideColumns}</h4>
+                    </div>
+                    <div className={styles.filterDropdownContent}>
+                      <div className={styles.columnVisibilityControls}>
+                        {columns.map(key => (
+                          <label key={key} className={styles.columnVisibilityLabel}>
+                            <div className={styles.customCheckbox}>
+                              <input
+                                type="checkbox"
+                                checked={visibleColumns[key]}
+                                onChange={() => toggleColumnVisibility(key)}
+                                className={styles.hiddenCheckbox}
+                              />
+                              <div className={`${styles.checkboxIndicator} ${visibleColumns[key] ? styles.checkboxChecked : ''}`}>
+                                {visibleColumns[key] && <span className={styles.checkMark}>✓</span>}
+                              </div>
                             </div>
-                          </div>
-                          <span>{t[key] || key}</span>
-                        </label>
-                      ))}
+                            <span>{t[key] || key}</span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-            <button className={styles.actionButton} onClick={handleExport}>
-              <FiDownload /> {t.exportButton}
-            </button>
-            <button className={styles.actionButton} onClick={handleRefresh}>
-              <FiRefreshCw /> {t.refreshButton}
-            </button>
-          </div>
-        </div>
-
-        <div className={styles.tableContainer}>
-          <table className={`${styles.table} ${styles.resizableTable}`}>
-            <colgroup>
-              <col style={{ width: '40px' }} />
-              {columns.map(key => 
-                visibleColumns[key] && <col key={key} style={{ width: `${columnWidths[key] || 120}px` }} />
-              )}
-            </colgroup>
-            <thead>
-              <tr>
-                <th className={styles.radioCell}></th>
-                {columns.map(key => 
-                  visibleColumns[key] && (
-                    <th 
-                      key={key} 
-                      onClick={() => {
-                        if (didResizeRef.current) {
-                          didResizeRef.current = false;
-                          return;
-                        }
-                        requestSort(key);
-                      }}
-                      className={styles.sortableHeader}
-                      style={{ width: `${columnWidths[key] || 120}px` }}
-                    >
-                      <TableHeaderWithIcon
-                        label={t[key] || key}
-                        onIconClick={e => {
-                          e.stopPropagation();
-                          toggleFilterVisibility(key);
-                        }}
-                      />
-                      {sortConfig.key === key && (
-                        <span className={sortConfig.direction === 'ascending' ? styles.sortAsc : styles.sortDesc}></span>
-                      )}
-                      <div 
-                        className={styles.resizer} 
-                        onMouseDown={(e) => handleResizeStart(e, key)}
-                      ></div>
-                    </th>
-                  )
                 )}
-              </tr>
-              {Object.values(visibleFilters).some(isVisible => isVisible) && (
-                <tr className={styles.filterRow}>
-                  <th>
-                    {areColumnFiltersActive() && (
-                      <button 
-                        className={`${styles.clearButton} ${styles.clearColumnFilterButton}`}
-                        onClick={handleClearColumnFilters}
-                        title={t.clearColumnFilters}
-                      >
-                        <FiX size={14} />
-                      </button>
-                    )}
-                  </th>
+              </div>
+              <button className={styles.actionButton} onClick={handleExport}>
+                <FiDownload /> {t.exportButton}
+              </button>
+              <button className={styles.actionButton} onClick={handleRefresh}>
+                <FiRefreshCw /> {t.refreshButton}
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.tableContainer}>
+            <table className={`${styles.table} ${styles.resizableTable}`}>
+              <colgroup>
+                <col style={{ width: '40px' }} />
+                {columns.map(key => 
+                  visibleColumns[key] && <col key={key} style={{ width: `${columnWidths[key] || 120}px` }} />
+                )}
+              </colgroup>
+              <thead>
+                <tr>
+                  <th className={styles.radioCell}></th>
                   {columns.map(key => 
                     visibleColumns[key] && (
-                      <th key={`${key}-filter`}>
-                        {visibleFilters[key] && (
-                          <input
-                            type="text"
-                            className={styles.columnFilter}
-                            placeholder={t[`${key}Filter`] || `${key}...`}
-                            value={columnFilters[key]}
-                            onChange={(e) => handleColumnFilterChange(key, e.target.value)}
-                            onClick={(e) => e.stopPropagation()}
-                            autoFocus
-                          />
+                      <th 
+                        key={key} 
+                        onClick={() => {
+                          if (didResizeRef.current) {
+                            didResizeRef.current = false;
+                            return;
+                          }
+                          requestSort(key);
+                        }}
+                        className={styles.sortableHeader}
+                        style={{ width: `${columnWidths[key] || 120}px` }}
+                      >
+                        <TableHeaderWithIcon
+                          label={t[key] || key}
+                          onIconClick={e => {
+                            e.stopPropagation();
+                            toggleFilterVisibility(key);
+                          }}
+                        />
+                        {sortConfig.key === key && (
+                          <span className={sortConfig.direction === 'ascending' ? styles.sortAsc : styles.sortDesc}></span>
                         )}
+                        <div 
+                          className={styles.resizer} 
+                          onMouseDown={(e) => handleResizeStart(e, key)}
+                        ></div>
                       </th>
                     )
                   )}
                 </tr>
-              )}
-            </thead>
-            <tbody>
-              {currentItems.length > 0 ? (
-                currentItems.map(workOrder => (
-                  <tr 
-                    key={workOrder.ID} 
-                    className={`${styles.tableRow} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
-                    onClick={() => setSelectedWorkOrderId(workOrder.ID)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <td className={styles.radioCell} onClick={() => setSelectedWorkOrderId(workOrder.ID)} style={{cursor:'pointer'}}>
-                      <div className={styles.radioControl} onClick={e => { e.stopPropagation(); setSelectedWorkOrderId(workOrder.ID); }} style={{cursor:'pointer'}}>
-                        <input 
-                          type="radio"
-                          checked={selectedWorkOrderId === workOrder.ID}
-                          onClick={e => e.stopPropagation()}
-                          onChange={() => setSelectedWorkOrderId(workOrder.ID)}
-                          name="selectedWorkOrder"
-                        />
-                      </div>
-                    </td>
+                {Object.values(visibleFilters).some(isVisible => isVisible) && (
+                  <tr className={styles.filterRow}>
+                    <th>
+                      {areColumnFiltersActive() && (
+                        <button 
+                          className={`${styles.clearButton} ${styles.clearColumnFilterButton}`}
+                          onClick={handleClearColumnFilters}
+                          title={t.clearColumnFilters}
+                        >
+                          <FiX size={14} />
+                        </button>
+                      )}
+                    </th>
                     {columns.map(key => 
                       visibleColumns[key] && (
-                        <td key={`${workOrder.ID}-${key}`}>
-                          {key === 'status' ? (
-                            <span className={`${styles.statusBadge} ${getStatusColor(workOrder[key])}`}>
-                              {getStatusText(workOrder[key])}
-                            </span>
-                          ) : (
-                            getDisplayValue(workOrder[key])
+                        <th key={`${key}-filter`}>
+                          {visibleFilters[key] && (
+                            <input
+                              type="text"
+                              className={styles.columnFilter}
+                              placeholder={t[`${key}Filter`] || `${key}...`}
+                              value={columnFilters[key]}
+                              onChange={(e) => handleColumnFilterChange(key, e.target.value)}
+                              onClick={(e) => e.stopPropagation()}
+                              autoFocus
+                            />
                           )}
-                        </td>
+                        </th>
                       )
                     )}
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={columns.length + 1} className={styles.noData}>
-                    {t.noDataText}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className={styles.tablePagination}>
-          <div className={styles.paginationInfo}>
-            {t.showingText} {filteredAndSortedData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}- {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} {t.ofText} {filteredAndSortedData.length} {t.workOrdersText}
+                )}
+              </thead>
+              <tbody>
+                {currentItems.length > 0 ? (
+                  currentItems.map(workOrder => (
+                    <tr 
+                      key={workOrder.ID} 
+                      className={`${styles.tableRow} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
+                      onClick={() => setSelectedWorkOrderId(workOrder.ID)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <td className={styles.radioCell} onClick={() => setSelectedWorkOrderId(workOrder.ID)} style={{cursor:'pointer'}}>
+                        <div className={styles.radioControl} onClick={e => { e.stopPropagation(); setSelectedWorkOrderId(workOrder.ID); }} style={{cursor:'pointer'}}>
+                          <input 
+                            type="radio"
+                            checked={selectedWorkOrderId === workOrder.ID}
+                            onClick={e => e.stopPropagation()}
+                            onChange={() => setSelectedWorkOrderId(workOrder.ID)}
+                            name="selectedWorkOrder"
+                          />
+                        </div>
+                      </td>
+                      {columns.map(key => 
+                        visibleColumns[key] && (
+                          <td key={`${workOrder.ID}-${key}`}>
+                            {key === 'status' ? (
+                              <span className={`${styles.statusBadge} ${getStatusColor(workOrder[key])}`}>
+                                {getStatusText(workOrder[key])}
+                              </span>
+                            ) : (
+                              getDisplayValue(workOrder[key])
+                            )}
+                          </td>
+                        )
+                      )}
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={columns.length + 1} className={styles.noData}>
+                      {t.noDataText}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
-          <div className={styles.paginationControls}>
-            <button
-              className={styles.paginationButton}
-              onClick={() => paginate(currentPage - 1)}
-              disabled={currentPage === 1}
-            >
-              {t.previousButton}
-            </button>
+          <div className={styles.tablePagination}>
+            <div className={styles.paginationInfo}>
+              {t.showingText} {filteredAndSortedData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}- {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} {t.ofText} {filteredAndSortedData.length} {t.workOrdersText}
+            </div>
+            <div className={styles.paginationControls}>
+              <button
+                className={styles.paginationButton}
+                onClick={() => paginate(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                {t.previousButton}
+              </button>
 
-            {getPaginationItems(currentPage, totalPages, 1).map((page, index) => {
-              if (page === '...') {
-                return <span key={`ellipsis-${index}`} className={styles.paginationEllipsis}>...</span>;
-              }
-              return (
-                <button
-                  key={page}
-                  onClick={() => paginate(page)}
-                  className={`${styles.paginationNumber} ${currentPage === page ? styles.activePage : ''}`}
-                >
-                  {page}
-                </button>
-              );
-            })}
+              {getPaginationItems(currentPage, totalPages, 1).map((page, index) => {
+                if (page === '...') {
+                  return <span key={`ellipsis-${index}`} className={styles.paginationEllipsis}>...</span>;
+                }
+                return (
+                  <button
+                    key={page}
+                    onClick={() => paginate(page)}
+                    className={`${styles.paginationNumber} ${currentPage === page ? styles.activePage : ''}`}
+                  >
+                    {page}
+                  </button>
+                );
+              })}
 
-            <button
-              className={styles.paginationButton}
-              onClick={() => paginate(currentPage + 1)}
-              disabled={currentPage === totalPages || totalPages === 0}
-            >
-              {t.nextButton}
-            </button>
+              <button
+                className={styles.paginationButton}
+                onClick={() => paginate(currentPage + 1)}
+                disabled={currentPage === totalPages || totalPages === 0}
+              >
+                {t.nextButton}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1459,19 +1481,23 @@ const WorkOrdersManagementPage = () => {
                 {formStep === 2 && (
                   <>
                     <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
-                        <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
-                          <input
-                            name={col}
-                            value={formData[col] || ''}
-                            onChange={handleFormChange}
-                            placeholder={t[col]}
-                            type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
-                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                          />
-                        </div>
-                      ))}
+                      {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => {
+                        const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
+                        return (
+                          <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                            <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                            <input
+                              name={col}
+                              value={formData[col] || ''}
+                              onChange={handleFormChange}
+                              placeholder={t[col]}
+                              type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
+                              {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                            />
+                          </div>
+                        );
+                      })}
                       <div style={{display:'flex', flexDirection:'column', gap:6, gridColumn:'1 / -1'}}>
                         <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.status}</label>
                         <select name="status" value={formData.status || ''} onChange={handleFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}>
@@ -1495,25 +1521,25 @@ const WorkOrdersManagementPage = () => {
         </div>,
         document.body
       )}
-
-      {/* Bildirim gösterimi */}
-      {notification && (
-        <div style={{
-          position: 'fixed',
-          top: 24,
-          right: 24,
-          background: '#22c55e',
-          color: '#fff',
-          padding: '14px 32px',
-          borderRadius: 12,
-          fontWeight: 600,
-          fontSize: 18,
-          zIndex: 3000,
-          boxShadow: '0 4px 24px rgba(34,197,94,0.13)'
-        }}>
-          {notification}
-        </div>
-      )}
+      <div style={{display:'flex', justifyContent:'center', marginTop:32, marginBottom:24}}>
+        <button
+          onClick={() => {
+            localStorage.removeItem('workOrders');
+            localStorage.removeItem('orderMails');
+            localStorage.removeItem('allMails');
+            localStorage.removeItem('hiddenMails');
+            toast.success(language === 'tr' ? 'Tüm local kayıtlar silindi!' : 'All local records deleted!', {
+              position: 'top-right',
+              autoClose: 2000,
+              theme: 'colored',
+            });
+            setTimeout(() => window.location.reload(), 1200);
+          }}
+          style={{background:'#ef4444', color:'#fff', fontWeight:700, fontSize:16, padding:'12px 32px', borderRadius:12, border:'none', boxShadow:'0 2px 12px rgba(239,68,68,0.08)', cursor:'pointer'}}
+        >
+          {language === 'tr' ? 'Tüm Local Kayıtları Temizle' : 'Clear All Local Records'}
+        </button>
+      </div>
     </div>
   );
 };
