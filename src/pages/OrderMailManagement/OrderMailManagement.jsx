@@ -231,6 +231,40 @@ function stripHtmlAndFooter(html) {
   return text;
 }
 
+// Helper: Parse mail body for key fields
+function parseMailBody(body) {
+  if (!body) return {};
+  // Remove HTML tags
+  const text = body.replace(/<[^>]+>/g, ' ');
+  // Patterns for Turkish and English
+  const patterns = [
+    { key: 'quoteNo', regex: /(?:Teklif No|Quote No)\s*[:\-–]?\s*([\w\-\/]+)/i },
+    { key: 'companyName', regex: /(?:Firma|Company)\s*[:\-–]?\s*([\w\s\.\-\'\"]+)/i },
+    { key: 'productName', regex: /(?:Ürün|Product)\s*[:\-–]?\s*([\w\s\.\-\'\"]+)/i },
+    { key: 'quantity', regex: /(?:Miktar|Adet|Quantity)\s*[:\-–]?\s*(\d+)/i },
+    { key: 'deliveryDate', regex: /(?:Teslim Tarihi|Delivery Date)\s*[:\-–]?\s*([\d\-\.\/]+)/i },
+    { key: 'projectNo', regex: /(?:Proje No|Project No)\s*[:\-–]?\s*([\w\-\/]+)/i },
+    { key: 'customerProjectNo', regex: /(?:Müşteri Proje No|Customer Project No)\s*[:\-–]?\s*([\w\-\/]+)/i },
+    { key: 'partCode', regex: /(?:Parça Kodu|Part Code)\s*[:\-–]?\s*([\w\-\/]+)/i },
+    { key: 'drawingNo', regex: /(?:Resim No|Drawing No)\s*[:\-–]?\s*([\w\-\/]+)/i },
+    { key: 'libalCode', regex: /(?:Libal Kodu|Libal Code)\s*[:\-–]?\s*([\w\-\/]+)/i },
+    { key: 'batchQty', regex: /(?:Parti Miktarı|Batch Qty)\s*[:\-–]?\s*(\d+)/i },
+    { key: 'shortcut', regex: /(?:Kısa Yol|Shortcut)\s*[:\-–]?\s*([\w\-\/]+)/i },
+    { key: 'date', regex: /(?:Tarih|Date)\s*[:\-–]?\s*([\d\-\.\/]+)/i },
+    { key: 'euroRate', regex: /(?:Euro Kuru|Euro Rate)\s*[:\-–]?\s*([\d\.,]+)/i },
+    { key: 'dollarRate', regex: /(?:Dolar Kuru|Dollar Rate)\s*[:\-–]?\s*([\d\.,]+)/i },
+    { key: 'poundRate', regex: /(?:Pound Kuru|Pound Rate)\s*[:\-–]?\s*([\d\.,]+)/i },
+  ];
+  const result = {};
+  for (const { key, regex } of patterns) {
+    const match = text.match(regex);
+    if (match && match[1]) {
+      result[key] = match[1].trim();
+    }
+  }
+  return result;
+}
+
 const WorkOrdersManagementPage = () => {
   const { language } = useLanguage();
   const t = translations[language];
@@ -350,66 +384,31 @@ const WorkOrdersManagementPage = () => {
   useEffect(() => {
     if (processingMail) {
       const subject = processingMail.subject || '';
-      const bodyText = processingMail.body ? stripHtmlAndFooter(processingMail.body) : '';
-      // Quote No
       const quoteNoMatch = subject.match(/Q-\d{4}-\d{3}/);
-      // Document No
-      const documentNoMatch = subject.match(/D-\d{4,}/i) || bodyText.match(/Evrak No[:\s]*([A-Za-z0-9-]+)/i);
-      // Project No
-      const projectNoMatch = subject.match(/P-\d{4,}/i) || bodyText.match(/Proje No[:\s]*([A-Za-z0-9-]+)/i);
-      // Customer Project No
-      const customerProjectNoMatch = subject.match(/M-\d{4,}/i) || bodyText.match(/Müşteri Proje No[:\s]*([A-Za-z0-9-]+)/i);
-      // Part Code
-      const partCodeMatch = subject.match(/PK-\d{4,}/i) || bodyText.match(/Parça Kodu[:\s]*([A-Za-z0-9-]+)/i);
-      // Drawing No
-      const drawingNoMatch = subject.match(/R-\d{4,}/i) || bodyText.match(/Resim No[:\s]*([A-Za-z0-9-]+)/i);
-      // Libal Code
-      const libalCodeMatch = subject.match(/L-\d{4,}/i) || bodyText.match(/Libal Kodu[:\s]*([A-Za-z0-9-]+)/i);
-      // Quantity
-      const quantityMatch = bodyText.match(/Adet[:\s]*([0-9]+)/i) || bodyText.match(/Quantity[:\s]*([0-9]+)/i);
-      // Batch Qty
-      const batchQtyMatch = bodyText.match(/Parti Miktarı[:\s]*([0-9]+)/i) || bodyText.match(/Batch Qty[:\s]*([0-9]+)/i);
-      // Shortcut
-      const shortcutMatch = bodyText.match(/Kısa Yol[:\s]*([A-Za-z0-9-]+)/i) || bodyText.match(/Shortcut[:\s]*([A-Za-z0-9-]+)/i);
-      // Date
-      const dateMatch = bodyText.match(/Tarih[:\s]*([0-9.\/-]+)/i) || bodyText.match(/Date[:\s]*([0-9.\/-]+)/i);
-      // Euro Rate
-      const euroRateMatch = bodyText.match(/Euro Kuru[:\s]*([0-9.,]+)/i) || bodyText.match(/Euro Rate[:\s]*([0-9.,]+)/i);
-      // Dollar Rate
-      const dollarRateMatch = bodyText.match(/Dolar Kuru[:\s]*([0-9.,]+)/i) || bodyText.match(/Dollar Rate[:\s]*([0-9.,]+)/i);
-      // Pound Rate
-      const poundRateMatch = bodyText.match(/Pound Kuru[:\s]*([0-9.,]+)/i) || bodyText.match(/Pound Rate[:\s]*([0-9.,]+)/i);
-      // Product Name
-      const productNameMatch = bodyText.match(/Mamul Adı[:\s]*([A-Za-z0-9- ]+)/i) || bodyText.match(/Product Name[:\s]*([A-Za-z0-9- ]+)/i);
-      // Company name: take domain part after @ from sender
-      let companyName = '';
-      if (processingMail.sender && processingMail.sender.includes('@')) {
-        companyName = processingMail.sender.split('@')[1] || processingMail.sender;
-      } else {
-        companyName = processingMail.sender || '';
-      }
+      // Parse body for fields
+      const parsed = parseMailBody(processingMail.body);
       setFormData({
         ID: '',
-        quoteNo: quoteNoMatch ? quoteNoMatch[0] : '',
+        quoteNo: parsed.quoteNo || (quoteNoMatch ? quoteNoMatch[0] : ''),
         quoteDate: processingMail.date || '',
-        deliveryDate: processingMail.date || '',
-        documentNo: documentNoMatch ? (documentNoMatch[1] || documentNoMatch[0]) : '',
-        projectNo: projectNoMatch ? (projectNoMatch[1] || projectNoMatch[0]) : '',
-        customerProjectNo: customerProjectNoMatch ? (customerProjectNoMatch[1] || customerProjectNoMatch[0]) : '',
+        deliveryDate: parsed.deliveryDate || processingMail.date || '',
+        documentNo: '',
+        projectNo: parsed.projectNo || '',
+        customerProjectNo: parsed.customerProjectNo || '',
         firstDeliveryDate: '',
         revisedDelivery: '',
-        companyName,
-        productName: productNameMatch ? productNameMatch[1] : '',
-        partCode: partCodeMatch ? (partCodeMatch[1] || partCodeMatch[0]) : '',
-        drawingNo: drawingNoMatch ? (drawingNoMatch[1] || drawingNoMatch[0]) : '',
-        libalCode: libalCodeMatch ? (libalCodeMatch[1] || libalCodeMatch[0]) : '',
-        quantity: quantityMatch ? quantityMatch[1] : '',
-        batchQty: batchQtyMatch ? batchQtyMatch[1] : '',
-        shortcut: shortcutMatch ? shortcutMatch[1] : '',
-        date: dateMatch ? dateMatch[1] : '',
-        euroRate: euroRateMatch ? euroRateMatch[1] : '',
-        dollarRate: dollarRateMatch ? dollarRateMatch[1] : '',
-        poundRate: poundRateMatch ? poundRateMatch[1] : '',
+        companyName: parsed.companyName || processingMail.sender || '',
+        productName: parsed.productName || '',
+        partCode: parsed.partCode || '',
+        drawingNo: parsed.drawingNo || '',
+        libalCode: parsed.libalCode || '',
+        quantity: parsed.quantity || '',
+        batchQty: parsed.batchQty || '',
+        shortcut: parsed.shortcut || '',
+        date: parsed.date || '',
+        euroRate: parsed.euroRate || '',
+        dollarRate: parsed.dollarRate || '',
+        poundRate: parsed.poundRate || '',
         status: '0',
       });
     }
@@ -878,7 +877,9 @@ const WorkOrdersManagementPage = () => {
               {language === 'tr' ? 'Gizlenenler' : 'Hidden'}
             </button>
           </div>
-          <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'Mailler' : 'Mails'}</h2>
+          <div className={styles.mailSectionHeader}>
+            <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'Mailler' : 'Mails'}</h2>
+          </div>
           <div className={styles.mailListScroll}>
             <ul className={styles.unprocessedMailList}>
               {(mailTab === 'unread'
@@ -945,7 +946,7 @@ const WorkOrdersManagementPage = () => {
                         <button
                           className={styles.markAsUnreadBtn}
                           title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
-                          style={{ position: 'absolute', bottom: 12, right: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                           onClick={e => {
                             e.stopPropagation();
                             markMailAsRead(mail);
@@ -957,7 +958,7 @@ const WorkOrdersManagementPage = () => {
                         <button
                           className={styles.markAsUnreadBtn}
                           title={language === 'tr' ? 'Tekrar Unread\'e Taşı' : 'Return to Unread'}
-                          style={{ position: 'absolute', bottom: 12, right: 80, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                           onClick={e => {
                             e.stopPropagation();
                             setHiddenMails(prev => prev.filter(id => id !== mail.id));
@@ -1264,8 +1265,8 @@ const WorkOrdersManagementPage = () => {
                     onClick={() => setSelectedWorkOrderId(workOrder.ID)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className={styles.radioCell}>
-                      <div className={styles.radioControl}>
+                    <td className={styles.radioCell} onClick={() => setSelectedWorkOrderId(workOrder.ID)} style={{cursor:'pointer'}}>
+                      <div className={styles.radioControl} onClick={e => { e.stopPropagation(); setSelectedWorkOrderId(workOrder.ID); }} style={{cursor:'pointer'}}>
                         <input 
                           type="radio"
                           checked={selectedWorkOrderId === workOrder.ID}
@@ -1374,7 +1375,7 @@ const WorkOrdersManagementPage = () => {
                   {stripHtmlAndFooter(processingMail.body)}
                 </div>
               )}
-              <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 24, background: '#fff', borderRadius: 12, padding: '0 0 24px 0' }}>
+              <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 24, background: '#fff', borderRadius: 12, padding: '0 0 24px 0', width: '100%' }}>
                 {formStep === 1 && (
                   <>
                     {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
@@ -1390,7 +1391,7 @@ const WorkOrdersManagementPage = () => {
                         />
                       </div>
                     ))}
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'flex-end'}}>
+                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
@@ -1423,7 +1424,7 @@ const WorkOrdersManagementPage = () => {
                         <option value="2">{t.statusCompleted}</option>
                       </select>
                     </div>
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'flex-end'}}>
+                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(1)}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
