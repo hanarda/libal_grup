@@ -275,13 +275,22 @@ const WorkOrdersManagementPage = () => {
   const [openMenuId, setOpenMenuId] = useState(null);
 
   // İşlenmemiş mailler state
-  const [allMails, setAllMails] = useState([]);
+  const [allMails, setAllMails] = useState(() => {
+    const saved = localStorage.getItem('allMails');
+    return saved ? JSON.parse(saved) : [];
+  });
   // İşlenmekte olan mail ve form state'i (sonraki adımda kullanılacak)
   const [processingMail, setProcessingMail] = useState(null);
   const [showProcessForm, setShowProcessForm] = useState(false);
 
   // Yeni iş emri ekleme fonksiyonu
   const [workOrders, setWorkOrders] = useState([]);
+
+  // Gizlenen mailler state'i localStorage'dan yükle
+  const [hiddenMails, setHiddenMails] = useState(() => {
+    const saved = localStorage.getItem('hiddenMails');
+    return saved ? JSON.parse(saved) : [];
+  });
 
   // Sayfa ilk açıldığında localStorage'dan kayıtları yükle
   useEffect(() => {
@@ -330,7 +339,6 @@ const WorkOrdersManagementPage = () => {
   const [mailRefreshed, setMailRefreshed] = useState(false);
   const [mailsFetched, setMailsFetched] = useState(false);
   const [mailTab, setMailTab] = useState('unread'); // 'unread' or 'read' or 'hidden'
-  const [hiddenMails, setHiddenMails] = useState([]); // array of mail ids
 
   // İşle modalı açıldığında formu mailden doldur
   useEffect(() => {
@@ -687,6 +695,7 @@ const WorkOrdersManagementPage = () => {
         isRead: mail.isRead,
       }));
       setAllMails(mails);
+      localStorage.setItem('allMails', JSON.stringify(mails));
     } catch (err) {
       if (err instanceof InteractionRequiredAuthError) {
         await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
@@ -775,6 +784,15 @@ const WorkOrdersManagementPage = () => {
       }
     }
   };
+
+  // allMails ve hiddenMails değişince localStorage'a kaydet
+  useEffect(() => {
+    localStorage.setItem('allMails', JSON.stringify(allMails));
+  }, [allMails]);
+
+  useEffect(() => {
+    localStorage.setItem('hiddenMails', JSON.stringify(hiddenMails));
+  }, [hiddenMails]);
 
   return (
     <div className={styles.customerManagement}>
