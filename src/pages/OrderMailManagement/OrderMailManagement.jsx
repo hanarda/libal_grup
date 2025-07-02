@@ -1372,23 +1372,40 @@ const WorkOrdersManagementPage = () => {
                   {stripHtmlAndFooter(processingMail.body)}
                 </div>
               )}
-              <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 24, background: '#fff', borderRadius: 12, padding: '0 0 24px 0', width: '100%' }}>
+              <form onSubmit={handleFormSubmit} className={styles.processMailForm} 
+                style={{ 
+                  marginTop: 28, 
+                  background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
+                  borderRadius: 18, 
+                  padding: '32px 32px 28px 32px', 
+                  width: '100%', 
+                  boxShadow: '0 4px 32px rgba(30,41,59,0.10)',
+                  border: '1.5px solid #e0e7ef',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 18,
+                  alignItems: 'stretch',
+                  minWidth: 0
+                }}
+              >
                 {formStep === 1 && (
                   <>
-                    {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
-                      <div key={col} className={styles.formGroup}>
-                        <label>{t[col]}</label>
-                        <input
-                          name={col}
-                          value={formData[col] || ''}
-                          onChange={handleFormChange}
-                          placeholder={t[col]}
-                          type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                          style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, marginBottom: 8 }}
-                        />
-                      </div>
-                    ))}
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                      {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
+                        <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                          <input
+                            name={col}
+                            value={formData[col] || ''}
+                            onChange={handleFormChange}
+                            placeholder={t[col]}
+                            type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
@@ -1400,28 +1417,30 @@ const WorkOrdersManagementPage = () => {
                 )}
                 {formStep === 2 && (
                   <>
-                    {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
-                      <div key={col} className={styles.formGroup}>
-                        <label>{t[col]}</label>
-                        <input
-                          name={col}
-                          value={formData[col] || ''}
-                          onChange={handleFormChange}
-                          placeholder={t[col]}
-                          type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
-                          style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, marginBottom: 8 }}
-                        />
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                      {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
+                        <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                          <input
+                            name={col}
+                            value={formData[col] || ''}
+                            onChange={handleFormChange}
+                            placeholder={t[col]}
+                            type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
+                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                          />
+                        </div>
+                      ))}
+                      <div style={{display:'flex', flexDirection:'column', gap:6, gridColumn:'1 / -1'}}>
+                        <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.status}</label>
+                        <select name="status" value={formData.status || ''} onChange={handleFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}>
+                          <option value="0">{t.statusNotApproved}</option>
+                          <option value="1">{t.statusApproved}</option>
+                          <option value="2">{t.statusCompleted}</option>
+                        </select>
                       </div>
-                    ))}
-                    <div className={styles.formGroup + ' ' + styles.statusGroup}>
-                      <label>{t.status}</label>
-                      <select name="status" value={formData.status || ''} onChange={handleFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}>
-                        <option value="0">{t.statusNotApproved}</option>
-                        <option value="1">{t.statusApproved}</option>
-                        <option value="2">{t.statusCompleted}</option>
-                      </select>
                     </div>
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
+                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(1)}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
