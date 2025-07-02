@@ -1,7 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
+import { useMsal } from "@azure/msal-react";
+import { InteractionType } from "@azure/msal-browser";
+import axios from "axios";
+import ReactDOM from 'react-dom';
 
 // Translations object
 const translations = {
@@ -20,23 +24,49 @@ const translations = {
     workOrdersText: "work orders",
     previousButton: "Previous",
     nextButton: "Next",
-    // Column headers
-    id: "ID",
-    orderNumber: "Order Number",
-    productCode: "Product Code",
-    customerProductCode: "Customer Product Code",
-    customerRevision: "Customer Revision",
-    orderDate: "Order Date",
+    // 21 Column headers
+    quoteNo: "Quote No",
+    quoteDate: "Quote Date",
     deliveryDate: "Delivery Date",
+    documentNo: "Document No",
+    projectNo: "Project No",
+    customerProjectNo: "Customer Project No",
+    firstDeliveryDate: "First Delivery Date",
+    revisedDelivery: "Revised Delivery",
+    companyName: "Company Name",
+    productName: "Product Name",
+    partCode: "Part Code",
+    drawingNo: "Drawing No",
+    libalCode: "Libal Code",
+    quantity: "Quantity",
+    batchQty: "Batch Qty",
+    shortcut: "Shortcut",
+    date: "Date",
+    euroRate: "Euro Rate",
+    dollarRate: "Dollar Rate",
+    poundRate: "Pound Rate",
     status: "Status",
     // Filter placeholders
-    idFilter: "ID...",
-    orderNumberFilter: "Order Number...",
-    productCodeFilter: "Product Code...",
-    customerProductCodeFilter: "Customer Product Code...",
-    customerRevisionFilter: "Customer Revision...",
-    orderDateFilter: "Order Date...",
+    quoteNoFilter: "Quote No...",
+    quoteDateFilter: "Quote Date...",
     deliveryDateFilter: "Delivery Date...",
+    documentNoFilter: "Document No...",
+    projectNoFilter: "Project No...",
+    customerProjectNoFilter: "Customer Project No...",
+    firstDeliveryDateFilter: "First Delivery Date...",
+    revisedDeliveryFilter: "Revised Delivery...",
+    companyNameFilter: "Company Name...",
+    productNameFilter: "Product Name...",
+    partCodeFilter: "Part Code...",
+    drawingNoFilter: "Drawing No...",
+    libalCodeFilter: "Libal Code...",
+    quantityFilter: "Quantity...",
+    batchQtyFilter: "Batch Qty...",
+    shortcutFilter: "Shortcut...",
+    dateFilter: "Date...",
+    euroRateFilter: "Euro Rate...",
+    dollarRateFilter: "Dollar Rate...",
+    poundRateFilter: "Pound Rate...",
     statusFilter: "Status...",
     // Column visibility
     showHideColumns: "Show/Hide Columns",
@@ -61,23 +91,49 @@ const translations = {
     workOrdersText: "iş emri",
     previousButton: "Önceki",
     nextButton: "Sonraki",
-    // Column headers
-    id: "ID",
-    orderNumber: "Sipariş Numarası",
-    productCode: "Ürün Kodu",
-    customerProductCode: "Müşteri Ürün Kodu",
-    customerRevision: "Müşteri Revizyonu",
-    orderDate: "Sipariş Tarihi",
+    // 21 Column headers
+    quoteNo: "Teklif No",
+    quoteDate: "Teklif Geliş Tarihi",
     deliveryDate: "Teslim Tarihi",
+    documentNo: "Evrak No",
+    projectNo: "Proje No",
+    customerProjectNo: "Müşteri Proje No",
+    firstDeliveryDate: "İlk Teslim Tarihi",
+    revisedDelivery: "Revize Teslim",
+    companyName: "Firma Adı",
+    productName: "Mamul Adı",
+    partCode: "Parça Kodu",
+    drawingNo: "Resim No",
+    libalCode: "Libal Kodu",
+    quantity: "Adet",
+    batchQty: "Parti Miktarı",
+    shortcut: "Kısa Yol",
+    date: "Tarih",
+    euroRate: "Euro Kuru",
+    dollarRate: "Dolar Kuru",
+    poundRate: "Pound Kuru",
     status: "Durum",
     // Filter placeholders
-    idFilter: "ID...",
-    orderNumberFilter: "Sipariş Numarası...",
-    productCodeFilter: "Ürün Kodu...",
-    customerProductCodeFilter: "Müşteri Ürün Kodu...",
-    customerRevisionFilter: "Müşteri Revizyonu...",
-    orderDateFilter: "Sipariş Tarihi...",
+    quoteNoFilter: "Teklif No...",
+    quoteDateFilter: "Teklif Geliş Tarihi...",
     deliveryDateFilter: "Teslim Tarihi...",
+    documentNoFilter: "Evrak No...",
+    projectNoFilter: "Proje No...",
+    customerProjectNoFilter: "Müşteri Proje No...",
+    firstDeliveryDateFilter: "İlk Teslim Tarihi...",
+    revisedDeliveryFilter: "Revize Teslim...",
+    companyNameFilter: "Firma Adı...",
+    productNameFilter: "Mamul Adı...",
+    partCodeFilter: "Parça Kodu...",
+    drawingNoFilter: "Resim No...",
+    libalCodeFilter: "Libal Kodu...",
+    quantityFilter: "Adet...",
+    batchQtyFilter: "Parti Miktarı...",
+    shortcutFilter: "Kısa Yol...",
+    dateFilter: "Tarih...",
+    euroRateFilter: "Euro Kuru...",
+    dollarRateFilter: "Dolar Kuru...",
+    poundRateFilter: "Pound Kuru...",
     statusFilter: "Durum...",
     // Column visibility
     showHideColumns: "Sütunları Göster/Gizle",
@@ -89,58 +145,9 @@ const translations = {
   }
 };
 
-// Static mock data
-const mockWorkOrders = [
-  {
-    ID: 1,
-    OrderNumber: "WO-2024-001",
-    ProductCode: "PROD-001",
-    CustomerProductCode: "CUST-PROD-001",
-    CustomerRevision: "Rev-A",
-    OrderDate: "2024-01-15",
-    DeliveryDate: "2024-02-15",
-    Status: "1"
-  },
-  {
-    ID: 2,
-    OrderNumber: "WO-2024-002",
-    ProductCode: "PROD-002",
-    CustomerProductCode: "CUST-PROD-002",
-    CustomerRevision: "Rev-B",
-    OrderDate: "2024-01-16",
-    DeliveryDate: "2024-02-16",
-    Status: "0"
-  },
-  {
-    ID: 3,
-    OrderNumber: "WO-2024-003",
-    ProductCode: "PROD-003",
-    CustomerProductCode: "CUST-PROD-003",
-    CustomerRevision: "Rev-C",
-    OrderDate: "2024-01-17",
-    DeliveryDate: "2024-02-17",
-    Status: "2"
-  },
-  {
-    ID: 4,
-    OrderNumber: "WO-2024-004",
-    ProductCode: "PROD-004",
-    CustomerProductCode: "CUST-PROD-004",
-    CustomerRevision: "Rev-A",
-    OrderDate: "2024-01-18",
-    DeliveryDate: "2024-02-18",
-    Status: "1"
-  },
-  {
-    ID: 5,
-    OrderNumber: "WO-2024-005",
-    ProductCode: "PROD-005",
-    CustomerProductCode: "CUST-PROD-005",
-    CustomerRevision: "Rev-D",
-    OrderDate: "2024-01-19",
-    DeliveryDate: "2024-02-19",
-    Status: "0"
-  }
+// Tablo ve formda kullanılacak kolonlar
+const columns = [
+  "quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate", "status"
 ];
 
 // Helper function to generate pagination items
@@ -179,6 +186,51 @@ const getPaginationItems = (currentPage, totalPages, pageNeighbours = 1) => {
   return finalPages;
 };
 
+// Yardımcı: Tablo başlık hücresinde metin ve ikon hizalaması
+const TableHeaderWithIcon = ({ label, onIconClick }) => (
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+    <span>{label}</span>
+    <FiSearch style={{ minWidth: 16, minHeight: 16, cursor: 'pointer' }} onClick={onIconClick} />
+  </div>
+);
+
+// Yardımcı fonksiyon: HTML'i düz metne çevir
+function stripHtml(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || '';
+}
+
+function stripHtmlAndFooter(html) {
+  // 1. Yorum bloklarını ve style bloklarını temizle
+  html = html.replace(/<!--([\s\S]*?)-->/g, '');
+  html = html.replace(/<style([\s\S]*?)<\/style>/gi, '');
+
+  // 2. HTML'den düz metin al
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  let text = tmp.textContent || tmp.innerText || '';
+
+  // 3. Footer ve imza anahtar kelimelerinden sonrasını sil
+  const cutKeywords = [
+    '--',
+    'Bu iletiyi',
+    'unsubscribe',
+    'adresine e-posta gönderin',
+    'adresini ziyaret edin',
+    'Google Grupları',
+    'Resmi Duyurular e-posta grubu'
+  ];
+  for (const key of cutKeywords) {
+    const idx = text.indexOf(key);
+    if (idx !== -1) {
+      text = text.substring(0, idx).trim();
+      break;
+    }
+  }
+  return text;
+}
+
 const WorkOrdersManagementPage = () => {
   const { language } = useLanguage();
   const t = translations[language];
@@ -190,26 +242,12 @@ const WorkOrdersManagementPage = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [sortConfig, setSortConfig] = useState({ key: 'ID', direction: 'ascending' });
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
-  const [columnFilters, setColumnFilters] = useState({
-    ID: '',
-    OrderNumber: '',
-    ProductCode: '',
-    CustomerProductCode: '',
-    CustomerRevision: '',
-    OrderDate: '',
-    DeliveryDate: '',
-    Status: ''
-  });
-  const [visibleColumns, setVisibleColumns] = useState({
-    ID: true,
-    OrderNumber: true,
-    ProductCode: true,
-    CustomerProductCode: true,
-    CustomerRevision: true,
-    OrderDate: true,
-    DeliveryDate: true,
-    Status: true
-  });
+  const [visibleColumns, setVisibleColumns] = useState(
+    Object.fromEntries(columns.map(col => [col, true]))
+  );
+  const [columnFilters, setColumnFilters] = useState(
+    Object.fromEntries(columns.map(col => [col, '']))
+  );
   const [visibleFilters, setVisibleFilters] = useState({
     ID: false,
     OrderNumber: false,
@@ -230,21 +268,123 @@ const WorkOrdersManagementPage = () => {
     DeliveryDate: 120,
     Status: 120
   });
+  const [emails, setEmails] = useState([]);
+  const [showEmails, setShowEmails] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState(null);
 
-  // Refs for resizing
-  const resizingColumnRef = useRef(null);
-  const startXRef = useRef(null);
-  const startWidthRef = useRef(null);
-  const didResizeRef = useRef(false);
+  // İşlenmemiş mailler state
+  const [unprocessedMails, setUnprocessedMails] = useState([]);
+  // İşlenmekte olan mail ve form state'i (sonraki adımda kullanılacak)
+  const [processingMail, setProcessingMail] = useState(null);
+  const [showProcessForm, setShowProcessForm] = useState(false);
 
-  // Find selected work order
+  // Yeni iş emri ekleme fonksiyonu
+  const [workOrders, setWorkOrders] = useState([]);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    ID: '',
+    quoteNo: '',
+    quoteDate: '',
+    deliveryDate: '',
+    documentNo: '',
+    projectNo: '',
+    customerProjectNo: '',
+    firstDeliveryDate: '',
+    revisedDelivery: '',
+    companyName: '',
+    productName: '',
+    partCode: '',
+    drawingNo: '',
+    libalCode: '',
+    quantity: '',
+    batchQty: '',
+    shortcut: '',
+    date: '',
+    euroRate: '',
+    dollarRate: '',
+    poundRate: '',
+    status: '0',
+  });
+
+  // Form adımı için state
+  const [formStep, setFormStep] = useState(1);
+
+  // Bildirim için state
+  const [notification, setNotification] = useState('');
+
+  // İşle modalı açıldığında formu mailden doldur
+  useEffect(() => {
+    if (processingMail) {
+      const subject = processingMail.subject || '';
+      const quoteNoMatch = subject.match(/Q-\d{4}-\d{3}/);
+      setFormData({
+        ID: '',
+        quoteNo: quoteNoMatch ? quoteNoMatch[0] : '',
+        quoteDate: processingMail.date || '',
+        deliveryDate: processingMail.date || '',
+        documentNo: '',
+        projectNo: '',
+        customerProjectNo: '',
+        firstDeliveryDate: '',
+        revisedDelivery: '',
+        companyName: processingMail.sender || '',
+        productName: '',
+        partCode: '',
+        drawingNo: '',
+        libalCode: '',
+        quantity: '',
+        batchQty: '',
+        shortcut: '',
+        date: '',
+        euroRate: '',
+        dollarRate: '',
+        poundRate: '',
+        status: '0',
+      });
+    }
+  }, [processingMail]);
+
+  // Form input değişikliği
+  const handleFormChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Formu kaydet
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    // Yeni iş emri oluştur
+    const newWorkOrder = {
+      ID: workOrders.length > 0 ? Math.max(...workOrders.map(w => w.ID)) + 1 : 1,
+      ...formData
+    };
+    setWorkOrders(prev => [...prev, newWorkOrder]);
+    setSelectedWorkOrderId(newWorkOrder.ID); // Otomatik seçili yap
+    // Maili işlenmiş olarak kaldır
+    setUnprocessedMails(prev => prev.filter(m => m.id !== processingMail.id));
+    setProcessingMail(null);
+    setShowProcessForm(false);
+    setFormStep(1);
+    setNotification('Mail başarıyla silindi');
+    setTimeout(() => setNotification(''), 2000);
+  };
+
+  // Modalı kapat
+  const handleCloseForm = () => {
+    setProcessingMail(null);
+    setShowProcessForm(false);
+  };
+
+  // Find selected work order (workOrders üzerinden)
   const selectedWorkOrder = React.useMemo(() => {
-    return mockWorkOrders.find(workOrder => workOrder.ID === selectedWorkOrderId) || null;
-  }, [selectedWorkOrderId]);
+    return workOrders.find(workOrder => workOrder.ID === selectedWorkOrderId) || null;
+  }, [selectedWorkOrderId, workOrders]);
 
-  // Filter and sort data
+  // Filter and sort data (artık workOrders üzerinden)
   const filteredAndSortedData = React.useMemo(() => {
-    let filteredData = [...mockWorkOrders];
+    let filteredData = [...workOrders];
 
     // Apply search filter
     if (searchTerm) {
@@ -279,7 +419,7 @@ const WorkOrdersManagementPage = () => {
     });
 
     return filteredData;
-  }, [searchTerm, columnFilters, sortConfig]);
+  }, [searchTerm, columnFilters, sortConfig, workOrders]);
 
   // Pagination
   const totalPages = Math.ceil(filteredAndSortedData.length / itemsPerPage);
@@ -434,10 +574,9 @@ const WorkOrdersManagementPage = () => {
 
   // Handle clearing column filters
   const handleClearColumnFilters = () => {
-    setColumnFilters({
-      ID: '', OrderNumber: '', ProductCode: '', CustomerProductCode: '', 
-      CustomerRevision: '', OrderDate: '', DeliveryDate: '', Status: ''
-    });
+    setColumnFilters(
+      Object.fromEntries(columns.map(col => [col, '']))
+    );
     setCurrentPage(1);
   };
 
@@ -481,27 +620,196 @@ const WorkOrdersManagementPage = () => {
   // Handle refresh (just reset everything)
   const handleRefresh = () => {
     setSearchTerm('');
-    setColumnFilters({
-      ID: '', OrderNumber: '', ProductCode: '', CustomerProductCode: '', 
-      CustomerRevision: '', OrderDate: '', DeliveryDate: '', Status: ''
-    });
+    setColumnFilters(
+      Object.fromEntries(columns.map(col => [col, '']))
+    );
     setCurrentPage(1);
     setSortConfig({ key: 'ID', direction: 'ascending' });
   };
 
+  // MSAL ile mail çekme
+  const { instance, accounts } = useMsal();
+  const handleMailClick = () => {
+    if (accounts && accounts.length > 0) {
+      fetchMails();
+    } else {
+      setShowLoginModal(true);
+    }
+  };
+  const handleLogin = () => {
+    instance.loginPopup({
+      scopes: ["Mail.Read"],
+    }).then(() => {
+      setShowLoginModal(false);
+      window.location.reload();
+    });
+  };
+  const fetchMails = async () => {
+    try {
+      const response = await instance.acquireTokenSilent({
+        scopes: ["Mail.Read"],
+        account: accounts[0] || {},
+      });
+      const accessToken = response.accessToken;
+      const mailRes = await axios.get(
+        "https://graph.microsoft.com/v1.0/me/mailFolders/Inbox/messages?$top=10&$select=subject,from,receivedDateTime,body",
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+      const newMails = mailRes.data.value.map(mail => ({
+        id: mail.id,
+        subject: mail.subject,
+        sender: mail.from?.emailAddress?.address || '',
+        date: mail.receivedDateTime ? new Date(mail.receivedDateTime).toLocaleString() : '',
+        body: mail.body?.content || '',
+        isOutlook: true,
+      }));
+      setUnprocessedMails(prev => {
+        const existingIds = new Set(prev.map(m => m.id));
+        return [...prev, ...newMails.filter(m => !existingIds.has(m.id))];
+      });
+    } catch (err) {
+      alert("Mail çekilemedi. Lütfen tekrar giriş yapın.");
+      setShowLoginModal(true);
+    }
+  };
+  const handleCloseEmails = () => {
+    setShowEmails(false);
+  };
+  // Mail silme fonksiyonu (frontend)
+  const handleDeleteMail = (id) => {
+    setEmails(prev => prev.filter(mail => mail.id !== id));
+    setOpenMenuId(null);
+  };
+
   return (
     <div className={styles.customerManagement}>
+      {/* İşlenmemiş Mailler En Üstte */}
+      {unprocessedMails.length > 0 && (
+        <div className={styles.unprocessedMailsSection} style={{marginBottom: 16}}>
+          <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'İşlenmemiş Mailler' : 'Unprocessed Mails'}</h2>
+          <ul className={styles.unprocessedMailList} style={{
+            padding: 0,
+            margin: 0,
+            listStyle: 'none',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 28,
+            justifyContent: 'flex-start',
+            maxHeight: 380,
+            overflowY: 'auto',
+          }}>
+            {unprocessedMails.map(mail => (
+              <li
+                key={mail.id}
+                className={styles.unprocessedMailItem}
+                style={{
+                  background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)',
+                  borderRadius: 16,
+                  boxShadow: '0 4px 16px rgba(59,130,246,0.08)',
+                  borderLeft: '6px solid #3b82f6',
+                  padding: '22px 24px 18px 24px',
+                  minWidth: 320,
+                  maxWidth: 320,
+                  height: 170,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  position: 'relative',
+                  cursor: 'pointer',
+                  transition: 'box-shadow 0.18s, background 0.18s',
+                }}
+                onClick={() => { setProcessingMail(mail); setShowProcessForm(true); }}
+              >
+                <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{mail.subject}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 15, color: '#475569', marginBottom: 2 }}>
+                  <span><strong>Kimden:</strong> {mail.sender}</span>
+                </div>
+                <div style={{ color: '#64748b', fontSize: 14, marginBottom: 2 }}>
+                  <strong>Tarih:</strong> {mail.date}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {/* Login modal if not logged in */}
+      {showLoginModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(0,0,0,0.35)',
+          zIndex: 2000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          <div style={{
+            background: '#fff',
+            borderRadius: 16,
+            minWidth: 350,
+            maxWidth: 400,
+            width: '90%',
+            padding: 32,
+            boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
+            position: 'relative',
+            textAlign: 'center',
+          }}>
+            <button
+              onClick={() => setShowLoginModal(false)}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: 'transparent',
+                border: 'none',
+                fontSize: 26,
+                cursor: 'pointer',
+                color: '#888',
+              }}
+              title="Kapat"
+            >
+              <FiX />
+            </button>
+            <h2 style={{ marginBottom: 18 }}>Mail Görebilmek İçin Giriş Yap</h2>
+            <p style={{ color: '#444', marginBottom: 18 }}>
+              Microsoft hesabınızla giriş yaparak gelen mailleri görüntüleyebilirsiniz.
+            </p>
+            <button
+              className={styles.addButton}
+              style={{ background: '#0078d4', width: '100%', fontSize: 18 }}
+              onClick={handleLogin}
+            >
+              <FiMail style={{ marginRight: 6 }} /> Giriş Yap
+            </button>
+          </div>
+        </div>
+      )}
       <div className={styles.pageHeader}>
         <div>
           <h1>{t.pageTitle}</h1>
           <p>{t.pageDescription}</p>
         </div>
         <div className={styles.headerButtons}>
-          <button 
+          <button
             className={styles.addButton}
             onClick={() => console.log('Add new work order')}
+            style={{ marginRight: 8 }}
           >
             <FiPlus /> {t.addButton}
+          </button>
+          <button
+            className={styles.addButton}
+            style={{ background: '#0078d4' }}
+            onClick={handleMailClick}
+          >
+            <FiMail style={{ marginRight: 4 }} /> Mail Çek
           </button>
         </div>
       </div>
@@ -517,7 +825,7 @@ const WorkOrdersManagementPage = () => {
               >
                 <FiChevronLeft />
               </button>
-              <h2>{t.selectedWorkOrder}: {selectedWorkOrder.CustomerProductCode || selectedWorkOrder.OrderNumber || selectedWorkOrder.ID}</h2>
+              <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
             </div>
             <div className={styles.detailsInlineActions}>
               <button
@@ -532,29 +840,29 @@ const WorkOrdersManagementPage = () => {
           
           <div className={styles.detailsInlineContent}>
             <div className={styles.customerAvatar}>
-              {selectedWorkOrder.CustomerProductCode ? String(selectedWorkOrder.CustomerProductCode).charAt(0) : 'W'}
+              {selectedWorkOrder.customerProjectNo ? String(selectedWorkOrder.customerProjectNo).charAt(0) : 'W'}
             </div>
             <div className={styles.customerOverview}>
               <div className={styles.customerName}>
-                <h3>{selectedWorkOrder.CustomerProductCode || selectedWorkOrder.OrderNumber || '-'}</h3>
-                {selectedWorkOrder.Status && (
-                  <span className={`${styles.statusBadge} ${getStatusColor(selectedWorkOrder.Status)}`}>
-                    {getStatusText(selectedWorkOrder.Status)}
+                <h3>{selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || '-'}</h3>
+                {selectedWorkOrder.status && (
+                  <span className={`${styles.statusBadge} ${getStatusColor(selectedWorkOrder.status)}`}>
+                    {getStatusText(selectedWorkOrder.status)}
                   </span>
                 )}
               </div>
               <div className={styles.customerContact}>
                 <div className={styles.contactItem}>
                   <FiUser className={styles.contactIcon} />
-                  <span>{t.productCode}: {selectedWorkOrder.ProductCode || '-'}</span>
+                  <span>{t.partCode}: {selectedWorkOrder.partCode || '-'}</span>
                 </div>
                 <div className={styles.contactItem}>
                   <FiCalendar className={styles.contactIcon} />
-                  <span>{t.orderDate}: {selectedWorkOrder.OrderDate || '-'}</span>
+                  <span>{t.date}: {selectedWorkOrder.date || '-'}</span>
                 </div>
                 <div className={styles.contactItem}>
                   <FiCalendar className={styles.contactIcon} />
-                  <span>{t.deliveryDate}: {selectedWorkOrder.DeliveryDate || '-'}</span>
+                  <span>{t.deliveryDate}: {selectedWorkOrder.deliveryDate || '-'}</span>
                 </div>
               </div>
             </div>
@@ -583,7 +891,6 @@ const WorkOrdersManagementPage = () => {
               >
                 <FiFilter /> {t.filterButton}
               </button>
-              
               {isFilterDropdownOpen && (
                 <div className={styles.filterDropdown}>
                   <div className={styles.filterDropdownHeader}>
@@ -591,7 +898,7 @@ const WorkOrdersManagementPage = () => {
                   </div>
                   <div className={styles.filterDropdownContent}>
                     <div className={styles.columnVisibilityControls}>
-                      {Object.keys(visibleColumns).map(key => (
+                      {columns.map(key => (
                         <label key={key} className={styles.columnVisibilityLabel}>
                           <div className={styles.customCheckbox}>
                             <input
@@ -604,7 +911,7 @@ const WorkOrdersManagementPage = () => {
                               {visibleColumns[key] && <span className={styles.checkMark}>✓</span>}
                             </div>
                           </div>
-                          <span>{t[key.charAt(0).toLowerCase() + key.slice(1)] || key}</span>
+                          <span>{t[key] || key}</span>
                         </label>
                       ))}
                     </div>
@@ -625,14 +932,14 @@ const WorkOrdersManagementPage = () => {
           <table className={`${styles.table} ${styles.resizableTable}`}>
             <colgroup>
               <col style={{ width: '40px' }} />
-              {Object.keys(visibleColumns).map(key => 
-                visibleColumns[key] && <col key={key} style={{ width: `${columnWidths[key]}px` }} />
+              {columns.map(key => 
+                visibleColumns[key] && <col key={key} style={{ width: `${columnWidths[key] || 120}px` }} />
               )}
             </colgroup>
             <thead>
               <tr>
                 <th className={styles.radioCell}></th>
-                {Object.keys(visibleColumns).map(key => 
+                {columns.map(key => 
                   visibleColumns[key] && (
                     <th 
                       key={key} 
@@ -644,9 +951,15 @@ const WorkOrdersManagementPage = () => {
                         requestSort(key);
                       }}
                       className={styles.sortableHeader}
-                      style={{ width: `${columnWidths[key]}px` }}
+                      style={{ width: `${columnWidths[key] || 120}px` }}
                     >
-                      {t[key.charAt(0).toLowerCase() + key.slice(1)] || key}
+                      <TableHeaderWithIcon
+                        label={t[key] || key}
+                        onIconClick={e => {
+                          e.stopPropagation();
+                          toggleFilterVisibility(key);
+                        }}
+                      />
                       {sortConfig.key === key && (
                         <span className={sortConfig.direction === 'ascending' ? styles.sortAsc : styles.sortDesc}></span>
                       )}
@@ -654,13 +967,6 @@ const WorkOrdersManagementPage = () => {
                         className={styles.resizer} 
                         onMouseDown={(e) => handleResizeStart(e, key)}
                       ></div>
-                      <FiSearch 
-                        className={styles.columnSearchIcon} 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleFilterVisibility(key);
-                        }} 
-                      />
                     </th>
                   )
                 )}
@@ -678,14 +984,14 @@ const WorkOrdersManagementPage = () => {
                       </button>
                     )}
                   </th>
-                  {Object.keys(visibleColumns).map(key => 
+                  {columns.map(key => 
                     visibleColumns[key] && (
                       <th key={`${key}-filter`}>
                         {visibleFilters[key] && (
                           <input
                             type="text"
                             className={styles.columnFilter}
-                            placeholder={t[`${key.charAt(0).toLowerCase() + key.slice(1)}Filter`] || `${key}...`}
+                            placeholder={t[`${key}Filter`] || `${key}...`}
                             value={columnFilters[key]}
                             onChange={(e) => handleColumnFilterChange(key, e.target.value)}
                             onClick={(e) => e.stopPropagation()}
@@ -711,15 +1017,15 @@ const WorkOrdersManagementPage = () => {
                         <input 
                           type="radio"
                           checked={selectedWorkOrderId === workOrder.ID}
-                          onChange={() => {}}
+                          onChange={() => setSelectedWorkOrderId(workOrder.ID)}
                           name="selectedWorkOrder"
                         />
                       </div>
                     </td>
-                    {Object.keys(visibleColumns).map(key => 
+                    {columns.map(key => 
                       visibleColumns[key] && (
                         <td key={`${workOrder.ID}-${key}`}>
-                          {key === 'Status' ? (
+                          {key === 'status' ? (
                             <span className={`${styles.statusBadge} ${getStatusColor(workOrder[key])}`}>
                               {getStatusText(workOrder[key])}
                             </span>
@@ -733,7 +1039,7 @@ const WorkOrdersManagementPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={Object.values(visibleColumns).filter(v => v).length + 1} className={styles.noData}>
+                  <td colSpan={columns.length + 1} className={styles.noData}>
                     {t.noDataText}
                   </td>
                 </tr>
@@ -780,6 +1086,124 @@ const WorkOrdersManagementPage = () => {
           </div>
         </div>
       </div>
+
+      {/* İşle Modalı */}
+      {showProcessForm && processingMail && ReactDOM.createPortal(
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '75vh', display: 'flex', flexDirection: 'column' }}>
+            <button className={styles.closeButton} onClick={handleCloseForm} type="button" style={{ position: 'absolute', top: 18, right: 24, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
+              <FiX />
+            </button>
+            <div style={{ padding: '28px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18 }}>
+              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5 }}>Mail Detayı</h2>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+              <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
+              <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 6 }}>{processingMail.subject}</div>
+              <div style={{ fontSize: 15, color: '#475569', marginBottom: 2 }}><strong>Kimden:</strong> {processingMail.sender}</div>
+              <div style={{ color: '#64748b', fontSize: 14, marginBottom: 8 }}><strong>Tarih:</strong> {processingMail.date}</div>
+              {processingMail.body && (
+                <div style={{
+                  color: '#334155',
+                  fontSize: 16,
+                  marginTop: 8,
+                  background: '#e0e7ef',
+                  borderRadius: 10,
+                  padding: 16,
+                  fontStyle: 'italic',
+                  maxHeight: '50vh',
+                  overflowY: 'auto',
+                  overflowX: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'pre-line',
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: '#3b82f6 #e0e7ef'
+                }}>
+                  {stripHtmlAndFooter(processingMail.body)}
+                </div>
+              )}
+              <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 24, background: '#fff', borderRadius: 12, padding: '0 0 24px 0' }}>
+                {formStep === 1 && (
+                  <>
+                    {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
+                      <div key={col} className={styles.formGroup}>
+                        <label>{t[col]}</label>
+                        <input
+                          name={col}
+                          value={formData[col] || ''}
+                          onChange={handleFormChange}
+                          placeholder={t[col]}
+                          type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                          style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, marginBottom: 8 }}
+                        />
+                      </div>
+                    ))}
+                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'flex-end'}}>
+                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
+                        {language === 'tr' ? 'Geri' : 'Back'}
+                      </button>
+                      <button type="button" className={styles.saveButton} style={{ background:'#2563eb', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(2)}>
+                        {language === 'tr' ? 'İlerle' : 'Next'}
+                      </button>
+                    </div>
+                  </>
+                )}
+                {formStep === 2 && (
+                  <>
+                    {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
+                      <div key={col} className={styles.formGroup}>
+                        <label>{t[col]}</label>
+                        <input
+                          name={col}
+                          value={formData[col] || ''}
+                          onChange={handleFormChange}
+                          placeholder={t[col]}
+                          type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
+                          style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, marginBottom: 8 }}
+                        />
+                      </div>
+                    ))}
+                    <div className={styles.formGroup + ' ' + styles.statusGroup}>
+                      <label>{t.status}</label>
+                      <select name="status" value={formData.status || ''} onChange={handleFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}>
+                        <option value="0">{t.statusNotApproved}</option>
+                        <option value="1">{t.statusApproved}</option>
+                        <option value="2">{t.statusCompleted}</option>
+                      </select>
+                    </div>
+                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'flex-end'}}>
+                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(1)}>
+                        {language === 'tr' ? 'Geri' : 'Back'}
+                      </button>
+                      <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
+                    </div>
+                  </>
+                )}
+              </form>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Bildirim gösterimi */}
+      {notification && (
+        <div style={{
+          position: 'fixed',
+          top: 24,
+          right: 24,
+          background: '#22c55e',
+          color: '#fff',
+          padding: '14px 32px',
+          borderRadius: 12,
+          fontWeight: 600,
+          fontSize: 18,
+          zIndex: 3000,
+          boxShadow: '0 4px 24px rgba(34,197,94,0.13)'
+        }}>
+          {notification}
+        </div>
+      )}
     </div>
   );
 };
