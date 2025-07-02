@@ -964,7 +964,7 @@ const WorkOrdersManagementPage = () => {
                             markMailAsUnread(mail);
                           }}
                         >
-                          <FiCornerUpLeft style={{ color: '#f59e42', fontSize: 22 }} />
+                          <FiCornerUpLeft style={{ color: '#ef4444', fontSize: 22 }} />
                         </button>
                       </>
                     )}
@@ -992,10 +992,10 @@ const WorkOrdersManagementPage = () => {
           <div style={{
             background: '#fff',
             borderRadius: 16,
-            minWidth: 350,
-            maxWidth: 400,
-            width: '90%',
-            padding: 32,
+            minWidth: 380,
+            maxWidth: 420,
+            width: '96%',
+            padding: '32px 28px 28px 28px',
             boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
             position: 'relative',
             textAlign: 'center',
@@ -1004,29 +1004,33 @@ const WorkOrdersManagementPage = () => {
               onClick={() => setShowLoginModal(false)}
               style={{
                 position: 'absolute',
-                top: 16,
-                right: 16,
+                top: 14,
+                right: 18,
                 background: 'transparent',
                 border: 'none',
                 fontSize: 26,
                 cursor: 'pointer',
                 color: '#888',
+                padding: 0,
+                zIndex: 2,
               }}
               title="Kapat"
             >
               <FiX />
             </button>
-            <h2 style={{ marginBottom: 18 }}>Mail Görebilmek İçin Giriş Yap</h2>
-            <p style={{ color: '#444', marginBottom: 18 }}>
+            <h2 style={{ margin: '18px 0 18px 0', fontSize: 22, fontWeight: 700, textAlign: 'center', lineHeight: 1.2 }}>Mail Görebilmek İçin Giriş Yap</h2>
+            <p style={{ color: '#444', marginBottom: 18, textAlign: 'center', fontSize: 15 }}>
               Microsoft hesabınızla giriş yaparak gelen mailleri görüntüleyebilirsiniz.
             </p>
-            <button
-              className={styles.addButton}
-              style={{ background: '#0078d4', width: '100%', fontSize: 18 }}
-              onClick={handleLogin}
-            >
-              <FiMail style={{ marginRight: 6 }} /> Giriş Yap
-            </button>
+            <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+              <button
+                className={styles.addButton}
+                style={{ background: '#0078d4', width: 'auto', minWidth: 120, fontSize: 16, padding: '8px 22px', marginTop: 4 }}
+                onClick={handleLogin}
+              >
+                <FiMail style={{ marginRight: 8, fontSize: 18, verticalAlign: 'middle' }} /> Giriş Yap
+              </button>
+            </div>
           </div>
         </div>
       )}
