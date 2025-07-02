@@ -289,6 +289,12 @@ const WorkOrdersManagementPage = () => {
     if (savedWorkOrders) {
       setWorkOrders(JSON.parse(savedWorkOrders));
     }
+    // Mailleri de localStorage'dan yükle
+    const savedMails = localStorage.getItem('orderMails');
+    if (savedMails) {
+      setAllMails(JSON.parse(savedMails));
+      setMailsFetched(true);
+    }
   }, []);
 
   // workOrders değiştikçe localStorage'a kaydet
@@ -336,29 +342,66 @@ const WorkOrdersManagementPage = () => {
   useEffect(() => {
     if (processingMail) {
       const subject = processingMail.subject || '';
+      const bodyText = processingMail.body ? stripHtmlAndFooter(processingMail.body) : '';
+      // Quote No
       const quoteNoMatch = subject.match(/Q-\d{4}-\d{3}/);
+      // Document No
+      const documentNoMatch = subject.match(/D-\d{4,}/i) || bodyText.match(/Evrak No[:\s]*([A-Za-z0-9-]+)/i);
+      // Project No
+      const projectNoMatch = subject.match(/P-\d{4,}/i) || bodyText.match(/Proje No[:\s]*([A-Za-z0-9-]+)/i);
+      // Customer Project No
+      const customerProjectNoMatch = subject.match(/M-\d{4,}/i) || bodyText.match(/Müşteri Proje No[:\s]*([A-Za-z0-9-]+)/i);
+      // Part Code
+      const partCodeMatch = subject.match(/PK-\d{4,}/i) || bodyText.match(/Parça Kodu[:\s]*([A-Za-z0-9-]+)/i);
+      // Drawing No
+      const drawingNoMatch = subject.match(/R-\d{4,}/i) || bodyText.match(/Resim No[:\s]*([A-Za-z0-9-]+)/i);
+      // Libal Code
+      const libalCodeMatch = subject.match(/L-\d{4,}/i) || bodyText.match(/Libal Kodu[:\s]*([A-Za-z0-9-]+)/i);
+      // Quantity
+      const quantityMatch = bodyText.match(/Adet[:\s]*([0-9]+)/i) || bodyText.match(/Quantity[:\s]*([0-9]+)/i);
+      // Batch Qty
+      const batchQtyMatch = bodyText.match(/Parti Miktarı[:\s]*([0-9]+)/i) || bodyText.match(/Batch Qty[:\s]*([0-9]+)/i);
+      // Shortcut
+      const shortcutMatch = bodyText.match(/Kısa Yol[:\s]*([A-Za-z0-9-]+)/i) || bodyText.match(/Shortcut[:\s]*([A-Za-z0-9-]+)/i);
+      // Date
+      const dateMatch = bodyText.match(/Tarih[:\s]*([0-9.\/-]+)/i) || bodyText.match(/Date[:\s]*([0-9.\/-]+)/i);
+      // Euro Rate
+      const euroRateMatch = bodyText.match(/Euro Kuru[:\s]*([0-9.,]+)/i) || bodyText.match(/Euro Rate[:\s]*([0-9.,]+)/i);
+      // Dollar Rate
+      const dollarRateMatch = bodyText.match(/Dolar Kuru[:\s]*([0-9.,]+)/i) || bodyText.match(/Dollar Rate[:\s]*([0-9.,]+)/i);
+      // Pound Rate
+      const poundRateMatch = bodyText.match(/Pound Kuru[:\s]*([0-9.,]+)/i) || bodyText.match(/Pound Rate[:\s]*([0-9.,]+)/i);
+      // Product Name
+      const productNameMatch = bodyText.match(/Mamul Adı[:\s]*([A-Za-z0-9- ]+)/i) || bodyText.match(/Product Name[:\s]*([A-Za-z0-9- ]+)/i);
+      // Company name: take domain part after @ from sender
+      let companyName = '';
+      if (processingMail.sender && processingMail.sender.includes('@')) {
+        companyName = processingMail.sender.split('@')[1] || processingMail.sender;
+      } else {
+        companyName = processingMail.sender || '';
+      }
       setFormData({
         ID: '',
         quoteNo: quoteNoMatch ? quoteNoMatch[0] : '',
         quoteDate: processingMail.date || '',
         deliveryDate: processingMail.date || '',
-        documentNo: '',
-        projectNo: '',
-        customerProjectNo: '',
+        documentNo: documentNoMatch ? (documentNoMatch[1] || documentNoMatch[0]) : '',
+        projectNo: projectNoMatch ? (projectNoMatch[1] || projectNoMatch[0]) : '',
+        customerProjectNo: customerProjectNoMatch ? (customerProjectNoMatch[1] || customerProjectNoMatch[0]) : '',
         firstDeliveryDate: '',
         revisedDelivery: '',
-        companyName: processingMail.sender || '',
-        productName: '',
-        partCode: '',
-        drawingNo: '',
-        libalCode: '',
-        quantity: '',
-        batchQty: '',
-        shortcut: '',
-        date: '',
-        euroRate: '',
-        dollarRate: '',
-        poundRate: '',
+        companyName,
+        productName: productNameMatch ? productNameMatch[1] : '',
+        partCode: partCodeMatch ? (partCodeMatch[1] || partCodeMatch[0]) : '',
+        drawingNo: drawingNoMatch ? (drawingNoMatch[1] || drawingNoMatch[0]) : '',
+        libalCode: libalCodeMatch ? (libalCodeMatch[1] || libalCodeMatch[0]) : '',
+        quantity: quantityMatch ? quantityMatch[1] : '',
+        batchQty: batchQtyMatch ? batchQtyMatch[1] : '',
+        shortcut: shortcutMatch ? shortcutMatch[1] : '',
+        date: dateMatch ? dateMatch[1] : '',
+        euroRate: euroRateMatch ? euroRateMatch[1] : '',
+        dollarRate: dollarRateMatch ? dollarRateMatch[1] : '',
+        poundRate: poundRateMatch ? poundRateMatch[1] : '',
         status: '0',
       });
     }
@@ -381,7 +424,11 @@ const WorkOrdersManagementPage = () => {
     setWorkOrders(prev => [...prev, newWorkOrder]);
     setSelectedWorkOrderId(newWorkOrder.ID); // Otomatik seçili yap
     // Maili işlenmiş olarak kaldır
-    setAllMails(prev => prev.filter(m => m.id !== processingMail.id));
+    setAllMails(prev => {
+      const updated = prev.filter(m => m.id !== processingMail.id);
+      localStorage.setItem('orderMails', JSON.stringify(updated));
+      return updated;
+    });
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
@@ -687,6 +734,7 @@ const WorkOrdersManagementPage = () => {
         isRead: mail.isRead,
       }));
       setAllMails(mails);
+      localStorage.setItem('orderMails', JSON.stringify(mails));
     } catch (err) {
       if (err instanceof InteractionRequiredAuthError) {
         await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
@@ -739,7 +787,11 @@ const WorkOrdersManagementPage = () => {
         { isRead: true },
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
-      setAllMails(prev => prev.map(m => m.id === mail.id ? { ...m, isRead: true } : m));
+      setAllMails(prev => {
+        const updated = prev.map(m => m.id === mail.id ? { ...m, isRead: true } : m);
+        localStorage.setItem('orderMails', JSON.stringify(updated));
+        return updated;
+      });
       setNotification(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read');
       setTimeout(() => setNotification(''), 2000);
     } catch (err) {
@@ -764,7 +816,11 @@ const WorkOrdersManagementPage = () => {
         { isRead: false },
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
-      setAllMails(prev => prev.map(m => m.id === mail.id ? { ...m, isRead: false } : m));
+      setAllMails(prev => {
+        const updated = prev.map(m => m.id === mail.id ? { ...m, isRead: false } : m);
+        localStorage.setItem('orderMails', JSON.stringify(updated));
+        return updated;
+      });
       setNotification(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi' : 'Message marked as unread');
       setTimeout(() => setNotification(''), 2000);
     } catch (err) {
