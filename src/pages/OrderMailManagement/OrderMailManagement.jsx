@@ -1262,12 +1262,15 @@ const WorkOrdersManagementPage = () => {
                   <tr 
                     key={workOrder.ID} 
                     className={`${styles.tableRow} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
+                    onClick={() => setSelectedWorkOrderId(workOrder.ID)}
+                    style={{ cursor: 'pointer' }}
                   >
                     <td className={styles.radioCell} onClick={() => setSelectedWorkOrderId(workOrder.ID)} style={{cursor:'pointer'}}>
                       <div className={styles.radioControl} onClick={e => { e.stopPropagation(); setSelectedWorkOrderId(workOrder.ID); }} style={{cursor:'pointer'}}>
                         <input 
                           type="radio"
                           checked={selectedWorkOrderId === workOrder.ID}
+                          onClick={e => e.stopPropagation()}
                           onChange={() => setSelectedWorkOrderId(workOrder.ID)}
                           name="selectedWorkOrder"
                         />
