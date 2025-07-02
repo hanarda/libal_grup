@@ -81,6 +81,9 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('user');
+    localStorage.removeItem('allMails');
+    localStorage.removeItem('hiddenMails');
+    localStorage.removeItem('orderMails');
   };
 
   const value = {
