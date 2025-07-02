@@ -3,7 +3,7 @@ import styles from './OrderMailManagement.module.css';
 import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
-import { InteractionType } from "@azure/msal-browser";
+import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
 import axios from "axios";
 import ReactDOM from 'react-dom';
 
@@ -234,6 +234,7 @@ function stripHtmlAndFooter(html) {
 const WorkOrdersManagementPage = () => {
   const { language } = useLanguage();
   const t = translations[language];
+  const { instance, accounts } = useMsal();
 
   // State for UI
   const [selectedWorkOrderId, setSelectedWorkOrderId] = useState(null);
@@ -274,7 +275,6 @@ const WorkOrdersManagementPage = () => {
   const [openMenuId, setOpenMenuId] = useState(null);
 
   // İşlenmemiş mailler state
-  const [unprocessedMails, setUnprocessedMails] = useState([]);
   const [allMails, setAllMails] = useState([]);
   // İşlenmekte olan mail ve form state'i (sonraki adımda kullanılacak)
   const [processingMail, setProcessingMail] = useState(null);
@@ -368,7 +368,7 @@ const WorkOrdersManagementPage = () => {
     setWorkOrders(prev => [...prev, newWorkOrder]);
     setSelectedWorkOrderId(newWorkOrder.ID); // Otomatik seçili yap
     // Maili işlenmiş olarak kaldır
-    setUnprocessedMails(prev => prev.filter(m => m.id !== processingMail.id));
+    setAllMails(prev => prev.filter(m => m.id !== processingMail.id));
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
@@ -633,7 +633,6 @@ const WorkOrdersManagementPage = () => {
   };
 
   // MSAL ile mail çekme
-  const { instance, accounts } = useMsal();
   const handleMailClick = async () => {
     if (accounts && accounts.length > 0) {
       await fetchMails();
@@ -655,37 +654,32 @@ const WorkOrdersManagementPage = () => {
   const fetchMails = async () => {
     try {
       const response = await instance.acquireTokenSilent({
-        scopes: ["Mail.Read"],
+        scopes: ["Mail.ReadWrite"],
         account: accounts[0] || {},
       });
       const accessToken = response.accessToken;
-      const mailRes = await axios.get(
-        "https://graph.microsoft.com/v1.0/me/mailFolders/Inbox/messages?$top=10&$select=subject,from,receivedDateTime,body",
+      const unreadRes = await axios.get(
+        "https://graph.microsoft.com/v1.0/me/mailFolders/Inbox/messages?$top=30&$select=subject,from,receivedDateTime,body,isRead",
         {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
+          headers: { Authorization: `Bearer ${accessToken}` },
         }
       );
-      const newMails = mailRes.data.value.map(mail => ({
+      const mails = unreadRes.data.value.map(mail => ({
         id: mail.id,
         subject: mail.subject,
         sender: mail.from?.emailAddress?.address || '',
         date: mail.receivedDateTime ? new Date(mail.receivedDateTime).toLocaleString() : '',
         body: mail.body?.content || '',
         isOutlook: true,
+        isRead: mail.isRead,
       }));
-      setUnprocessedMails(prev => {
-        const existingIds = new Set(prev.map(m => m.id));
-        return [...newMails.filter(m => !existingIds.has(m.id)), ...prev];
-      });
-      setAllMails(prev => {
-        const existingIds = new Set(prev.map(m => m.id));
-        return [...newMails.filter(m => !existingIds.has(m.id)), ...prev];
-      });
+      setAllMails(mails);
     } catch (err) {
-      alert("Mail çekilemedi. Lütfen tekrar giriş yapın.");
-      setShowLoginModal(true);
+      if (err instanceof InteractionRequiredAuthError) {
+        await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
+      } else {
+        alert("Mail çekilemedi. Lütfen tekrar giriş yapın.");
+      }
     }
   };
   const handleCloseEmails = () => {
@@ -695,6 +689,78 @@ const WorkOrdersManagementPage = () => {
   const handleDeleteMail = (id) => {
     setEmails(prev => prev.filter(mail => mail.id !== id));
     setOpenMenuId(null);
+  };
+
+  // useEffect for permission check
+  useEffect(() => {
+    const checkPermissions = async () => {
+      try {
+        if (!accounts || accounts.length === 0) return;
+        const response = await instance.acquireTokenSilent({
+          scopes: ["Mail.ReadWrite"],
+          account: accounts[0],
+        });
+        if (!response.scopes.includes("Mail.ReadWrite")) {
+          await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
+        }
+      } catch (e) {
+        if (e instanceof InteractionRequiredAuthError) {
+          await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
+        }
+      }
+    };
+    checkPermissions();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accounts]);
+
+  // Mark mail as read in Azure and update local state
+  const markMailAsRead = async (mail) => {
+    try {
+      const response = await instance.acquireTokenSilent({
+        scopes: ["Mail.ReadWrite"],
+        account: accounts[0] || {},
+      });
+      const accessToken = response.accessToken;
+      await axios.patch(
+        `https://graph.microsoft.com/v1.0/me/messages/${mail.id}`,
+        { isRead: true },
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      setAllMails(prev => prev.map(m => m.id === mail.id ? { ...m, isRead: true } : m));
+      setNotification(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read');
+      setTimeout(() => setNotification(''), 2000);
+    } catch (err) {
+      if (err instanceof InteractionRequiredAuthError) {
+        await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
+      } else {
+        alert("Mail okundu olarak işaretlenemedi.");
+      }
+    }
+  };
+
+  // Add markMailAsUnread function
+  const markMailAsUnread = async (mail) => {
+    try {
+      const response = await instance.acquireTokenSilent({
+        scopes: ["Mail.ReadWrite"],
+        account: accounts[0] || {},
+      });
+      const accessToken = response.accessToken;
+      await axios.patch(
+        `https://graph.microsoft.com/v1.0/me/messages/${mail.id}`,
+        { isRead: false },
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      setAllMails(prev => prev.map(m => m.id === mail.id ? { ...m, isRead: false } : m));
+      setNotification(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi' : 'Message marked as unread');
+      setTimeout(() => setNotification(''), 2000);
+    } catch (err) {
+      if (err instanceof InteractionRequiredAuthError) {
+        await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
+      } else {
+        alert("Mail okunmadı olarak işaretlenemedi.");
+      }
+    }
   };
 
   return (
@@ -762,25 +828,24 @@ const WorkOrdersManagementPage = () => {
           <h2 style={{margin: '0 0 8px 0', fontSize: '1.1rem'}}>{language === 'tr' ? 'Mailler' : 'Mails'}</h2>
           <ul className={styles.unprocessedMailList}>
             {(mailTab === 'unread'
-              ? allMails.filter(mail => unprocessedMails.some(m => m.id === mail.id) && !hiddenMails.includes(mail.id))
+              ? allMails.filter(mail => !mail.isRead && !hiddenMails.includes(mail.id))
               : mailTab === 'read'
-                ? allMails.filter(mail => !unprocessedMails.some(m => m.id === mail.id) && !hiddenMails.includes(mail.id))
+                ? allMails.filter(mail => mail.isRead && !hiddenMails.includes(mail.id))
                 : allMails.filter(mail => hiddenMails.includes(mail.id))
             ).map(mail => {
-              const isUnprocessed = unprocessedMails.some(m => m.id === mail.id);
               const isHidden = hiddenMails.includes(mail.id);
               return (
                 <li
                   key={mail.id}
                   className={styles.unprocessedMailItem}
-                  onClick={() => { if (isUnprocessed && !isHidden) { setProcessingMail(mail); setShowProcessForm(true); } }}
-                  style={isUnprocessed && !isHidden ? {} : { opacity: 0.7 }}
+                  onClick={() => { if (!mail.isRead && !isHidden) { setProcessingMail(mail); setShowProcessForm(true); } }}
+                  style={!mail.isRead && !isHidden ? {} : { opacity: 0.7 }}
                 >
                   <div className={styles.mailStatusIcon}>
-                    {isUnprocessed ? (
-                      <FiXCircle style={{ color: '#ef4444', fontSize: 22 }} title={language === 'tr' ? 'Kaydedilmedi' : 'Not saved'} />
+                    {!mail.isRead ? (
+                      <FiXCircle style={{ color: '#ef4444', fontSize: 22 }} title={language === 'tr' ? 'Okunmamış' : 'Unread'} />
                     ) : (
-                      <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} title={language === 'tr' ? 'Kaydedildi' : 'Saved'} />
+                      <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} title={language === 'tr' ? 'Okundu' : 'Read'} />
                     )}
                   </div>
                   <div className={styles.unprocessedMailHeader}>
@@ -799,33 +864,32 @@ const WorkOrdersManagementPage = () => {
                     <FiCalendar style={{color: '#00c292', marginRight: 4}} />
                     {mail.date}
                   </div>
-                  {/* Only show in unread tab: Hide button */}
+                  {/* Only show in unread tab: Hide button and mark as read */}
                   {mailTab === 'unread' && !isHidden && (
-                    <button
-                      className={styles.hideMailBtn}
-                      title={language === 'tr' ? 'Mesajı Gizle' : 'Hide Message'}
-                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                      onClick={e => {
-                        e.stopPropagation();
-                        setHiddenMails(prev => [...prev, mail.id]);
-                      }}
-                    >
-                      <FiX style={{ color: '#ef4444', fontSize: 22 }} />
-                    </button>
-                  )}
-                  {/* In read tab: Mark as unread icon */}
-                  {mailTab === 'read' && !isHidden && (
-                    <button
-                      className={styles.markAsUnreadBtn}
-                      title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
-                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                      onClick={e => {
-                        e.stopPropagation();
-                        setUnprocessedMails(prev => prev.some(m => m.id === mail.id) ? prev : [{ ...mail }, ...prev]);
-                      }}
-                    >
-                      <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
-                    </button>
+                    <>
+                      <button
+                        className={styles.hideMailBtn}
+                        title={language === 'tr' ? 'Mesajı Gizle' : 'Hide Message'}
+                        style={{ position: 'absolute', bottom: 12, right: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                        onClick={e => {
+                          e.stopPropagation();
+                          setHiddenMails(prev => [...prev, mail.id]);
+                        }}
+                      >
+                        <FiX style={{ color: '#ef4444', fontSize: 22 }} />
+                      </button>
+                      <button
+                        className={styles.markAsUnreadBtn}
+                        title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
+                        style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                        onClick={e => {
+                          e.stopPropagation();
+                          markMailAsRead(mail);
+                        }}
+                      >
+                        <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
+                      </button>
+                    </>
                   )}
                   {/* In hidden tab: show icon to move back to unread */}
                   {mailTab === 'hidden' && (
@@ -835,8 +899,21 @@ const WorkOrdersManagementPage = () => {
                       style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                       onClick={e => {
                         e.stopPropagation();
-                        setUnprocessedMails(prev => prev.some(m => m.id === mail.id) ? prev : [{ ...mail }, ...prev]);
                         setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                      }}
+                    >
+                      <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
+                    </button>
+                  )}
+                  {/* In read tab: mark as unread button */}
+                  {mailTab === 'read' && !isHidden && (
+                    <button
+                      className={styles.markAsUnreadBtn}
+                      title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
+                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                      onClick={e => {
+                        e.stopPropagation();
+                        markMailAsUnread(mail);
                       }}
                     >
                       <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
