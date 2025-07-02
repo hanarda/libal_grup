@@ -890,7 +890,7 @@ const WorkOrdersManagementPage = () => {
                         <button
                           className={styles.markAsUnreadBtn}
                           title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
-                          style={{ position: 'absolute', bottom: 12, right: 44, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                           onClick={e => {
                             e.stopPropagation();
                             markMailAsRead(mail);
@@ -902,7 +902,7 @@ const WorkOrdersManagementPage = () => {
                         <button
                           className={styles.markAsUnreadBtn}
                           title={language === 'tr' ? 'Tekrar Unread\'e Taşı' : 'Return to Unread'}
-                          style={{ position: 'absolute', bottom: 12, right: 80, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                           onClick={e => {
                             e.stopPropagation();
                             setHiddenMails(prev => prev.filter(id => id !== mail.id));
@@ -1316,7 +1316,7 @@ const WorkOrdersManagementPage = () => {
                   {stripHtmlAndFooter(processingMail.body)}
                 </div>
               )}
-              <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 24, background: '#fff', borderRadius: 12, padding: '0 0 24px 0' }}>
+              <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 24, background: '#fff', borderRadius: 12, padding: '0 0 24px 0', width: '100%' }}>
                 {formStep === 1 && (
                   <>
                     {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
@@ -1332,7 +1332,7 @@ const WorkOrdersManagementPage = () => {
                         />
                       </div>
                     ))}
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'flex-end'}}>
+                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
@@ -1365,7 +1365,7 @@ const WorkOrdersManagementPage = () => {
                         <option value="2">{t.statusCompleted}</option>
                       </select>
                     </div>
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'flex-end'}}>
+                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(1)}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
@@ -1401,6 +1401,5 @@ const WorkOrdersManagementPage = () => {
     </div>
   );
 };
-
 
 export default WorkOrdersManagementPage;
