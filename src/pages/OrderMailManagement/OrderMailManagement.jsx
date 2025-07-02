@@ -6,6 +6,7 @@ import { useMsal } from "@azure/msal-react";
 import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
 import axios from "axios";
 import ReactDOM from 'react-dom';
+import { toast } from 'react-toastify';
 
 // Translations object
 const translations = {
@@ -375,7 +376,6 @@ const WorkOrdersManagementPage = () => {
   const [formStep, setFormStep] = useState(1);
 
   // Bildirim için state
-  const [notification, setNotification] = useState('');
   const [mailRefreshed, setMailRefreshed] = useState(false);
   const [mailsFetched, setMailsFetched] = useState(false);
   const [mailTab, setMailTab] = useState('unread'); // 'unread' or 'read' or 'hidden'
@@ -439,8 +439,16 @@ const WorkOrdersManagementPage = () => {
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
-    setNotification(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read');
-    setTimeout(() => setNotification(''), 2000);
+    toast.success(language === 'tr' ? 'Kayıt başarıyla tamamlandı!' : 'Saved successfully!', {
+      position: 'top-right',
+      autoClose: 2500,
+      hideProgressBar: false,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: true,
+      progress: undefined,
+      theme: 'colored',
+    });
   };
 
   // Modalı kapat
@@ -799,8 +807,16 @@ const WorkOrdersManagementPage = () => {
         localStorage.setItem('orderMails', JSON.stringify(updated));
         return updated;
       });
-      setNotification(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read');
-      setTimeout(() => setNotification(''), 2000);
+      toast.success(language === 'tr' ? 'Mesaj okundu' : 'Message marked as read', {
+        position: 'top-right',
+        autoClose: 2500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        progress: undefined,
+        theme: 'colored',
+      });
     } catch (err) {
       if (err instanceof InteractionRequiredAuthError) {
         await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
@@ -828,8 +844,16 @@ const WorkOrdersManagementPage = () => {
         localStorage.setItem('orderMails', JSON.stringify(updated));
         return updated;
       });
-      setNotification(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi' : 'Message marked as unread');
-      setTimeout(() => setNotification(''), 2000);
+      toast.success(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi' : 'Message marked as unread', {
+        position: 'top-right',
+        autoClose: 2500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        progress: undefined,
+        theme: 'colored',
+      });
     } catch (err) {
       if (err instanceof InteractionRequiredAuthError) {
         await instance.loginPopup({ scopes: ["Mail.ReadWrite"] });
@@ -1373,23 +1397,40 @@ const WorkOrdersManagementPage = () => {
                   {stripHtmlAndFooter(processingMail.body)}
                 </div>
               )}
-              <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 24, background: '#fff', borderRadius: 12, padding: '0 0 24px 0', width: '100%' }}>
+              <form onSubmit={handleFormSubmit} className={styles.processMailForm} 
+                style={{ 
+                  marginTop: 28, 
+                  background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
+                  borderRadius: 18, 
+                  padding: '32px 32px 28px 32px', 
+                  width: '100%', 
+                  boxShadow: '0 4px 32px rgba(30,41,59,0.10)',
+                  border: '1.5px solid #e0e7ef',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 18,
+                  alignItems: 'stretch',
+                  minWidth: 0
+                }}
+              >
                 {formStep === 1 && (
                   <>
-                    {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
-                      <div key={col} className={styles.formGroup}>
-                        <label>{t[col]}</label>
-                        <input
-                          name={col}
-                          value={formData[col] || ''}
-                          onChange={handleFormChange}
-                          placeholder={t[col]}
-                          type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                          style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, marginBottom: 8 }}
-                        />
-                      </div>
-                    ))}
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                      {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
+                        <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                          <input
+                            name={col}
+                            value={formData[col] || ''}
+                            onChange={handleFormChange}
+                            placeholder={t[col]}
+                            type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
@@ -1401,28 +1442,34 @@ const WorkOrdersManagementPage = () => {
                 )}
                 {formStep === 2 && (
                   <>
-                    {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
-                      <div key={col} className={styles.formGroup}>
-                        <label>{t[col]}</label>
-                        <input
-                          name={col}
-                          value={formData[col] || ''}
-                          onChange={handleFormChange}
-                          placeholder={t[col]}
-                          type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
-                          style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, marginBottom: 8 }}
-                        />
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                      {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => {
+                        const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
+                        return (
+                          <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                            <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                            <input
+                              name={col}
+                              value={formData[col] || ''}
+                              onChange={handleFormChange}
+                              placeholder={t[col]}
+                              type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
+                              {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                            />
+                          </div>
+                        );
+                      })}
+                      <div style={{display:'flex', flexDirection:'column', gap:6, gridColumn:'1 / -1'}}>
+                        <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.status}</label>
+                        <select name="status" value={formData.status || ''} onChange={handleFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}>
+                          <option value="0">{t.statusNotApproved}</option>
+                          <option value="1">{t.statusApproved}</option>
+                          <option value="2">{t.statusCompleted}</option>
+                        </select>
                       </div>
-                    ))}
-                    <div className={styles.formGroup + ' ' + styles.statusGroup}>
-                      <label>{t.status}</label>
-                      <select name="status" value={formData.status || ''} onChange={handleFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}>
-                        <option value="0">{t.statusNotApproved}</option>
-                        <option value="1">{t.statusApproved}</option>
-                        <option value="2">{t.statusCompleted}</option>
-                      </select>
                     </div>
-                    <div style={{display:'flex', gap:12, marginTop:18, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
+                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(1)}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
@@ -1436,25 +1483,25 @@ const WorkOrdersManagementPage = () => {
         </div>,
         document.body
       )}
-
-      {/* Bildirim gösterimi */}
-      {notification && (
-        <div style={{
-          position: 'fixed',
-          top: 24,
-          right: 24,
-          background: '#22c55e',
-          color: '#fff',
-          padding: '14px 32px',
-          borderRadius: 12,
-          fontWeight: 600,
-          fontSize: 18,
-          zIndex: 3000,
-          boxShadow: '0 4px 24px rgba(34,197,94,0.13)'
-        }}>
-          {notification}
-        </div>
-      )}
+      <div style={{display:'flex', justifyContent:'center', marginTop:32, marginBottom:24}}>
+        <button
+          onClick={() => {
+            localStorage.removeItem('workOrders');
+            localStorage.removeItem('orderMails');
+            localStorage.removeItem('allMails');
+            localStorage.removeItem('hiddenMails');
+            toast.success(language === 'tr' ? 'Tüm local kayıtlar silindi!' : 'All local records deleted!', {
+              position: 'top-right',
+              autoClose: 2000,
+              theme: 'colored',
+            });
+            setTimeout(() => window.location.reload(), 1200);
+          }}
+          style={{background:'#ef4444', color:'#fff', fontWeight:700, fontSize:16, padding:'12px 32px', borderRadius:12, border:'none', boxShadow:'0 2px 12px rgba(239,68,68,0.08)', cursor:'pointer'}}
+        >
+          {language === 'tr' ? 'Tüm Local Kayıtları Temizle' : 'Clear All Local Records'}
+        </button>
+      </div>
     </div>
   );
 };
