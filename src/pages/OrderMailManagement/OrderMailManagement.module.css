@@ -583,8 +583,12 @@ svg {
   background-color: #f8fafc;
   position: sticky;
   bottom: 0;
-  z-index: 5;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 20;
   margin-top: auto;
+  box-shadow: 0 -2px 8px rgba(30,41,59,0.06);
 }
 
 .paginationInfo {

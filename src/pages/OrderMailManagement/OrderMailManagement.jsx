@@ -282,6 +282,19 @@ const WorkOrdersManagementPage = () => {
   // Yeni iş emri ekleme fonksiyonu
   const [workOrders, setWorkOrders] = useState([]);
 
+  // Sayfa ilk açıldığında localStorage'dan kayıtları yükle
+  useEffect(() => {
+    const savedWorkOrders = localStorage.getItem('workOrders');
+    if (savedWorkOrders) {
+      setWorkOrders(JSON.parse(savedWorkOrders));
+    }
+  }, []);
+
+  // workOrders değiştikçe localStorage'a kaydet
+  useEffect(() => {
+    localStorage.setItem('workOrders', JSON.stringify(workOrders));
+  }, [workOrders]);
+
   // Form state
   const [formData, setFormData] = useState({
     ID: '',
@@ -357,8 +370,8 @@ const WorkOrdersManagementPage = () => {
     e.preventDefault();
     // Yeni iş emri oluştur
     const newWorkOrder = {
-      ID: workOrders.length > 0 ? Math.max(...workOrders.map(w => w.ID)) + 1 : 1,
-      ...formData
+      ...formData,
+      ID: workOrders.length > 0 ? Math.max(...workOrders.map(w => Number(w.ID) || 0)) + 1 : 1,
     };
     setWorkOrders(prev => [...prev, newWorkOrder]);
     setSelectedWorkOrderId(newWorkOrder.ID); // Otomatik seçili yap
@@ -1010,7 +1023,6 @@ const WorkOrdersManagementPage = () => {
                   <tr 
                     key={workOrder.ID} 
                     className={`${styles.tableRow} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
-                    onClick={() => handleSelectWorkOrder(workOrder.ID)}
                   >
                     <td className={styles.radioCell}>
                       <div className={styles.radioControl}>
@@ -1046,43 +1058,42 @@ const WorkOrdersManagementPage = () => {
               )}
             </tbody>
           </table>
+        </div>
+        <div className={styles.tablePagination}>
+          <div className={styles.paginationInfo}>
+            {t.showingText} {filteredAndSortedData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}- {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} {t.ofText} {filteredAndSortedData.length} {t.workOrdersText}
+          </div>
+          <div className={styles.paginationControls}>
+            <button
+              className={styles.paginationButton}
+              onClick={() => paginate(currentPage - 1)}
+              disabled={currentPage === 1}
+            >
+              {t.previousButton}
+            </button>
 
-          <div className={styles.tablePagination}>
-            <div className={styles.paginationInfo}>
-              {t.showingText} {filteredAndSortedData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}- {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} {t.ofText} {filteredAndSortedData.length} {t.workOrdersText}
-            </div>
-            <div className={styles.paginationControls}>
-              <button
-                className={styles.paginationButton}
-                onClick={() => paginate(currentPage - 1)}
-                disabled={currentPage === 1}
-              >
-                {t.previousButton}
-              </button>
+            {getPaginationItems(currentPage, totalPages, 1).map((page, index) => {
+              if (page === '...') {
+                return <span key={`ellipsis-${index}`} className={styles.paginationEllipsis}>...</span>;
+              }
+              return (
+                <button
+                  key={page}
+                  onClick={() => paginate(page)}
+                  className={`${styles.paginationNumber} ${currentPage === page ? styles.activePage : ''}`}
+                >
+                  {page}
+                </button>
+              );
+            })}
 
-              {getPaginationItems(currentPage, totalPages, 1).map((page, index) => {
-                if (page === '...') {
-                  return <span key={`ellipsis-${index}`} className={styles.paginationEllipsis}>...</span>;
-                }
-                return (
-                  <button
-                    key={page}
-                    onClick={() => paginate(page)}
-                    className={`${styles.paginationNumber} ${currentPage === page ? styles.activePage : ''}`}
-                  >
-                    {page}
-                  </button>
-                );
-              })}
-
-              <button
-                className={styles.paginationButton}
-                onClick={() => paginate(currentPage + 1)}
-                disabled={currentPage === totalPages || totalPages === 0}
-              >
-                {t.nextButton}
-              </button>
-            </div>
+            <button
+              className={styles.paginationButton}
+              onClick={() => paginate(currentPage + 1)}
+              disabled={currentPage === totalPages || totalPages === 0}
+            >
+              {t.nextButton}
+            </button>
           </div>
         </div>
       </div>
@@ -1207,6 +1218,5 @@ const WorkOrdersManagementPage = () => {
     </div>
   );
 };
-
 
 export default WorkOrdersManagementPage;
