@@ -1550,9 +1550,16 @@ select.columnFilter {
   grid-column: 1 / -1;
 }
 
+.formButtonRow {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 18px;
+  width: 100%;
+}
+
 .saveButton {
-  margin-top: 8px;
-  padding: 10px 0;
+  padding: 10px 28px;
   background: #1976d2;
   color: #fff;
   border: none;
@@ -2136,4 +2143,27 @@ select.columnFilter {
   flex-direction: column;
   gap: 7px;
   margin-bottom: 10px;
+}
+
+.editWorkOrderForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 24px;
+  width: 100%;
+}
+
+.formButtonRow {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 18px;
+  margin-bottom: 24px;
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  .editWorkOrderForm {
+    grid-template-columns: 1fr;
+  }
 }
