@@ -974,15 +974,24 @@ const WorkOrdersManagementPage = () => {
 
   // Add this handler inside the WorkOrdersManagementPage component
   const handleDeleteWorkOrder = (id) => {
-    const confirmMsg = language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?';
-    if (!window.confirm(confirmMsg)) return;
-    setWorkOrders(prev => prev.filter(w => w.ID !== id));
+    setPendingDeleteId(id);
+    setDeleteModalOpen(true);
+  };
+  const confirmDeleteWorkOrder = () => {
+    if (!pendingDeleteId) return;
+    setWorkOrders(prev => prev.filter(w => w.ID !== pendingDeleteId));
     setSelectedWorkOrderId(null);
     toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
       position: 'top-right',
       autoClose: 2000,
       theme: 'colored',
     });
+    setDeleteModalOpen(false);
+    setPendingDeleteId(null);
+  };
+  const cancelDeleteWorkOrder = () => {
+    setDeleteModalOpen(false);
+    setPendingDeleteId(null);
   };
 
   // State for image modal
@@ -1026,6 +1035,13 @@ const WorkOrdersManagementPage = () => {
       status: '0',
     });
   };
+
+  // Add state for delete confirmation modal
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+
+  // Add state for overlay image preview
+  const [overlayImageUrl, setOverlayImageUrl] = useState(null);
 
   return (
     <div className={styles.customerManagement}>
@@ -1298,6 +1314,27 @@ const WorkOrdersManagementPage = () => {
                 <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
               </div>
               <div className={styles.detailsInlineActions}>
+                <div className={styles.detailsActionRow}>
+                  {!isEditMode && (
+                    <>
+                      <button
+                        className={styles.addButton}
+                        style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
+                        onClick={handleEditClick}
+                      >
+                        {language === 'tr' ? 'Düzenle' : 'Edit'}
+                      </button>
+                      <button
+                        className={styles.addButton}
+                        style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
+                        onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+                      >
+                        <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                        {language === 'tr' ? 'Sil' : 'Delete'}
+                      </button>
+                    </>
+                  )}
+                </div>
                 <button
                   className={styles.closeButton}
                   onClick={handleCloseDetails}
@@ -1380,18 +1417,26 @@ const WorkOrdersManagementPage = () => {
                         {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
                           <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
                             <label style={{ fontWeight: 500 }}>{t[col]}</label>
-                            <input
-                              name={col}
-                              value={editFormData[col] || ''}
-                              onChange={handleEditFormChange}
-                              placeholder={t[col]}
-                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                              readOnly={col === 'quoteNo'}
-                            />
+                            {col === "quoteNo" ? (
+                              <input
+                                name="quoteNo"
+                                value={editFormData.quoteNo}
+                                readOnly
+                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', opacity: 0.7, cursor: 'not-allowed' }}
+                              />
+                            ) : (
+                              <input
+                                name={col}
+                                value={editFormData[col] || ''}
+                                onChange={handleEditFormChange}
+                                placeholder={t[col]}
+                                type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                              />
+                            )}
                           </div>
                         ))}
-                        <div className={styles.formButtonRow}>
+                        <div className={styles.formButtonRow} style={{ justifyContent: 'center' }}>
                           <button type="button" className={styles.saveButton} onClick={handleEditCancel}>
                             {language === 'tr' ? 'Vazgeç' : 'Cancel'}
                           </button>
@@ -1416,15 +1461,23 @@ const WorkOrdersManagementPage = () => {
                                     const file = e.target.files[0];
                                     setEditFormData(prev => ({ ...prev, drawingNo: file }));
                                   }}
-                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
                                 />
-                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' && (
+                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
                                   <img
                                     src={URL.createObjectURL(editFormData.drawingNo)}
-                                    alt="preview"
-                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                    alt="Preview"
+                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
+                                    onClick={() => setOverlayImageUrl(URL.createObjectURL(editFormData.drawingNo))}
                                   />
-                                )}
+                                ) : editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) ? (
+                                  <img
+                                    src={editFormData.drawingNo}
+                                    alt="Preview"
+                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
+                                    onClick={() => setOverlayImageUrl(editFormData.drawingNo)}
+                                  />
+                                ) : null}
                               </>
                             ) : (
                               <input
@@ -1446,7 +1499,7 @@ const WorkOrdersManagementPage = () => {
                             <option value="2">{t.statusCompleted}</option>
                           </select>
                         </div>
-                        <div className={styles.formButtonRow}>
+                        <div className={styles.formButtonRow} style={{ justifyContent: 'center' }}>
                           <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(1)}>
                             {language === 'tr' ? 'Geri' : 'Back'}
                           </button>
@@ -1630,7 +1683,7 @@ const WorkOrdersManagementPage = () => {
                                 src={workOrder[key]}
                                 alt="drawing"
                                 style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, cursor: 'pointer', border: '1.5px solid #dbeafe' }}
-                                onClick={e => { e.stopPropagation(); setImageModalUrl(workOrder[key]); }}
+                                onClick={e => { e.stopPropagation(); setOverlayImageUrl(workOrder[key]); }}
                               />
                             ) : (
                               getDisplayValue(workOrder[key])
@@ -1753,15 +1806,23 @@ const WorkOrdersManagementPage = () => {
                       {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
                         <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                           <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
-                          <input
-                            name={col}
-                            value={formData[col] || ''}
-                            onChange={handleFormChange}
-                            placeholder={t[col]}
-                            type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                            readOnly={col === 'quoteNo'}
-                          />
+                          {col === 'quoteNo' ? (
+                            <input
+                              name="quoteNo"
+                              value={formData.quoteNo}
+                              readOnly
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
+                            />
+                          ) : (
+                            <input
+                              name={col}
+                              value={formData[col] || ''}
+                              onChange={handleFormChange}
+                              placeholder={t[col]}
+                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                            />
+                          )}
                         </div>
                       ))}
                     </div>
@@ -1795,13 +1856,21 @@ const WorkOrdersManagementPage = () => {
                                   }}
                                   style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
                                 />
-                                {formData.drawingNo && typeof formData.drawingNo === 'object' && (
+                                {formData.drawingNo && typeof formData.drawingNo === 'object' ? (
                                   <img
                                     src={URL.createObjectURL(formData.drawingNo)}
-                                    alt="preview"
-                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                    alt="Preview"
+                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
+                                    onClick={() => setOverlayImageUrl(URL.createObjectURL(formData.drawingNo))}
                                   />
-                                )}
+                                ) : formData.drawingNo && typeof formData.drawingNo === 'string' && (formData.drawingNo.startsWith('blob:') || formData.drawingNo.startsWith('data:') || formData.drawingNo.startsWith('/uploads/')) ? (
+                                  <img
+                                    src={formData.drawingNo}
+                                    alt="Preview"
+                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
+                                    onClick={() => setOverlayImageUrl(formData.drawingNo)}
+                                  />
+                                ) : null}
                               </>
                             ) : (
                               <input
@@ -1859,39 +1928,61 @@ const WorkOrdersManagementPage = () => {
           {language === 'tr' ? 'Tüm Local Kayıtları Temizle' : 'Clear All Local Records'}
         </button>
       </div>
-      {/* Image Modal */}
-      {imageModalUrl && ReactDOM.createPortal(
+      {deleteModalOpen && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent} style={{ minWidth: 340, maxWidth: 400, padding: 32, borderRadius: 18, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', boxShadow: '0 8px 40px rgba(30,41,59,0.18)' }}>
+            <h3 style={{ fontWeight: 700, fontSize: 20, marginBottom: 18 }}>{language === 'tr' ? 'İş Emrini Sil' : 'Delete Work Order'}</h3>
+            <p style={{ color: '#475569', fontSize: 16, marginBottom: 24 }}>{language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}</p>
+            <div style={{ display: 'flex', gap: 18, justifyContent: 'center', width: '100%' }}>
+              <button className={styles.saveButton} style={{ background: '#aaa', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={cancelDeleteWorkOrder}>{language === 'tr' ? 'Vazgeç' : 'Cancel'}</button>
+              <button className={styles.saveButton} style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={confirmDeleteWorkOrder}>{language === 'tr' ? 'Sil' : 'Delete'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {overlayImageUrl && (
         <div style={{
           position: 'fixed',
           top: 0,
           left: 0,
           width: '100vw',
           height: '100vh',
-          background: 'rgba(0,0,0,0.55)',
-          zIndex: 3000,
+          background: 'rgba(30,41,59,0.75)',
+          zIndex: 4000,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-        }} onClick={() => setImageModalUrl(null)}>
+        }} onClick={() => setOverlayImageUrl(null)}>
           <div style={{
             background: '#fff',
-            borderRadius: 16,
-            padding: 18,
-            boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
-            maxWidth: '90vw',
-            maxHeight: '80vh',
+            borderRadius: 24,
+            boxShadow: '0 16px 64px rgba(30,41,59,0.28)',
+            padding: 0,
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
+            justifyContent: 'center',
             position: 'relative',
+            minWidth: 340,
+            minHeight: 220,
+            maxWidth: '62vw',
+            maxHeight: '62vh',
           }} onClick={e => e.stopPropagation()}>
-            <button onClick={() => setImageModalUrl(null)} style={{ position: 'absolute', top: 8, right: 12, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
-              <FiX />
-            </button>
-            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '70vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)' }} />
+            <img
+              src={overlayImageUrl}
+              alt="Preview"
+              style={{
+                minWidth: 320,
+                minHeight: 180,
+                maxWidth: '60vw',
+                maxHeight: '60vh',
+                borderRadius: 16,
+                display: 'block',
+                objectFit: 'contain',
+                margin: 0,
+              }}
+            />
           </div>
-        </div>,
-        document.body
+        </div>
       )}
     </div>
   );
