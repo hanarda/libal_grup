@@ -1402,13 +1402,20 @@ const WorkOrdersManagementPage = () => {
                                   }}
                                   style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
                                 />
-                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' && (
+                                {/* Önce yeni seçilen dosya varsa onu göster, yoksa eski resmi göster */}
+                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
                                   <img
                                     src={URL.createObjectURL(editFormData.drawingNo)}
                                     alt="preview"
                                     style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
                                   />
-                                )}
+                                ) : (editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) && (
+                                  <img
+                                    src={editFormData.drawingNo}
+                                    alt="preview"
+                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                  />
+                                ))}
                               </>
                             ) : (
                               <input
