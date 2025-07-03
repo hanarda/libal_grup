@@ -2200,7 +2200,7 @@ select.columnFilter {
   display: flex;
   gap: 18px;
   margin-top: 24px;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-items: center;
   padding-top: 12px;
   border-top: 1.5px solid #e2e8f0;
@@ -2297,4 +2297,12 @@ select.columnFilter {
 .drawingImageModal .closeButton:hover {
   background: #ffeaea;
   color: #d32f2f;
+}
+
+@media (max-width: 700px) {
+  .detailsActionRow {
+    justify-content: flex-start;
+    margin-top: 18px;
+    gap: 10px;
+  }
 }
