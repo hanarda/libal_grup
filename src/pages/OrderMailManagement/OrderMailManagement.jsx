@@ -389,9 +389,20 @@ const WorkOrdersManagementPage = () => {
       const quoteNoMatch = subject.match(/Q-\d{4}-\d{3}/);
       // Parse body for fields
       const parsed = parseMailBody(processingMail.body);
+      let defaultQuoteNo = parsed.quoteNo || (quoteNoMatch ? quoteNoMatch[0] : '');
+      // If no quoteNo found, auto-increment as integer
+      if (!defaultQuoteNo) {
+        // Find max numeric quoteNo in workOrders
+        const maxQuote = workOrders
+          .map(w => Number(w.quoteNo))
+          .filter(q => !isNaN(q))
+          .sort((a, b) => a - b)
+          .pop();
+        defaultQuoteNo = maxQuote ? String(maxQuote + 1) : '1';
+      }
       setFormData({
         ID: '',
-        quoteNo: parsed.quoteNo || (quoteNoMatch ? quoteNoMatch[0] : ''),
+        quoteNo: defaultQuoteNo,
         quoteDate: processingMail.date || '',
         deliveryDate: parsed.deliveryDate || processingMail.date || '',
         documentNo: '',
@@ -414,7 +425,7 @@ const WorkOrdersManagementPage = () => {
         status: '0',
       });
     }
-  }, [processingMail]);
+  }, [processingMail, workOrders]);
 
   // Form input değişikliği
   const handleFormChange = (e) => {
