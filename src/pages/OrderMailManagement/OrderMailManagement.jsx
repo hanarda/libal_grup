@@ -148,7 +148,7 @@ const translations = {
 
 // Tablo ve formda kullanılacak kolonlar
 const columns = [
-  "quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate", "status"
+  "quoteNo", "documentNo", "projectNo", "customerProjectNo", "companyName", "drawingNo"
 ];
 
 // Helper function to generate pagination items
@@ -974,19 +974,46 @@ const WorkOrdersManagementPage = () => {
 
   // Add this handler inside the WorkOrdersManagementPage component
   const handleDeleteWorkOrder = (id) => {
-    setPendingDeleteId(id);
-    setShowDeleteModal(true);
-  };
-  const confirmDeleteWorkOrder = () => {
-    setWorkOrders(prev => prev.filter(w => w.ID !== pendingDeleteId));
-    setSelectedWorkOrderId(null);
-    setShowDeleteModal(false);
-    setPendingDeleteId(null);
-    toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
-      position: 'top-right',
-      autoClose: 2000,
-      theme: 'colored',
-    });
+    toast.dismiss('delete-workorder-toast');
+    toast(
+      ({ closeToast }) => (
+        <div style={{display:'flex', flexDirection:'column', gap:8}}>
+          <span style={{fontWeight:600}}>{language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}</span>
+          <div style={{display:'flex', gap:10, marginTop:8}}>
+            <button
+              style={{background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'6px 18px', fontWeight:600, cursor:'pointer'}}
+              onClick={() => {
+                setWorkOrders(prev => prev.filter(w => w.ID !== id));
+                setSelectedWorkOrderId(null);
+                toast.dismiss('delete-workorder-toast');
+                toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
+                  position: 'top-right',
+                  autoClose: 2000,
+                  theme: 'colored',
+                });
+              }}
+            >
+              {language === 'tr' ? 'Evet, Sil' : 'Yes, Delete'}
+            </button>
+            <button
+              style={{background:'#e5e7eb', color:'#222', border:'none', borderRadius:6, padding:'6px 18px', fontWeight:600, cursor:'pointer'}}
+              onClick={() => toast.dismiss('delete-workorder-toast')}
+            >
+              {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        toastId: 'delete-workorder-toast',
+        position: 'top-center',
+        autoClose: false,
+        closeOnClick: false,
+        draggable: false,
+        closeButton: false,
+        style: { minWidth: 320, minHeight: 80 },
+      }
+    );
   };
   const cancelDeleteWorkOrder = () => {
     setShowDeleteModal(false);
@@ -1035,8 +1062,8 @@ const WorkOrdersManagementPage = () => {
     });
   };
 
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  // Tablo filtre butonları için state
+  const [selectedTable, setSelectedTable] = useState('mavi'); // 'mavi' veya 'yesil'
 
   return (
     <div className={styles.customerManagement}>
@@ -1317,10 +1344,23 @@ const WorkOrdersManagementPage = () => {
                 </button>
               </div>
             </div>
+            {/* Filtreleme butonları avatar hizasında, avatar yok */}
+            <div style={{ display: 'flex', gap: 12, margin: '18px 0 0 0', alignItems: 'center' }}>
+              <button
+                style={{ background: selectedTable === 'yesil' ? '#22c55e' : '#e5e7eb', color: selectedTable === 'yesil' ? '#fff' : '#222', fontWeight: 600, fontSize: 15, padding: '7px 18px', borderRadius: 8, border: 'none', cursor: 'pointer' }}
+                onClick={() => setSelectedTable('yesil')}
+              >
+                Yeşil Tablo
+              </button>
+              <button
+                style={{ background: selectedTable === 'mavi' ? '#2563eb' : '#e5e7eb', color: selectedTable === 'mavi' ? '#fff' : '#222', fontWeight: 600, fontSize: 15, padding: '7px 18px', borderRadius: 8, border: 'none', cursor: 'pointer' }}
+                onClick={() => setSelectedTable('mavi')}
+              >
+                Mavi Tablo
+              </button>
+            </div>
             <div className={styles.detailsInlineContent}>
-              <div className={styles.customerAvatar}>
-                {selectedWorkOrder.customerProjectNo ? String(selectedWorkOrder.customerProjectNo).charAt(0) : 'W'}
-              </div>
+              {/* <div className={styles.customerAvatar}> ... </div> avatar kaldırıldı */}
               <div className={styles.customerOverview}>
                 {!isEditMode ? (
                   <div className={styles.customerOverviewDetails}>
@@ -1332,19 +1372,60 @@ const WorkOrdersManagementPage = () => {
                         </span>
                       )}
                     </div>
-                    <div className={styles.customerContact}>
-                      <div className={styles.contactItem}>
-                        <FiUser className={styles.contactIcon} />
-                        <span>{t.partCode}: {selectedWorkOrder.partCode || '-'}</span>
-                      </div>
-                      <div className={styles.contactItem}>
-                        <FiCalendar className={styles.contactIcon} />
-                        <span>{t.date}: {selectedWorkOrder.date || '-'}</span>
-                      </div>
-                      <div className={styles.contactItem}>
-                        <FiCalendar className={styles.contactIcon} />
-                        <span>{t.deliveryDate}: {selectedWorkOrder.deliveryDate || '-'}</span>
-                      </div>
+                    {/* Tüm alanları göster */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 24px', marginTop: 18 }}>
+                      {Object.keys(selectedWorkOrder).map(key => (
+                        columns.includes(key) ? null : (
+                          <div key={key} style={{ fontSize: 15, color: '#334155' }}>
+                            <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
+                              <img
+                                src={selectedWorkOrder[key]}
+                                alt="drawing"
+                                style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', marginLeft: 8, verticalAlign: 'middle', cursor: 'pointer' }}
+                                onClick={() => setImageModalUrl(selectedWorkOrder[key])}
+                              />
+                            ) : (
+                              selectedWorkOrder[key] || '-'
+                            )}
+                          </div>
+                        )
+                      ))}
+                      {columns.map(key => (
+                        <div key={key} style={{ fontSize: 15, color: '#334155' }}>
+                          <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
+                            <img
+                              src={selectedWorkOrder[key]}
+                              alt="drawing"
+                              style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', marginLeft: 8, verticalAlign: 'middle', cursor: 'pointer' }}
+                              onClick={() => setImageModalUrl(selectedWorkOrder[key])}
+                            />
+                          ) : (
+                            selectedWorkOrder[key] || '-'
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    {/* Butonlar sol alt köşede yan yana */}
+                    <div style={{ display: 'flex', gap: 12, marginTop: 24, alignItems: 'center' }}>
+                      {!isEditMode && (
+                        <>
+                          <button
+                            className={styles.addButton}
+                            style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8 }}
+                            onClick={handleEditClick}
+                          >
+                            {language === 'tr' ? 'Düzenle' : 'Edit'}
+                          </button>
+                          <button
+                            className={styles.addButton}
+                            style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8 }}
+                            onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+                          >
+                            <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                            {language === 'tr' ? 'Sil' : 'Delete'}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ) : null}
@@ -1899,98 +1980,13 @@ const WorkOrdersManagementPage = () => {
             flexDirection: 'column',
             alignItems: 'center',
             position: 'relative',
-            maxWidth: '90vw',
-            maxHeight: '90vh',
+            maxWidth: '45vw',
+            maxHeight: '45vh',
           }} onClick={e => e.stopPropagation()}>
             <button onClick={() => setImageModalUrl(null)} style={{ position: 'absolute', top: 4, right: 6, background: 'transparent', border: 'none', fontSize: 20, cursor: 'pointer', color: '#64748b', zIndex: 2, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }} title="Kapat">
               <FiX />
             </button>
-            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '80vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)', display: 'block' }} />
-          </div>
-        </div>,
-        document.body
-      )}
-      {/* Delete confirmation modal */}
-      {showDeleteModal && ReactDOM.createPortal(
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          background: 'rgba(0,0,0,0.35)',
-          zIndex: 3000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 18,
-            minWidth: 340,
-            maxWidth: 400,
-            width: '96%',
-            padding: '32px 28px 28px 28px',
-            boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
-            position: 'relative',
-            textAlign: 'center',
-          }}>
-            <button
-              onClick={cancelDeleteWorkOrder}
-              style={{
-                position: 'absolute',
-                top: 14,
-                right: 18,
-                background: 'transparent',
-                border: 'none',
-                fontSize: 26,
-                cursor: 'pointer',
-                color: '#888',
-                padding: 0,
-                zIndex: 2,
-              }}
-              title={language === 'tr' ? 'Kapat' : 'Close'}
-            >
-              <FiX />
-            </button>
-            <h2 style={{ margin: '18px 0 18px 0', fontSize: 22, fontWeight: 700, textAlign: 'center', lineHeight: 1.2 }}>{language === 'tr' ? 'İş Emrini Sil' : 'Delete Work Order'}</h2>
-            <p style={{ color: '#444', marginBottom: 18, textAlign: 'center', fontSize: 15 }}>
-              {language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 18 }}>
-              <button
-                onClick={cancelDeleteWorkOrder}
-                style={{
-                  background: '#aaa',
-                  color: '#fff',
-                  fontWeight: 600,
-                  fontSize: 16,
-                  padding: '10px 28px',
-                  borderRadius: 10,
-                  border: 'none',
-                  boxShadow: '0 2px 12px rgba(30,41,59,0.08)',
-                  cursor: 'pointer',
-                }}
-              >
-                {language === 'tr' ? 'Vazgeç' : 'Cancel'}
-              </button>
-              <button
-                onClick={confirmDeleteWorkOrder}
-                style={{
-                  background: '#ef4444',
-                  color: '#fff',
-                  fontWeight: 700,
-                  fontSize: 16,
-                  padding: '10px 28px',
-                  borderRadius: 10,
-                  border: 'none',
-                  boxShadow: '0 2px 12px rgba(239,68,68,0.08)',
-                  cursor: 'pointer',
-                }}
-              >
-                {language === 'tr' ? 'Evet, Sil' : 'Yes, Delete'}
-              </button>
-            </div>
+            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '40vw', maxHeight: '40vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)', display: 'block' }} />
           </div>
         </div>,
         document.body
