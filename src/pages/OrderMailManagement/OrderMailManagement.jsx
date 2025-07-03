@@ -713,9 +713,31 @@ const WorkOrdersManagementPage = () => {
   // MSAL ile mail çekme
   const handleMailClick = async () => {
     if (accounts && accounts.length > 0) {
+      toast.dismiss('mail-refresh-toast');
+      toast.info(language === 'tr' ? 'Mailler yenileniyor...' : 'Refreshing mails...', {
+        toastId: 'mail-refresh-toast',
+        position: 'top-right',
+        autoClose: 1500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: 'colored',
+      });
       await fetchMails();
       setMailRefreshed(true);
       setTimeout(() => setMailRefreshed(false), 2000);
+      toast.dismiss('mail-refresh-toast');
+      toast.success(language === 'tr' ? 'Mailler yenilendi!' : 'Mails refreshed!', {
+        toastId: 'mail-refresh-toast',
+        position: 'top-right',
+        autoClose: 2000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: 'colored',
+      });
       if (!mailsFetched) setMailsFetched(true);
     } else {
       setShowLoginModal(true);
