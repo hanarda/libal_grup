@@ -960,15 +960,46 @@ const WorkOrdersManagementPage = () => {
 
   // Add this handler inside the WorkOrdersManagementPage component
   const handleDeleteWorkOrder = (id) => {
-    const confirmMsg = language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?';
-    if (!window.confirm(confirmMsg)) return;
-    setWorkOrders(prev => prev.filter(w => w.ID !== id));
-    setSelectedWorkOrderId(null);
-    toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
-      position: 'top-right',
-      autoClose: 2000,
-      theme: 'colored',
-    });
+    toast.dismiss('delete-workorder-toast');
+    toast(
+      ({ closeToast }) => (
+        <div style={{display:'flex', flexDirection:'column', gap:8}}>
+          <span style={{fontWeight:600}}>{language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}</span>
+          <div style={{display:'flex', gap:10, marginTop:8}}>
+            <button
+              style={{background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'6px 18px', fontWeight:600, cursor:'pointer'}}
+              onClick={() => {
+                setWorkOrders(prev => prev.filter(w => w.ID !== id));
+                setSelectedWorkOrderId(null);
+                toast.dismiss('delete-workorder-toast');
+                toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
+                  position: 'top-right',
+                  autoClose: 2000,
+                  theme: 'colored',
+                });
+              }}
+            >
+              {language === 'tr' ? 'Evet, Sil' : 'Yes, Delete'}
+            </button>
+            <button
+              style={{background:'#e5e7eb', color:'#222', border:'none', borderRadius:6, padding:'6px 18px', fontWeight:600, cursor:'pointer'}}
+              onClick={() => toast.dismiss('delete-workorder-toast')}
+            >
+              {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        toastId: 'delete-workorder-toast',
+        position: 'top-center',
+        autoClose: false,
+        closeOnClick: false,
+        draggable: false,
+        closeButton: false,
+        style: { minWidth: 320, minHeight: 80 },
+      }
+    );
   };
 
   // State for image modal
@@ -1284,25 +1315,6 @@ const WorkOrdersManagementPage = () => {
                 <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
               </div>
               <div className={styles.detailsInlineActions}>
-                {!isEditMode && (
-                  <>
-                    <button
-                      className={styles.addButton}
-                      style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                      onClick={handleEditClick}
-                    >
-                      {language === 'tr' ? 'Düzenle' : 'Edit'}
-                    </button>
-                    <button
-                      className={styles.addButton}
-                      style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                      onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
-                    >
-                      <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                      {language === 'tr' ? 'Sil' : 'Delete'}
-                    </button>
-                  </>
-                )}
                 <button
                   className={styles.closeButton}
                   onClick={handleCloseDetails}
@@ -1340,6 +1352,28 @@ const WorkOrdersManagementPage = () => {
                         <FiCalendar className={styles.contactIcon} />
                         <span>{t.deliveryDate}: {selectedWorkOrder.deliveryDate || '-'}</span>
                       </div>
+                    </div>
+                    {/* Butonlar sol alt köşede yan yana */}
+                    <div style={{ display: 'flex', gap: 12, marginTop: 24, alignItems: 'center' }}>
+                      {!isEditMode && (
+                        <>
+                          <button
+                            className={styles.addButton}
+                            style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8 }}
+                            onClick={handleEditClick}
+                          >
+                            {language === 'tr' ? 'Düzenle' : 'Edit'}
+                          </button>
+                          <button
+                            className={styles.addButton}
+                            style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8 }}
+                            onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+                          >
+                            <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                            {language === 'tr' ? 'Sil' : 'Delete'}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ) : null}
