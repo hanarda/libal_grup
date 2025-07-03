@@ -713,9 +713,31 @@ const WorkOrdersManagementPage = () => {
   // MSAL ile mail çekme
   const handleMailClick = async () => {
     if (accounts && accounts.length > 0) {
+      toast.dismiss('mail-refresh-toast');
+      toast.info(language === 'tr' ? 'Mailler yenileniyor...' : 'Refreshing mails...', {
+        toastId: 'mail-refresh-toast',
+        position: 'top-right',
+        autoClose: 1500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: 'colored',
+      });
       await fetchMails();
       setMailRefreshed(true);
       setTimeout(() => setMailRefreshed(false), 2000);
+      toast.dismiss('mail-refresh-toast');
+      toast.success(language === 'tr' ? 'Mailler yenilendi!' : 'Mails refreshed!', {
+        toastId: 'mail-refresh-toast',
+        position: 'top-right',
+        autoClose: 2000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: 'colored',
+      });
       if (!mailsFetched) setMailsFetched(true);
     } else {
       setShowLoginModal(true);
@@ -907,6 +929,19 @@ const WorkOrdersManagementPage = () => {
     setEditFormStep(1);
   };
 
+  // Add this handler inside the WorkOrdersManagementPage component
+  const handleDeleteWorkOrder = (id) => {
+    const confirmMsg = language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?';
+    if (!window.confirm(confirmMsg)) return;
+    setWorkOrders(prev => prev.filter(w => w.ID !== id));
+    setSelectedWorkOrderId(null);
+    toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
+      position: 'top-right',
+      autoClose: 2000,
+      theme: 'colored',
+    });
+  };
+
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -984,7 +1019,18 @@ const WorkOrdersManagementPage = () => {
                       style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                       onClick={e => {
                         e.stopPropagation();
-                        setHiddenMails(prev => [...prev, mail.id]);
+                        setHiddenMails(prev => {
+                          toast.info(language === 'tr' ? 'Mesaj gizlendi!' : 'Message hidden!', {
+                            position: 'top-right',
+                            autoClose: 2500,
+                            hideProgressBar: false,
+                            closeOnClick: true,
+                            pauseOnHover: true,
+                            draggable: true,
+                            theme: 'colored',
+                          });
+                          return [...prev, mail.id];
+                        });
                       }}
                     >
                       <FiX style={{ color: '#ef4444', fontSize: 22 }} />
@@ -999,6 +1045,15 @@ const WorkOrdersManagementPage = () => {
                       onClick={e => {
                         e.stopPropagation();
                         markMailAsUnread(mail);
+                        toast.info(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi!' : 'Message marked as unread!', {
+                          position: 'top-right',
+                          autoClose: 2500,
+                          hideProgressBar: false,
+                          closeOnClick: true,
+                          pauseOnHover: true,
+                          draggable: true,
+                          theme: 'colored',
+                        });
                       }}
                     >
                       <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
@@ -1014,7 +1069,18 @@ const WorkOrdersManagementPage = () => {
                         onClick={e => {
                           e.stopPropagation();
                           markMailAsRead(mail);
-                          setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                          setHiddenMails(prev => {
+                            toast.info(language === 'tr' ? 'Mesaj okundu ve gizlilerden çıkarıldı!' : 'Message marked as read and removed from hidden!', {
+                              position: 'top-right',
+                              autoClose: 2500,
+                              hideProgressBar: false,
+                              closeOnClick: true,
+                              pauseOnHover: true,
+                              draggable: true,
+                              theme: 'colored',
+                            });
+                            return prev.filter(id => id !== mail.id);
+                          });
                         }}
                       >
                         <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
@@ -1025,7 +1091,18 @@ const WorkOrdersManagementPage = () => {
                         style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                         onClick={e => {
                           e.stopPropagation();
-                          setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                          setHiddenMails(prev => {
+                            toast.info(language === 'tr' ? 'Mesaj okunmamışlara taşındı!' : 'Message returned to unread!', {
+                              position: 'top-right',
+                              autoClose: 2500,
+                              hideProgressBar: false,
+                              closeOnClick: true,
+                              pauseOnHover: true,
+                              draggable: true,
+                              theme: 'colored',
+                            });
+                            return prev.filter(id => id !== mail.id);
+                          });
                           markMailAsUnread(mail);
                         }}
                       >
@@ -1166,13 +1243,23 @@ const WorkOrdersManagementPage = () => {
               </div>
               <div className={styles.detailsInlineActions}>
                 {!isEditMode && (
-                  <button
-                    className={styles.addButton}
-                    style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                    onClick={handleEditClick}
-                  >
-                    {language === 'tr' ? 'Düzenle' : 'Edit'}
-                  </button>
+                  <>
+                    <button
+                      className={styles.addButton}
+                      style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
+                      onClick={handleEditClick}
+                    >
+                      {language === 'tr' ? 'Düzenle' : 'Edit'}
+                    </button>
+                    <button
+                      className={styles.addButton}
+                      style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
+                      onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+                    >
+                      <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                      {language === 'tr' ? 'Sil' : 'Delete'}
+                    </button>
+                  </>
                 )}
                 <button
                   className={styles.closeButton}
