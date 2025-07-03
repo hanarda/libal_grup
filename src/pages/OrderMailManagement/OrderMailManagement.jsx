@@ -974,15 +974,23 @@ const WorkOrdersManagementPage = () => {
 
   // Add this handler inside the WorkOrdersManagementPage component
   const handleDeleteWorkOrder = (id) => {
-    const confirmMsg = language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?';
-    if (!window.confirm(confirmMsg)) return;
-    setWorkOrders(prev => prev.filter(w => w.ID !== id));
+    setPendingDeleteId(id);
+    setShowDeleteModal(true);
+  };
+  const confirmDeleteWorkOrder = () => {
+    setWorkOrders(prev => prev.filter(w => w.ID !== pendingDeleteId));
     setSelectedWorkOrderId(null);
+    setShowDeleteModal(false);
+    setPendingDeleteId(null);
     toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
       position: 'top-right',
       autoClose: 2000,
       theme: 'colored',
     });
+  };
+  const cancelDeleteWorkOrder = () => {
+    setShowDeleteModal(false);
+    setPendingDeleteId(null);
   };
 
   // State for image modal
@@ -1027,6 +1035,9 @@ const WorkOrdersManagementPage = () => {
     });
   };
 
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
+
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -1035,9 +1046,8 @@ const WorkOrdersManagementPage = () => {
           <button
             className={styles.fetchMailButton}
             onClick={handleMailClick}
-            style={{marginLeft: 16}}
-          >
-            <FiMail style={{ marginRight: 4 }} />
+            style={{marginLeft: 16, display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 600, padding: '10px 20px', borderRadius: 8, background: '#2563eb', color: '#fff', border: 'none', boxShadow: '0 2px 8px rgba(30,41,59,0.07)', cursor: 'pointer', transition: 'background 0.18s'}}>
+            <FiMail style={{ fontSize: 22 }} />
             {mailsFetched ? (language === 'tr' ? 'Mail Yenile' : 'Refresh Mail') : (language === 'tr' ? 'Mail Çek' : 'Fetch Mail')}
           </button>
         </div>
@@ -1896,6 +1906,91 @@ const WorkOrdersManagementPage = () => {
               <FiX />
             </button>
             <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '80vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)', display: 'block' }} />
+          </div>
+        </div>,
+        document.body
+      )}
+      {/* Delete confirmation modal */}
+      {showDeleteModal && ReactDOM.createPortal(
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(0,0,0,0.35)',
+          zIndex: 3000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          <div style={{
+            background: '#fff',
+            borderRadius: 18,
+            minWidth: 340,
+            maxWidth: 400,
+            width: '96%',
+            padding: '32px 28px 28px 28px',
+            boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
+            position: 'relative',
+            textAlign: 'center',
+          }}>
+            <button
+              onClick={cancelDeleteWorkOrder}
+              style={{
+                position: 'absolute',
+                top: 14,
+                right: 18,
+                background: 'transparent',
+                border: 'none',
+                fontSize: 26,
+                cursor: 'pointer',
+                color: '#888',
+                padding: 0,
+                zIndex: 2,
+              }}
+              title={language === 'tr' ? 'Kapat' : 'Close'}
+            >
+              <FiX />
+            </button>
+            <h2 style={{ margin: '18px 0 18px 0', fontSize: 22, fontWeight: 700, textAlign: 'center', lineHeight: 1.2 }}>{language === 'tr' ? 'İş Emrini Sil' : 'Delete Work Order'}</h2>
+            <p style={{ color: '#444', marginBottom: 18, textAlign: 'center', fontSize: 15 }}>
+              {language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 18 }}>
+              <button
+                onClick={cancelDeleteWorkOrder}
+                style={{
+                  background: '#aaa',
+                  color: '#fff',
+                  fontWeight: 600,
+                  fontSize: 16,
+                  padding: '10px 28px',
+                  borderRadius: 10,
+                  border: 'none',
+                  boxShadow: '0 2px 12px rgba(30,41,59,0.08)',
+                  cursor: 'pointer',
+                }}
+              >
+                {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+              </button>
+              <button
+                onClick={confirmDeleteWorkOrder}
+                style={{
+                  background: '#ef4444',
+                  color: '#fff',
+                  fontWeight: 700,
+                  fontSize: 16,
+                  padding: '10px 28px',
+                  borderRadius: 10,
+                  border: 'none',
+                  boxShadow: '0 2px 12px rgba(239,68,68,0.08)',
+                  cursor: 'pointer',
+                }}
+              >
+                {language === 'tr' ? 'Evet, Sil' : 'Yes, Delete'}
+              </button>
+            </div>
           </div>
         </div>,
         document.body
