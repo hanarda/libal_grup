@@ -997,7 +997,18 @@ const WorkOrdersManagementPage = () => {
                       style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                       onClick={e => {
                         e.stopPropagation();
-                        setHiddenMails(prev => [...prev, mail.id]);
+                        setHiddenMails(prev => {
+                          toast.info(language === 'tr' ? 'Mesaj gizlendi!' : 'Message hidden!', {
+                            position: 'top-right',
+                            autoClose: 2500,
+                            hideProgressBar: false,
+                            closeOnClick: true,
+                            pauseOnHover: true,
+                            draggable: true,
+                            theme: 'colored',
+                          });
+                          return [...prev, mail.id];
+                        });
                       }}
                     >
                       <FiX style={{ color: '#ef4444', fontSize: 22 }} />
@@ -1012,6 +1023,15 @@ const WorkOrdersManagementPage = () => {
                       onClick={e => {
                         e.stopPropagation();
                         markMailAsUnread(mail);
+                        toast.info(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi!' : 'Message marked as unread!', {
+                          position: 'top-right',
+                          autoClose: 2500,
+                          hideProgressBar: false,
+                          closeOnClick: true,
+                          pauseOnHover: true,
+                          draggable: true,
+                          theme: 'colored',
+                        });
                       }}
                     >
                       <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
@@ -1027,7 +1047,18 @@ const WorkOrdersManagementPage = () => {
                         onClick={e => {
                           e.stopPropagation();
                           markMailAsRead(mail);
-                          setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                          setHiddenMails(prev => {
+                            toast.info(language === 'tr' ? 'Mesaj okundu ve gizlilerden çıkarıldı!' : 'Message marked as read and removed from hidden!', {
+                              position: 'top-right',
+                              autoClose: 2500,
+                              hideProgressBar: false,
+                              closeOnClick: true,
+                              pauseOnHover: true,
+                              draggable: true,
+                              theme: 'colored',
+                            });
+                            return prev.filter(id => id !== mail.id);
+                          });
                         }}
                       >
                         <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
@@ -1038,7 +1069,18 @@ const WorkOrdersManagementPage = () => {
                         style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                         onClick={e => {
                           e.stopPropagation();
-                          setHiddenMails(prev => prev.filter(id => id !== mail.id));
+                          setHiddenMails(prev => {
+                            toast.info(language === 'tr' ? 'Mesaj okunmamışlara taşındı!' : 'Message returned to unread!', {
+                              position: 'top-right',
+                              autoClose: 2500,
+                              hideProgressBar: false,
+                              closeOnClick: true,
+                              pauseOnHover: true,
+                              draggable: true,
+                              theme: 'colored',
+                            });
+                            return prev.filter(id => id !== mail.id);
+                          });
                           markMailAsUnread(mail);
                         }}
                       >
