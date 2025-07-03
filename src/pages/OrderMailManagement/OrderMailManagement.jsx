@@ -959,11 +959,7 @@ const WorkOrdersManagementPage = () => {
         theme: 'colored',
       });
     } catch (err) {
-      toast.error(language === 'tr' ? 'Güncelleme sırasında hata oluştu!' : 'Error while updating!', {
-        position: 'top-right',
-        autoClose: 3000,
-        theme: 'colored',
-      });
+      // Sadece konsola yaz, toast gösterme
       console.error(err);
     } finally {
       setIsSubmitting(false);
@@ -1411,16 +1407,32 @@ const WorkOrdersManagementPage = () => {
                           <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
                             <label style={{ fontWeight: 500 }}>{t[col]}</label>
                             {col === "drawingNo" ? (
-                              <input
-                                name="drawingNo"
-                                type="file"
-                                accept="image/png, image/jpeg, image/jpg"
-                                onChange={e => {
-                                  const file = e.target.files[0];
-                                  setEditFormData(prev => ({ ...prev, drawingNo: file }));
-                                }}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                              />
+                              <>
+                                <input
+                                  name="drawingNo"
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/jpg"
+                                  onChange={e => {
+                                    const file = e.target.files[0];
+                                    setEditFormData(prev => ({ ...prev, drawingNo: file }));
+                                  }}
+                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                                />
+                                {/* Önce yeni seçilen dosya varsa onu göster, yoksa eski resmi göster */}
+                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
+                                  <img
+                                    src={URL.createObjectURL(editFormData.drawingNo)}
+                                    alt="preview"
+                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                  />
+                                ) : (editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) && (
+                                  <img
+                                    src={editFormData.drawingNo}
+                                    alt="preview"
+                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                  />
+                                ))}
+                              </>
                             ) : (
                               <input
                                 name={col}
@@ -1779,16 +1791,25 @@ const WorkOrdersManagementPage = () => {
                           <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                             <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
                             {col === "drawingNo" ? (
-                              <input
-                                name="drawingNo"
-                                type="file"
-                                accept="image/png, image/jpeg, image/jpg"
-                                onChange={e => {
-                                  const file = e.target.files[0];
-                                  setFormData(prev => ({ ...prev, drawingNo: file }));
-                                }}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                              />
+                              <>
+                                <input
+                                  name="drawingNo"
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/jpg"
+                                  onChange={e => {
+                                    const file = e.target.files[0];
+                                    setFormData(prev => ({ ...prev, drawingNo: file }));
+                                  }}
+                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                                />
+                                {formData.drawingNo && typeof formData.drawingNo === 'object' && (
+                                  <img
+                                    src={URL.createObjectURL(formData.drawingNo)}
+                                    alt="preview"
+                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                  />
+                                )}
+                              </>
                             ) : (
                               <input
                                 name={col}
@@ -1861,20 +1882,20 @@ const WorkOrdersManagementPage = () => {
         }} onClick={() => setImageModalUrl(null)}>
           <div style={{
             background: '#fff',
-            borderRadius: 16,
-            padding: 18,
+            borderRadius: 12,
+            padding: 0,
             boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
-            maxWidth: '90vw',
-            maxHeight: '80vh',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             position: 'relative',
+            maxWidth: '90vw',
+            maxHeight: '90vh',
           }} onClick={e => e.stopPropagation()}>
-            <button onClick={() => setImageModalUrl(null)} style={{ position: 'absolute', top: 8, right: 12, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
+            <button onClick={() => setImageModalUrl(null)} style={{ position: 'absolute', top: 4, right: 6, background: 'transparent', border: 'none', fontSize: 20, cursor: 'pointer', color: '#64748b', zIndex: 2, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }} title="Kapat">
               <FiX />
             </button>
-            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '70vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)' }} />
+            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '80vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)', display: 'block' }} />
           </div>
         </div>,
         document.body
