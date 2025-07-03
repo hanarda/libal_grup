@@ -329,21 +329,15 @@ const WorkOrdersManagementPage = () => {
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Sayfa ilk açıldığında localStorage'dan kayıtları yükle
+  // 1. Sayfa ilk açıldığında localStorage'dan yükle
   useEffect(() => {
-    const savedWorkOrders = localStorage.getItem('workOrders');
-    if (savedWorkOrders) {
-      setWorkOrders(JSON.parse(savedWorkOrders));
-    }
-    // Mailleri de localStorage'dan yükle
-    const savedMails = localStorage.getItem('orderMails');
-    if (savedMails) {
-      setAllMails(JSON.parse(savedMails));
-      setMailsFetched(true);
+    const saved = localStorage.getItem('workOrders');
+    if (saved) {
+      setWorkOrders(JSON.parse(saved));
     }
   }, []);
 
-  // workOrders değiştikçe localStorage'a kaydet
+  // 2. workOrders değiştikçe localStorage'a kaydet
   useEffect(() => {
     localStorage.setItem('workOrders', JSON.stringify(workOrders));
   }, [workOrders]);
@@ -432,33 +426,33 @@ const WorkOrdersManagementPage = () => {
       if (drawingNoValue && typeof drawingNoValue === 'object' && drawingNoValue instanceof File) {
         drawingNoValue = URL.createObjectURL(drawingNoValue);
       }
-      const newWorkOrder = {
-        ...formData,
+    const newWorkOrder = {
+      ...formData,
         drawingNo: drawingNoValue,
-        ID: workOrders.length > 0 ? Math.max(...workOrders.map(w => Number(w.ID) || 0)) + 1 : 1,
-      };
-      setWorkOrders(prev => [...prev, newWorkOrder]);
+      ID: workOrders.length > 0 ? Math.max(...workOrders.map(w => Number(w.ID) || 0)) + 1 : 1,
+    };
+    setWorkOrders(prev => [...prev, newWorkOrder]);
       setSelectedWorkOrderId(newWorkOrder.ID);
-      if (processingMail) {
-        setAllMails(prev => {
-          const updated = prev.filter(m => m.id !== processingMail.id);
-          localStorage.setItem('orderMails', JSON.stringify(updated));
-          return updated;
-        });
-      }
-      setProcessingMail(null);
-      setShowProcessForm(false);
-      setFormStep(1);
-      toast.success(language === 'tr' ? 'Kayıt başarıyla tamamlandı!' : 'Saved successfully!', {
-        position: 'top-right',
-        autoClose: 2500,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'colored',
+    if (processingMail) {
+      setAllMails(prev => {
+        const updated = prev.filter(m => m.id !== processingMail.id);
+        localStorage.setItem('orderMails', JSON.stringify(updated));
+        return updated;
       });
+    }
+    setProcessingMail(null);
+    setShowProcessForm(false);
+    setFormStep(1);
+    toast.success(language === 'tr' ? 'Kayıt başarıyla tamamlandı!' : 'Saved successfully!', {
+      position: 'top-right',
+      autoClose: 2500,
+      hideProgressBar: false,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: true,
+      progress: undefined,
+      theme: 'colored',
+    });
     } catch (err) {
       toast.error(language === 'tr' ? 'Kayıt sırasında hata oluştu!' : 'Error while saving!', {
         position: 'top-right',
@@ -950,9 +944,9 @@ const WorkOrdersManagementPage = () => {
         drawingNoValue = URL.createObjectURL(drawingNoValue);
       }
       setWorkOrders(prev => prev.map(w => w.ID === editFormData.ID ? { ...editFormData, drawingNo: drawingNoValue } : w));
-      setIsEditMode(false);
-      setEditFormData(null);
-      setEditFormStep(1);
+    setIsEditMode(false);
+    setEditFormData(null);
+    setEditFormStep(1);
       toast.success(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated', {
         position: 'top-right',
         autoClose: 2000,
@@ -1042,6 +1036,48 @@ const WorkOrdersManagementPage = () => {
 
   // Add state for overlay image preview
   const [overlayImageUrl, setOverlayImageUrl] = useState(null);
+
+  // 1. Add at the top (after imports):
+  const extraFieldColumns = [
+    { key: 'orjMalz', label: { tr: 'Orj. Malz.', en: 'Orig. Mat.' }, type: 'text' },
+    { key: 'islem', label: { tr: 'İşlem', en: 'Process' }, type: 'text' },
+    { key: 'alternatif', label: { tr: 'Alternatif', en: 'Alternative' }, type: 'text' },
+    { key: 'oneri', label: { tr: 'Öneri', en: 'Suggestion' }, type: 'text' },
+    { key: 'kesit', label: { tr: 'Kesit', en: 'Section' }, type: 'text' },
+    { key: 'cekmeTipi', label: { tr: 'Çekme Tipi', en: 'Draw Type' }, type: 'text' },
+    { key: 'yuvarlak', label: { tr: 'Yuvarlak', en: 'Round' }, type: 'number' },
+    { key: 'kare', label: { tr: 'Kare', en: 'Square' }, type: 'number' },
+    { key: 'lama', label: { tr: 'Lama', en: 'Flat Bar' }, type: 'number' },
+    { key: 'boru', label: { tr: 'Boru', en: 'Pipe' }, type: 'number' },
+    { key: 'etKal', label: { tr: 'Et Kal.', en: 'Wall Thick.' }, type: 'number' },
+    { key: 'agirlik', label: { tr: 'Ağırlık', en: 'Weight' }, type: 'number' },
+    { key: 'parcaAdet', label: { tr: 'Parça Adet', en: 'Piece Qty' }, type: 'number' },
+    { key: 'toplamMiktar', label: { tr: 'Top. Miktar', en: 'Total Qty' }, type: 'number' },
+    { key: 'fiyatEuro', label: { tr: 'Fiyat €', en: 'Price €' }, type: 'number' },
+    { key: 'fiyatTL', label: { tr: 'Fiyat ₺', en: 'Price ₺' }, type: 'number' },
+    { key: 'alisFiyat', label: { tr: 'Alış Fiyatı', en: 'Purchase Price' }, type: 'number' },
+    { key: 'teklifLink', label: { tr: 'Teklif Link', en: 'Quote Link' }, type: 'text' },
+    { key: 'hacim', label: { tr: 'Hacim', en: 'Volume' }, type: 'number' },
+    { key: 'islenmisAgirlik', label: { tr: 'İşl. Ağırlık', en: 'Proc. Weight' }, type: 'number' },
+    { key: 'talasAgirlik', label: { tr: 'Talaş Ağırlık', en: 'Chip Weight' }, type: 'number' },
+    { key: 'hamTutar', label: { tr: 'Ham Tutar', en: 'Gross Amount' }, type: 'number' },
+    { key: 'netTutar', label: { tr: 'Net Tutar', en: 'Net Amount' }, type: 'number' },
+  ];
+
+  // 2. Add state for extra fields edit mode:
+  const [extraFieldsEditMode, setExtraFieldsEditMode] = useState(false);
+  const [extraFieldsDraft, setExtraFieldsDraft] = useState({});
+
+  // 3. When a work order is selected, ensure extraFields exists:
+  useEffect(() => {
+    if (selectedWorkOrder && !selectedWorkOrder.extraFields) {
+      setWorkOrders(prev => prev.map(w => w.ID === selectedWorkOrder.ID ? { ...w, extraFields: {} } : w));
+    }
+    if (selectedWorkOrder) {
+      setExtraFieldsDraft(selectedWorkOrder.extraFields || {});
+      setExtraFieldsEditMode(false);
+    }
+  }, [selectedWorkOrder]);
 
   return (
     <div className={styles.customerManagement}>
@@ -1299,8 +1335,8 @@ const WorkOrdersManagementPage = () => {
         </div>
       )}
 
+      {/* 1. Seçili iş emri detay kutusu */}
       {selectedWorkOrder && (
-        <>
           <div className={styles.customerDetailsInline}>
             <div className={styles.detailsInlineHeader}>
               <div className={styles.detailsInlineTitle}>
@@ -1356,145 +1392,203 @@ const WorkOrdersManagementPage = () => {
                 ) : null}
               </div>
             </div>
-            {/* Edit/Delete buttons moved to bottom left */}
-            {!isEditMode && (
-              <div className={styles.detailsInlineBottomActions}>
-                <button
-                  className={styles.editButton}
-                  style={{ marginRight: 8 }}
-                  onClick={handleEditClick}
-                >
-                  <FiEdit style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                  {language === 'tr' ? 'Düzenle' : 'Edit'}
+          {/* Edit/Delete buttons moved to bottom left */}
+          {!isEditMode && (
+            <div className={styles.detailsInlineBottomActions}>
+              <button
+                className={styles.editButton}
+                style={{ marginRight: 8 }}
+                onClick={handleEditClick}
+              >
+                <FiEdit style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                {language === 'tr' ? 'Düzenle' : 'Edit'}
                 </button>
-                <button
-                  className={styles.deleteButton}
-                  style={{ marginRight: 8 }}
-                  onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
-                >
-                  <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                  {language === 'tr' ? 'Sil' : 'Delete'}
-                </button>
-              </div>
-            )}
-          </div>
-          {/* Edit Modal */}
-          {isEditMode && ReactDOM.createPortal(
-            <div className={styles.modalOverlay}>
-              <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '75vh', display: 'flex', flexDirection: 'column' }}>
-                <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ position: 'absolute', top: 18, right: 24, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
-                  <FiX />
-                </button>
-                <div style={{ padding: '28px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18 }}>
-                  <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5 }}>{language === 'tr' ? 'İş Emri Düzenle' : 'Edit Work Order'}</h2>
-                </div>
-                <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
-                  <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
-                  <form onSubmit={handleEditSave} className={styles.editWorkOrderForm} style={{ width: '100%', marginTop: 8 }}>
-                    {editFormStep === 1 && (
-                      <>
-                        {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
-                          <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
-                            <label style={{ fontWeight: 500 }}>{t[col]}</label>
-                            {col === "quoteNo" ? (
-                              <input
-                                name="quoteNo"
-                                value={editFormData.quoteNo}
-                                readOnly
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', opacity: 0.7, cursor: 'not-allowed' }}
-                              />
-                            ) : (
-                              <input
-                                name={col}
-                                value={editFormData[col] || ''}
-                                onChange={handleEditFormChange}
-                                placeholder={t[col]}
-                                type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                              />
-                            )}
-                          </div>
-                        ))}
-                        <div className={styles.formButtonRow} style={{ justifyContent: 'center' }}>
-                          <button type="button" className={styles.saveButton} onClick={handleEditCancel}>
-                            {language === 'tr' ? 'Vazgeç' : 'Cancel'}
-                          </button>
-                          <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(2)}>
-                            {language === 'tr' ? 'İlerle' : 'Next'}
+              <button
+                className={styles.deleteButton}
+                style={{ marginRight: 8 }}
+                onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+              >
+                <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                {language === 'tr' ? 'Sil' : 'Delete'}
                           </button>
                         </div>
-                      </>
-                    )}
-                    {editFormStep === 2 && (
-                      <>
-                        {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
-                          <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
-                            <label style={{ fontWeight: 500 }}>{t[col]}</label>
-                            {col === "drawingNo" ? (
-                              <>
-                                <input
-                                  name="drawingNo"
-                                  type="file"
-                                  accept="image/png, image/jpeg, image/jpg"
-                                  onChange={e => {
-                                    const file = e.target.files[0];
-                                    setEditFormData(prev => ({ ...prev, drawingNo: file }));
-                                  }}
-                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                                />
-                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
-                                  <img
-                                    src={URL.createObjectURL(editFormData.drawingNo)}
-                                    alt="Preview"
-                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
-                                    onClick={() => setOverlayImageUrl(URL.createObjectURL(editFormData.drawingNo))}
-                                  />
-                                ) : editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) ? (
-                                  <img
-                                    src={editFormData.drawingNo}
-                                    alt="Preview"
-                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
-                                    onClick={() => setOverlayImageUrl(editFormData.drawingNo)}
-                                  />
-                                ) : null}
-                              </>
-                            ) : (
-                              <input
-                                name={col}
-                                value={editFormData[col] || ''}
-                                onChange={handleEditFormChange}
-                                placeholder={t[col]}
-                                type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                              />
-                            )}
-                          </div>
-                        ))}
-                        <div className={styles.formGroup + ' ' + styles.statusGroup}>
-                          <label>{t.status}</label>
-                          <select name="status" value={editFormData.status || ''} onChange={handleEditFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}>
-                            <option value="0">{t.statusNotApproved}</option>
-                            <option value="1">{t.statusApproved}</option>
-                            <option value="2">{t.statusCompleted}</option>
-                          </select>
-                        </div>
-                        <div className={styles.formButtonRow} style={{ justifyContent: 'center' }}>
-                          <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(1)}>
-                            {language === 'tr' ? 'Geri' : 'Back'}
-                          </button>
-                          <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
-                        </div>
-                      </>
-                    )}
-                  </form>
-                </div>
-              </div>
-            </div>,
-            document.body
           )}
-        </>
+        </div>
+                    )}
+
+      {/* 2. Ek malzeme bilgileri grid'i */}
+      {selectedWorkOrder && (
+        <div
+          style={{
+            margin: '36px 0 28px 0',
+            background: '#f8fafc',
+            borderRadius: 22,
+            boxShadow: '0 4px 32px rgba(37,99,235,0.10)',
+            padding: '0 0 36px 0',
+            maxWidth: 1500,
+            marginLeft: 'auto',
+            marginRight: 'auto',
+            border: '2px solid #dbeafe',
+            overflow: 'hidden',
+            transition: 'box-shadow 0.3s, border 0.3s',
+          }}
+        >
+          {/* Header bar */}
+          <div style={{
+            background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
+            padding: '22px 38px 18px 38px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            borderBottom: '1.5px solid #dbeafe',
+          }}>
+            <FiPlus style={{ color: '#fff', fontSize: 28 }} />
+            <h3 style={{ fontSize: 24, fontWeight: 800, color: '#fff', margin: 0, letterSpacing: 0.5 }}>
+              {language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'}
+            </h3>
+          </div>
+          {/* Responsive grid */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              gap: 28,
+              padding: '38px 38px 0 38px',
+              minWidth: 320,
+              maxWidth: '100%',
+            }}
+          >
+            {extraFieldColumns.map(col => (
+              <div
+                key={col.key}
+                style={{
+                  background: '#fff',
+                  borderRadius: 16,
+                  boxShadow: extraFieldsEditMode ? '0 4px 24px rgba(37,99,235,0.13)' : '0 2px 10px rgba(30,41,59,0.07)',
+                  padding: '22px 18px 18px 18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                  border: extraFieldsEditMode ? '2px solid #2563eb' : '2px solid #e0e7ef',
+                  transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
+                  transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
+                  minWidth: 0,
+                }}
+              >
+                <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
+                  {col.label[language]}
+                </label>
+                            <input
+                  type={col.type}
+                  value={extraFieldsDraft[col.key] || ''}
+                  disabled={!extraFieldsEditMode}
+                  placeholder={col.label[language]}
+                  onChange={e =>
+                    setExtraFieldsDraft(draft => ({ ...draft, [col.key]: e.target.value }))
+                  }
+                  style={{
+                    borderRadius: 10,
+                    border: extraFieldsEditMode ? '2px solid #2563eb' : '1.5px solid #d1d5db',
+                    padding: '14px 16px',
+                    fontSize: 16,
+                    background: extraFieldsEditMode ? '#e0e7ef' : '#f3f4f6',
+                    color: '#1e293b',
+                    outline: 'none',
+                    boxShadow: extraFieldsEditMode ? '0 2px 8px rgba(37,99,235,0.08)' : '0 1px 4px rgba(30,41,59,0.04)',
+                    transition: 'border 0.2s, background 0.2s, box-shadow 0.2s',
+                    fontWeight: 600,
+                  }}
+                            />
+                          </div>
+                        ))}
+                        </div>
+          {/* Button group */}
+          <div style={{
+            display: 'flex',
+            gap: 20,
+            justifyContent: 'flex-end',
+            marginTop: 32,
+            padding: '0 38px',
+          }}>
+            {!extraFieldsEditMode ? (
+              <button
+                className={styles.saveButton}
+                style={{
+                  background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
+                  color: '#fff',
+                  fontWeight: 800,
+                  fontSize: 18,
+                  padding: '13px 48px',
+                  borderRadius: 12,
+                  boxShadow: '0 2px 12px rgba(37,99,235,0.10)',
+                  border: 'none',
+                  letterSpacing: 0.3,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+                onClick={() => setExtraFieldsEditMode(true)}
+              >
+                <FiEdit style={{ fontSize: 20 }} /> {language === 'tr' ? 'Düzenle' : 'Edit'}
+                          </button>
+            ) : (
+              <>
+                <button
+                  className={styles.saveButton}
+                  style={{
+                    background: 'linear-gradient(90deg, #64748b 0%, #94a3b8 100%)',
+                    color: '#fff',
+                    fontWeight: 700,
+                    fontSize: 17,
+                    padding: '13px 36px',
+                    borderRadius: 12,
+                    border: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                  onClick={() => {
+                    setExtraFieldsDraft(selectedWorkOrder.extraFields || {});
+                    setExtraFieldsEditMode(false);
+                  }}
+                >
+                  <FiXCircle style={{ fontSize: 19 }} /> {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+                          </button>
+                <button
+                  className={styles.saveButton}
+                  style={{
+                    background: 'linear-gradient(90deg, #22c55e 0%, #4ade80 100%)',
+                    color: '#fff',
+                    fontWeight: 800,
+                    fontSize: 18,
+                    padding: '13px 48px',
+                    borderRadius: 12,
+                    boxShadow: '0 2px 12px rgba(34,197,94,0.10)',
+                    border: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                  onClick={() => {
+                    setWorkOrders(prev =>
+                      prev.map(w =>
+                        w.ID === selectedWorkOrder.ID
+                          ? { ...w, extraFields: { ...extraFieldsDraft } }
+                          : w
+                      )
+                    );
+                    setExtraFieldsEditMode(false);
+                  }}
+                >
+                  <FiCheckCircle style={{ fontSize: 20 }} /> {language === 'tr' ? 'Kaydet' : 'Save'}
+                </button>
+                      </>
+                    )}
+                </div>
+              </div>
       )}
 
+      {/* 3. Ana tablo */}
       <div className={styles.workOrderCard}>
         <div className={styles.tableCard}>
           <div className={styles.tableHeader}>
@@ -1793,14 +1887,14 @@ const WorkOrdersManagementPage = () => {
                               style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
                             />
                           ) : (
-                            <input
-                              name={col}
-                              value={formData[col] || ''}
-                              onChange={handleFormChange}
-                              placeholder={t[col]}
-                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                            />
+                          <input
+                            name={col}
+                            value={formData[col] || ''}
+                            onChange={handleFormChange}
+                            placeholder={t[col]}
+                            type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                          />
                           )}
                         </div>
                       ))}
@@ -1852,15 +1946,15 @@ const WorkOrdersManagementPage = () => {
                                 ) : null}
                               </>
                             ) : (
-                              <input
-                                name={col}
-                                value={formData[col] || ''}
-                                onChange={handleFormChange}
-                                placeholder={t[col]}
-                                type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
-                                {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                              />
+                            <input
+                              name={col}
+                              value={formData[col] || ''}
+                              onChange={handleFormChange}
+                              placeholder={t[col]}
+                              type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
+                              {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                            />
                             )}
                           </div>
                         );
