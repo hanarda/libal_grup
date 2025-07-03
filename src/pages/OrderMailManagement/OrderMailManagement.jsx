@@ -1357,7 +1357,7 @@ const WorkOrdersManagementPage = () => {
                             />
                           </div>
                         ))}
-                        <div className={styles.formButtonRow}>
+                        <div className={styles.formButtonRow} style={{ justifyContent: 'center' }}>
                           <button type="button" className={styles.saveButton} onClick={handleEditCancel}>
                             {language === 'tr' ? 'Vazgeç' : 'Cancel'}
                           </button>
@@ -1423,7 +1423,7 @@ const WorkOrdersManagementPage = () => {
                             <option value="2">{t.statusCompleted}</option>
                           </select>
                         </div>
-                        <div className={styles.formButtonRow}>
+                        <div className={styles.formButtonRow} style={{ justifyContent: 'center' }}>
                           <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(1)}>
                             {language === 'tr' ? 'Geri' : 'Back'}
                           </button>
@@ -1847,9 +1847,60 @@ const WorkOrdersManagementPage = () => {
       </div>
       {imagePreview && (
         <div className={styles.modalOverlay} onClick={() => setImagePreview(null)}>
-          <div className={styles.modalContent} style={{ maxWidth: 520, maxHeight: 520, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24 }} onClick={e => e.stopPropagation()}>
-            <img src={imagePreview} alt="Drawing Full" style={{ maxWidth: 480, maxHeight: 480, borderRadius: 12, boxShadow: '0 4px 32px rgba(30,41,59,0.18)' }} />
-            <button className={styles.closeButton} style={{ marginTop: 18 }} onClick={() => setImagePreview(null)}><FiX /></button>
+          <div
+            className={styles.drawingImageModal}
+            style={{
+              maxWidth: 700,
+              maxHeight: 700,
+              minWidth: 320,
+              minHeight: 320,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 40,
+              background: 'linear-gradient(135deg, #f8fafc 60%, #e0e7ef 100%)',
+              borderRadius: 24,
+              boxShadow: '0 12px 48px rgba(30,41,59,0.22)',
+              position: 'relative',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <img
+              src={imagePreview}
+              alt="Drawing Full"
+              style={{
+                maxWidth: 600,
+                maxHeight: 600,
+                borderRadius: 18,
+                boxShadow: '0 8px 32px rgba(30,41,59,0.18)',
+                marginBottom: 24,
+              }}
+            />
+            <button
+              className={styles.closeButton}
+              style={{
+                marginTop: 0,
+                position: 'absolute',
+                top: 18,
+                right: 24,
+                background: '#f5f5f5',
+                border: 'none',
+                borderRadius: '50%',
+                width: 40,
+                height: 40,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                fontSize: '1.4rem',
+                transition: 'background 0.15s',
+                zIndex: 2,
+              }}
+              onClick={() => setImagePreview(null)}
+            >
+              <FiX />
+            </button>
           </div>
         </div>
       )}
