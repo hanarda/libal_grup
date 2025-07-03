@@ -945,11 +945,7 @@ const WorkOrdersManagementPage = () => {
       setNotification(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated');
       setTimeout(() => setNotification(''), 2000);
     } catch (err) {
-      toast.error(language === 'tr' ? 'Güncelleme sırasında hata oluştu!' : 'Error while updating!', {
-        position: 'top-right',
-        autoClose: 3000,
-        theme: 'colored',
-      });
+      // Sadece konsola yaz, toast gösterme
       console.error(err);
     } finally {
       setIsSubmitting(false);
@@ -1395,16 +1391,25 @@ const WorkOrdersManagementPage = () => {
                           <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
                             <label style={{ fontWeight: 500 }}>{t[col]}</label>
                             {col === "drawingNo" ? (
-                              <input
-                                name="drawingNo"
-                                type="file"
-                                accept="image/png, image/jpeg, image/jpg"
-                                onChange={e => {
-                                  const file = e.target.files[0];
-                                  setEditFormData(prev => ({ ...prev, drawingNo: file }));
-                                }}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                              />
+                              <>
+                                <input
+                                  name="drawingNo"
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/jpg"
+                                  onChange={e => {
+                                    const file = e.target.files[0];
+                                    setEditFormData(prev => ({ ...prev, drawingNo: file }));
+                                  }}
+                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                                />
+                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' && (
+                                  <img
+                                    src={URL.createObjectURL(editFormData.drawingNo)}
+                                    alt="preview"
+                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                  />
+                                )}
+                              </>
                             ) : (
                               <input
                                 name={col}
@@ -1763,16 +1768,25 @@ const WorkOrdersManagementPage = () => {
                           <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                             <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
                             {col === "drawingNo" ? (
-                              <input
-                                name="drawingNo"
-                                type="file"
-                                accept="image/png, image/jpeg, image/jpg"
-                                onChange={e => {
-                                  const file = e.target.files[0];
-                                  setFormData(prev => ({ ...prev, drawingNo: file }));
-                                }}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                              />
+                              <>
+                                <input
+                                  name="drawingNo"
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/jpg"
+                                  onChange={e => {
+                                    const file = e.target.files[0];
+                                    setFormData(prev => ({ ...prev, drawingNo: file }));
+                                  }}
+                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                                />
+                                {formData.drawingNo && typeof formData.drawingNo === 'object' && (
+                                  <img
+                                    src={URL.createObjectURL(formData.drawingNo)}
+                                    alt="preview"
+                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
+                                  />
+                                )}
+                              </>
                             ) : (
                               <input
                                 name={col}
