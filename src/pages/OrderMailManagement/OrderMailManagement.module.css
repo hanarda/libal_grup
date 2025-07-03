@@ -786,6 +786,8 @@ svg {
 .customerDetailsInline {
   border-left: 4px solid #3b82f6;
   margin-bottom: 1rem;
+  position: relative;
+  min-height: 320px;
 }
 
 .detailsInlineHeader {
@@ -2297,4 +2299,52 @@ select.columnFilter {
 .drawingImageModal .closeButton:hover {
   background: #ffeaea;
   color: #d32f2f;
+}
+
+.detailsInlineBottomActions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 18px 0 18px 32px;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  background: #f8fafc;
+  width: 100%;
+  border-top: 1px solid #e2e8f0;
+}
+
+.detailsInlineBottomActions button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(30,41,59,0.07);
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+  outline: none;
+}
+.detailsInlineBottomActions button:active {
+  box-shadow: 0 1px 4px rgba(30,41,59,0.10);
+}
+.detailsInlineBottomActions .editButton, .detailsInlineBottomActions .addButton {
+  background: #2563eb;
+  color: #fff;
+}
+.detailsInlineBottomActions .editButton:hover, .detailsInlineBottomActions .addButton:hover {
+  background: #1d4ed8;
+}
+.detailsInlineBottomActions .deleteButton {
+  background: #ef4444;
+  color: #fff;
+}
+.detailsInlineBottomActions .deleteButton:hover {
+  background: #dc2626;
 }
