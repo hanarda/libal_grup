@@ -925,7 +925,21 @@ const WorkOrdersManagementPage = () => {
 
   // Edit mode başlat
   const handleEditClick = () => {
-    setEditFormData(selectedWorkOrder ? { ...selectedWorkOrder } : null);
+    if (selectedWorkOrder) {
+      let editQuoteNo = selectedWorkOrder.quoteNo;
+      if (!editQuoteNo) {
+        // Find max numeric quoteNo in workOrders
+        const maxQuote = workOrders
+          .map(w => Number(w.quoteNo))
+          .filter(q => !isNaN(q))
+          .sort((a, b) => a - b)
+          .pop();
+        editQuoteNo = maxQuote ? String(maxQuote + 1) : '1';
+      }
+      setEditFormData({ ...selectedWorkOrder, quoteNo: editQuoteNo });
+    } else {
+      setEditFormData(null);
+    }
     setEditFormStep(1);
     setIsEditMode(true);
   };
@@ -953,10 +967,12 @@ const WorkOrdersManagementPage = () => {
 
   // Add this handler inside the WorkOrdersManagementPage component
   const handleDeleteWorkOrder = (id) => {
-    const confirmMsg = language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?';
-    if (!window.confirm(confirmMsg)) return;
-    setWorkOrders(prev => prev.filter(w => w.ID !== id));
+    setDeleteConfirm({ open: true, workOrderId: id });
+  };
+  const confirmDeleteWorkOrder = () => {
+    setWorkOrders(prev => prev.filter(w => w.ID !== deleteConfirm.workOrderId));
     setSelectedWorkOrderId(null);
+    setDeleteConfirm({ open: false, workOrderId: null });
     toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
       position: 'top-right',
       autoClose: 2000,
@@ -966,6 +982,7 @@ const WorkOrdersManagementPage = () => {
 
   // Add state for image preview modal
   const [imagePreview, setImagePreview] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({ open: false, workOrderId: null });
 
   return (
     <div className={styles.customerManagement}>
@@ -1369,19 +1386,61 @@ const WorkOrdersManagementPage = () => {
                     )}
                     {editFormStep === 2 && (
                       <>
-                        {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
-                          <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
-                            <label style={{ fontWeight: 500 }}>{t[col]}</label>
-                            <input
-                              name={col}
-                              value={editFormData[col] || ''}
-                              onChange={handleEditFormChange}
-                              placeholder={t[col]}
-                              type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                            />
-                          </div>
-                        ))}
+                        {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => {
+                          const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
+                          if (col === 'drawingNo') {
+                            return (
+                              <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
+                                <label style={{ fontWeight: 500 }}>{t[col]}</label>
+                                <input
+                                  name={col}
+                                  value={editFormData[col] || ''}
+                                  onChange={handleEditFormChange}
+                                  placeholder={t[col]}
+                                  type="text"
+                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                                />
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  name="drawingNoImage"
+                                  onChange={e => {
+                                    const file = e.target.files[0];
+                                    if (file) {
+                                      const reader = new FileReader();
+                                      reader.onload = (ev) => {
+                                        setEditFormData(prev => ({ ...prev, drawingNoImage: ev.target.result }));
+                                      };
+                                      reader.readAsDataURL(file);
+                                    }
+                                  }}
+                                  style={{ marginTop: 6 }}
+                                />
+                                {editFormData.drawingNoImage && (
+                                  <img
+                                    src={editFormData.drawingNoImage}
+                                    alt="Drawing Preview"
+                                    style={{ marginTop: 8, maxWidth: 80, maxHeight: 80, borderRadius: 8, cursor: 'pointer', border: '1.5px solid #dbeafe' }}
+                                    onClick={() => setImagePreview(editFormData.drawingNoImage)}
+                                  />
+                                )}
+                              </div>
+                            );
+                          }
+                          return (
+                            <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
+                              <label style={{ fontWeight: 500 }}>{t[col]}</label>
+                              <input
+                                name={col}
+                                value={editFormData[col] || ''}
+                                onChange={handleEditFormChange}
+                                placeholder={t[col]}
+                                type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
+                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                              />
+                            </div>
+                          );
+                        })}
                         <div className={styles.formGroup + ' ' + styles.statusGroup}>
                           <label>{t.status}</label>
                           <select name="status" value={editFormData.status || ''} onChange={handleEditFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}>
@@ -1727,13 +1786,14 @@ const WorkOrdersManagementPage = () => {
                         const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
                         if (col === 'drawingNo') {
                           return (
-                            <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                              <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                            <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
+                              <label style={{ fontWeight: 500 }}>{t[col]}</label>
                               <input
-                                type="file"
-                                accept="image/*"
-                                name="drawingNoImage"
+                                name={col}
+                                value={formData[col] || ''}
                                 onChange={handleFormChange}
+                                placeholder={t[col]}
+                                type="file"
                                 style={{ marginTop: 6 }}
                               />
                               {formData.drawingNoImage && (
@@ -1809,6 +1869,19 @@ const WorkOrdersManagementPage = () => {
           <div className={styles.modalContent} style={{ maxWidth: 520, maxHeight: 520, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24 }} onClick={e => e.stopPropagation()}>
             <img src={imagePreview} alt="Drawing Full" style={{ maxWidth: 480, maxHeight: 480, borderRadius: 12, boxShadow: '0 4px 32px rgba(30,41,59,0.18)' }} />
             <button className={styles.closeButton} style={{ marginTop: 18 }} onClick={() => setImagePreview(null)}><FiX /></button>
+          </div>
+        </div>
+      )}
+      {/* Delete confirmation modal */}
+      {deleteConfirm.open && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent} style={{ minWidth: 340, maxWidth: 400, borderRadius: 16, textAlign: 'center', padding: 32 }}>
+            <h3 style={{ marginBottom: 18, color: '#dc2626', fontWeight: 700, fontSize: 20 }}>{language === 'tr' ? 'İş Emri Silinsin mi?' : 'Delete Work Order?'}</h3>
+            <p style={{ color: '#64748b', fontSize: 16, marginBottom: 28 }}>{language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}</p>
+            <div style={{ display: 'flex', gap: 18, justifyContent: 'center' }}>
+              <button className={styles.saveButton} style={{ background: '#aaa' }} onClick={() => setDeleteConfirm({ open: false, workOrderId: null })}>{language === 'tr' ? 'Vazgeç' : 'Cancel'}</button>
+              <button className={styles.saveButton} style={{ background: '#ef4444' }} onClick={confirmDeleteWorkOrder}>{language === 'tr' ? 'Sil' : 'Delete'}</button>
+            </div>
           </div>
         </div>
       )}
