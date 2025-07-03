@@ -1230,9 +1230,16 @@ const WorkOrdersManagementPage = () => {
               setProcessingMail(null);
               setShowProcessForm(true);
               setFormStep(1);
+              // Auto-increment quoteNo for manual add
+              const maxQuote = workOrders
+                .map(w => Number(w.quoteNo))
+                .filter(q => !isNaN(q))
+                .sort((a, b) => a - b)
+                .pop();
+              const nextQuoteNo = maxQuote ? String(maxQuote + 1) : '1';
               setFormData({
                 ID: '',
-                quoteNo: '',
+                quoteNo: nextQuoteNo,
                 quoteDate: '',
                 deliveryDate: '',
                 documentNo: '',
@@ -1371,6 +1378,7 @@ const WorkOrdersManagementPage = () => {
                               placeholder={t[col]}
                               type={col.toLowerCase().includes('date') ? 'date' : 'text'}
                               style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
+                              readOnly={col === 'quoteNo'}
                             />
                           </div>
                         ))}
@@ -1765,6 +1773,7 @@ const WorkOrdersManagementPage = () => {
                             placeholder={t[col]}
                             type={col.toLowerCase().includes('date') ? 'date' : 'text'}
                             style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                            readOnly={col === 'quoteNo'}
                           />
                         </div>
                       ))}
