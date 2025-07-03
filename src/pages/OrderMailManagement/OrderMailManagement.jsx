@@ -418,7 +418,18 @@ const WorkOrdersManagementPage = () => {
 
   // Form input değişikliği
   const handleFormChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, files } = e.target;
+    if (type === 'file' && name === 'drawingNoImage') {
+      const file = files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          setFormData(prev => ({ ...prev, drawingNoImage: ev.target.result }));
+        };
+        reader.readAsDataURL(file);
+      }
+      return;
+    }
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
@@ -941,6 +952,9 @@ const WorkOrdersManagementPage = () => {
       theme: 'colored',
     });
   };
+
+  // Add state for image preview modal
+  const [imagePreview, setImagePreview] = useState(null);
 
   return (
     <div className={styles.customerManagement}>
@@ -1539,19 +1553,26 @@ const WorkOrdersManagementPage = () => {
                           />
                         </div>
                       </td>
-                      {columns.map(key => 
-                        visibleColumns[key] && (
-                          <td key={`${workOrder.ID}-${key}`}>
-                            {key === 'status' ? (
-                              <span className={`${styles.statusBadge} ${getStatusColor(workOrder[key])}`}>
-                                {getStatusText(workOrder[key])}
-                              </span>
-                            ) : (
-                              getDisplayValue(workOrder[key])
-                            )}
-                          </td>
-                        )
-                      )}
+                      {columns.map(key => {
+                        if (!visibleColumns[key]) return null;
+                        if (key === 'drawingNo') {
+                          return (
+                            <td key={key} style={{ textAlign: 'center' }}>
+                              {workOrder.drawingNoImage ? (
+                                <img
+                                  src={workOrder.drawingNoImage}
+                                  alt="Drawing Thumbnail"
+                                  style={{ maxWidth: 40, maxHeight: 40, borderRadius: 6, cursor: 'pointer', border: '1.5px solid #dbeafe' }}
+                                  onClick={e => { e.stopPropagation(); setImagePreview(workOrder.drawingNoImage); }}
+                                />
+                              ) : (
+                                getDisplayValue(workOrder.drawingNo)
+                              )}
+                            </td>
+                          );
+                        }
+                        return <td key={key}>{getDisplayValue(workOrder[key])}</td>;
+                      })}
                     </tr>
                   ))
                 ) : (
@@ -1693,6 +1714,36 @@ const WorkOrdersManagementPage = () => {
                     <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
                       {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => {
                         const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
+                        if (col === 'drawingNo') {
+                          return (
+                            <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                              <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                              <input
+                                name={col}
+                                value={formData[col] || ''}
+                                onChange={handleFormChange}
+                                placeholder={t[col]}
+                                type="text"
+                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                              />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                name="drawingNoImage"
+                                onChange={handleFormChange}
+                                style={{ marginTop: 6 }}
+                              />
+                              {formData.drawingNoImage && (
+                                <img
+                                  src={formData.drawingNoImage}
+                                  alt="Drawing Preview"
+                                  style={{ marginTop: 8, maxWidth: 80, maxHeight: 80, borderRadius: 8, cursor: 'pointer', border: '1.5px solid #dbeafe' }}
+                                  onClick={() => setImagePreview(formData.drawingNoImage)}
+                                />
+                              )}
+                            </div>
+                          );
+                        }
                         return (
                           <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                             <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
@@ -1750,6 +1801,14 @@ const WorkOrdersManagementPage = () => {
           {language === 'tr' ? 'Tüm Local Kayıtları Temizle' : 'Clear All Local Records'}
         </button>
       </div>
+      {imagePreview && (
+        <div className={styles.modalOverlay} onClick={() => setImagePreview(null)}>
+          <div className={styles.modalContent} style={{ maxWidth: 520, maxHeight: 520, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24 }} onClick={e => e.stopPropagation()}>
+            <img src={imagePreview} alt="Drawing Full" style={{ maxWidth: 480, maxHeight: 480, borderRadius: 12, boxShadow: '0 4px 32px rgba(30,41,59,0.18)' }} />
+            <button className={styles.closeButton} style={{ marginTop: 18 }} onClick={() => setImagePreview(null)}><FiX /></button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
