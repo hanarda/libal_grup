@@ -1866,20 +1866,20 @@ const WorkOrdersManagementPage = () => {
         }} onClick={() => setImageModalUrl(null)}>
           <div style={{
             background: '#fff',
-            borderRadius: 16,
-            padding: 18,
+            borderRadius: 12,
+            padding: 0,
             boxShadow: '0 8px 40px rgba(0,0,0,0.18)',
-            maxWidth: '90vw',
-            maxHeight: '80vh',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             position: 'relative',
+            maxWidth: '90vw',
+            maxHeight: '90vh',
           }} onClick={e => e.stopPropagation()}>
-            <button onClick={() => setImageModalUrl(null)} style={{ position: 'absolute', top: 8, right: 12, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
+            <button onClick={() => setImageModalUrl(null)} style={{ position: 'absolute', top: 4, right: 6, background: 'transparent', border: 'none', fontSize: 20, cursor: 'pointer', color: '#64748b', zIndex: 2, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }} title="Kapat">
               <FiX />
             </button>
-            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '70vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)' }} />
+            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '80vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)', display: 'block' }} />
           </div>
         </div>,
         document.body
