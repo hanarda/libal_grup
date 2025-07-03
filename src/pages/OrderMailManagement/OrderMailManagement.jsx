@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit, FiArrowUp } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
 import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
@@ -1065,6 +1065,8 @@ const WorkOrdersManagementPage = () => {
   // Tablo filtre butonları için state
   const [selectedTable, setSelectedTable] = useState('mavi'); // 'mavi' veya 'yesil'
 
+  const detailsRef = useRef(null);
+
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -1321,244 +1323,81 @@ const WorkOrdersManagementPage = () => {
       )}
 
       {selectedWorkOrder && (
-        <>
-          <div className={styles.customerDetailsInline}>
-            <div className={styles.detailsInlineHeader}>
-              <div className={styles.detailsInlineTitle}>
-                <button
-                  className={styles.backButton}
-                  onClick={handleCloseDetails}
-                  title={language === 'en' ? "Back to work order list" : "İş emri listesine dön"}
-                >
-                  <FiChevronLeft />
-                </button>
-                <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
-              </div>
-              <div className={styles.detailsInlineActions}>
-                <button
-                  className={styles.closeButton}
-                  onClick={handleCloseDetails}
-                  title={language === 'en' ? "Close details" : "Detayları kapat"}
-                >
-                  <FiX />
-                </button>
-              </div>
+        <div ref={detailsRef} className={styles.selectedWorkOrderCard}>
+          <div className={styles.selectedWorkOrderHeader}>
+            <button
+              className={styles.backButton}
+              onClick={handleCloseDetails}
+              title={language === 'en' ? "Back to work order list" : "İş emri listesine dön"}
+            >
+              <FiChevronLeft />
+            </button>
+            <div className={styles.selectedWorkOrderTitleGroup}>
+              <h2 className={styles.selectedWorkOrderTitle}>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
+              {selectedWorkOrder.status && (
+                <span className={`${styles.selectedWorkOrderStatusBadge} ${getStatusColor(selectedWorkOrder.status)}`}>
+                  {getStatusText(selectedWorkOrder.status)}
+                </span>
+              )}
             </div>
-            {/* Filtreleme butonları avatar hizasında, avatar yok */}
-            <div style={{ display: 'flex', gap: 12, margin: '18px 0 0 0', alignItems: 'center' }}>
-              <button
-                style={{ background: selectedTable === 'yesil' ? '#22c55e' : '#e5e7eb', color: selectedTable === 'yesil' ? '#fff' : '#222', fontWeight: 600, fontSize: 15, padding: '7px 18px', borderRadius: 8, border: 'none', cursor: 'pointer' }}
-                onClick={() => setSelectedTable('yesil')}
-              >
-                Yeşil Tablo
-              </button>
-              <button
-                style={{ background: selectedTable === 'mavi' ? '#2563eb' : '#e5e7eb', color: selectedTable === 'mavi' ? '#fff' : '#222', fontWeight: 600, fontSize: 15, padding: '7px 18px', borderRadius: 8, border: 'none', cursor: 'pointer' }}
-                onClick={() => setSelectedTable('mavi')}
-              >
-                Mavi Tablo
-              </button>
-            </div>
-            <div className={styles.detailsInlineContent}>
-              {/* <div className={styles.customerAvatar}> ... </div> avatar kaldırıldı */}
-              <div className={styles.customerOverview}>
-                {!isEditMode ? (
-                  <div className={styles.customerOverviewDetails}>
-                    <div className={styles.customerName}>
-                      <h3>{selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || '-'}</h3>
-                      {selectedWorkOrder.status && (
-                        <span className={`${styles.statusBadge} ${getStatusColor(selectedWorkOrder.status)}`}>
-                          {getStatusText(selectedWorkOrder.status)}
-                        </span>
-                      )}
-                    </div>
-                    {/* Tüm alanları göster */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 24px', marginTop: 18 }}>
-                      {Object.keys(selectedWorkOrder).map(key => (
-                        columns.includes(key) ? null : (
-                          <div key={key} style={{ fontSize: 15, color: '#334155' }}>
-                            <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
-                              <img
-                                src={selectedWorkOrder[key]}
-                                alt="drawing"
-                                style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', marginLeft: 8, verticalAlign: 'middle', cursor: 'pointer' }}
-                                onClick={() => setImageModalUrl(selectedWorkOrder[key])}
-                              />
-                            ) : (
-                              selectedWorkOrder[key] || '-'
-                            )}
-                          </div>
-                        )
-                      ))}
-                      {columns.map(key => (
-                        <div key={key} style={{ fontSize: 15, color: '#334155' }}>
-                          <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
-                            <img
-                              src={selectedWorkOrder[key]}
-                              alt="drawing"
-                              style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', marginLeft: 8, verticalAlign: 'middle', cursor: 'pointer' }}
-                              onClick={() => setImageModalUrl(selectedWorkOrder[key])}
-                            />
-                          ) : (
-                            selectedWorkOrder[key] || '-'
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    {/* Butonlar sol alt köşede yan yana */}
-                    <div style={{ display: 'flex', gap: 12, marginTop: 24, alignItems: 'center' }}>
-                      {!isEditMode && (
-                        <>
-                          <button
-                            className={styles.addButton}
-                            style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8 }}
-                            onClick={handleEditClick}
-                          >
-                            {language === 'tr' ? 'Düzenle' : 'Edit'}
-                          </button>
-                          <button
-                            className={styles.addButton}
-                            style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8 }}
-                            onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
-                          >
-                            <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                            {language === 'tr' ? 'Sil' : 'Delete'}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-            {/* Edit/Delete buttons moved to bottom left */}
-            {!isEditMode && (
-              <div className={styles.detailsInlineBottomActions}>
-                <button
-                  className={styles.editButton}
-                  style={{ marginRight: 8 }}
-                  onClick={handleEditClick}
-                >
-                  <FiEdit style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                  {language === 'tr' ? 'Düzenle' : 'Edit'}
-                </button>
-                <button
-                  className={styles.deleteButton}
-                  style={{ marginRight: 8 }}
-                  onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
-                >
-                  <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                  {language === 'tr' ? 'Sil' : 'Delete'}
-                </button>
-              </div>
-            )}
+            <button
+              className={styles.closeButton}
+              onClick={handleCloseDetails}
+              title={language === 'en' ? "Close details" : "Detayları kapat"}
+            >
+              <FiX />
+            </button>
           </div>
-          {/* Edit Modal */}
-          {isEditMode && ReactDOM.createPortal(
-            <div className={styles.modalOverlay}>
-              <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '75vh', display: 'flex', flexDirection: 'column' }}>
-                <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ position: 'absolute', top: 18, right: 24, background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
-                  <FiX />
-                </button>
-                <div style={{ padding: '28px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18 }}>
-                  <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5 }}>{language === 'tr' ? 'İş Emri Düzenle' : 'Edit Work Order'}</h2>
+          <div className={styles.selectedWorkOrderDivider} />
+          <div className={styles.selectedWorkOrderContentGrid}>
+            {Object.keys(selectedWorkOrder).map(key => (
+              columns.includes(key) ? null : (
+                <div key={key} className={key === 'quoteNo' || key === 'customerProjectNo' ? styles.selectedWorkOrderFieldHighlight : styles.selectedWorkOrderField}>
+                  <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
+                    <img
+                      src={selectedWorkOrder[key]}
+                      alt="drawing"
+                      className={styles.selectedWorkOrderDrawingThumb}
+                      onClick={() => setImageModalUrl(selectedWorkOrder[key])}
+                    />
+                  ) : (
+                    selectedWorkOrder[key] || '-'
+                  )}
                 </div>
-                <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
-                  <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
-                  <form onSubmit={handleEditSave} className={styles.editWorkOrderForm} style={{ width: '100%', marginTop: 8 }}>
-                    {editFormStep === 1 && (
-                      <>
-                        {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
-                          <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
-                            <label style={{ fontWeight: 500 }}>{t[col]}</label>
-                            <input
-                              name={col}
-                              value={editFormData[col] || ''}
-                              onChange={handleEditFormChange}
-                              placeholder={t[col]}
-                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                              readOnly={col === 'quoteNo'}
-                            />
-                          </div>
-                        ))}
-                        <div className={styles.formButtonRow}>
-                          <button type="button" className={styles.saveButton} onClick={handleEditCancel}>
-                            {language === 'tr' ? 'Vazgeç' : 'Cancel'}
-                          </button>
-                          <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(2)}>
-                            {language === 'tr' ? 'İlerle' : 'Next'}
-                          </button>
-                        </div>
-                      </>
-                    )}
-                    {editFormStep === 2 && (
-                      <>
-                        {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
-                          <div key={col} className={styles.formGroup} style={{ marginBottom: 10 }}>
-                            <label style={{ fontWeight: 500 }}>{t[col]}</label>
-                            {col === "drawingNo" ? (
-                              <>
-                                <input
-                                  name="drawingNo"
-                                  type="file"
-                                  accept="image/png, image/jpeg, image/jpg"
-                                  onChange={e => {
-                                    const file = e.target.files[0];
-                                    setEditFormData(prev => ({ ...prev, drawingNo: file }));
-                                  }}
-                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                                />
-                                {/* Önce yeni seçilen dosya varsa onu göster, yoksa eski resmi göster */}
-                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
-                                  <img
-                                    src={URL.createObjectURL(editFormData.drawingNo)}
-                                    alt="preview"
-                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
-                                  />
-                                ) : (editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) && (
-                                  <img
-                                    src={editFormData.drawingNo}
-                                    alt="preview"
-                                    style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, marginTop: 8, border: '1.5px solid #dbeafe' }}
-                                  />
-                                ))}
-                              </>
-                            ) : (
-                              <input
-                                name={col}
-                                value={editFormData[col] || ''}
-                                onChange={handleEditFormChange}
-                                placeholder={t[col]}
-                                type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}
-                              />
-                            )}
-                          </div>
-                        ))}
-                        <div className={styles.formGroup + ' ' + styles.statusGroup}>
-                          <label>{t.status}</label>
-                          <select name="status" value={editFormData.status || ''} onChange={handleEditFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15 }}>
-                            <option value="0">{t.statusNotApproved}</option>
-                            <option value="1">{t.statusApproved}</option>
-                            <option value="2">{t.statusCompleted}</option>
-                          </select>
-                        </div>
-                        <div className={styles.formButtonRow}>
-                          <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(1)}>
-                            {language === 'tr' ? 'Geri' : 'Back'}
-                          </button>
-                          <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
-                        </div>
-                      </>
-                    )}
-                  </form>
-                </div>
+              )
+            ))}
+            {columns.map(key => (
+              <div key={key} className={key === 'quoteNo' || key === 'customerProjectNo' ? styles.selectedWorkOrderFieldHighlight : styles.selectedWorkOrderField}>
+                <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
+                  <img
+                    src={selectedWorkOrder[key]}
+                    alt="drawing"
+                    className={styles.selectedWorkOrderDrawingThumb}
+                    onClick={() => setImageModalUrl(selectedWorkOrder[key])}
+                  />
+                ) : (
+                  selectedWorkOrder[key] || '-'
+                )}
               </div>
-            </div>,
-            document.body
-          )}
-        </>
+            ))}
+          </div>
+          <div className={styles.selectedWorkOrderActionsRow}>
+            <button
+              className={styles.modernEditButton}
+              onClick={handleEditClick}
+            >
+              <FiEdit style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+              {language === 'tr' ? 'Düzenle' : 'Edit'}
+            </button>
+            <button
+              className={styles.modernDeleteButton}
+              onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+            >
+              <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+              {language === 'tr' ? 'Sil' : 'Delete'}
+            </button>
+          </div>
+        </div>
       )}
 
       <div className={styles.workOrderCard}>
@@ -1621,132 +1460,49 @@ const WorkOrdersManagementPage = () => {
           </div>
 
           <div className={styles.tableContainer}>
-            <table className={`${styles.table} ${styles.resizableTable}`}>
-              <colgroup>
-                <col style={{ width: '40px' }} />
-                {columns.map(key => 
-                  visibleColumns[key] && <col key={key} style={{ width: `${columnWidths[key] || 120}px` }} />
-                )}
-              </colgroup>
-              <thead>
-                <tr>
-                  <th className={styles.radioCell}></th>
-                  {columns.map(key => 
-                    visibleColumns[key] && (
-                      <th 
-                        key={key} 
-                        onClick={() => {
-                          if (didResizeRef.current) {
-                            didResizeRef.current = false;
-                            return;
-                          }
-                          requestSort(key);
-                        }}
-                        className={styles.sortableHeader}
-                        style={{ width: `${columnWidths[key] || 120}px` }}
-                      >
-                        <TableHeaderWithIcon
-                          label={t[key] || key}
-                          onIconClick={e => {
-                            e.stopPropagation();
-                            toggleFilterVisibility(key);
-                          }}
-                        />
-                        {sortConfig.key === key && (
-                          <span className={sortConfig.direction === 'ascending' ? styles.sortAsc : styles.sortDesc}></span>
-                        )}
-                        <div 
-                          className={styles.resizer} 
-                          onMouseDown={(e) => handleResizeStart(e, key)}
-                        ></div>
-                      </th>
-                    )
-                  )}
-                </tr>
-                {Object.values(visibleFilters).some(isVisible => isVisible) && (
-                  <tr className={styles.filterRow}>
-                    <th>
-                      {areColumnFiltersActive() && (
-                        <button 
-                          className={`${styles.clearButton} ${styles.clearColumnFilterButton}`}
-                          onClick={handleClearColumnFilters}
-                          title={t.clearColumnFilters}
-                        >
-                          <FiX size={14} />
-                        </button>
-                      )}
-                    </th>
-                    {columns.map(key => 
-                      visibleColumns[key] && (
-                        <th key={`${key}-filter`}>
-                          {visibleFilters[key] && (
-                            <input
-                              type="text"
-                              className={styles.columnFilter}
-                              placeholder={t[`${key}Filter`] || `${key}...`}
-                              value={columnFilters[key]}
-                              onChange={(e) => handleColumnFilterChange(key, e.target.value)}
-                              onClick={(e) => e.stopPropagation()}
-                              autoFocus
-                            />
-                          )}
-                        </th>
-                      )
-                    )}
-                  </tr>
-                )}
-              </thead>
-              <tbody>
-                {currentItems.length > 0 ? (
-                  currentItems.map(workOrder => (
-                    <tr 
-                      key={workOrder.ID} 
-                      className={`${styles.tableRow} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
-                      onClick={() => setSelectedWorkOrderId(workOrder.ID)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td className={styles.radioCell} onClick={() => setSelectedWorkOrderId(workOrder.ID)} style={{cursor:'pointer'}}>
-                        <div className={styles.radioControl} onClick={e => { e.stopPropagation(); setSelectedWorkOrderId(workOrder.ID); }} style={{cursor:'pointer'}}>
-                          <input 
-                            type="radio"
-                            checked={selectedWorkOrderId === workOrder.ID}
-                            onClick={e => e.stopPropagation()}
-                            onChange={() => setSelectedWorkOrderId(workOrder.ID)}
-                            name="selectedWorkOrder"
-                          />
-                        </div>
-                      </td>
-                      {columns.map(key => 
-                        visibleColumns[key] && (
-                          <td key={`${workOrder.ID}-${key}`}>
+            <div className={styles.workOrderGrid}>
+              {currentItems.length > 0 ? (
+                currentItems.map(workOrder => (
+                  <div
+                    key={workOrder.ID}
+                    className={`${styles.workOrderGridItem} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
+                    onClick={() => {
+                      setSelectedWorkOrderId(workOrder.ID);
+                      setTimeout(() => {
+                        if (detailsRef.current) detailsRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }, 50);
+                    }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className={styles.workOrderAvatar}>
+                      {workOrder.quoteNo ? String(workOrder.quoteNo).slice(0, 3) : '-'}
+                    </div>
+                    <div className={styles.workOrderGridFields}>
+                      {columns.map(key =>
+                        visibleColumns[key] && key !== 'quoteNo' && (
+                          <div key={`${workOrder.ID}-${key}`} className={styles.workOrderGridField} title={getDisplayValue(workOrder[key])}>
+                            <span className={styles.workOrderGridFieldLabel} title={t[key] || key}>{t[key] || key}:</span>
                             {key === 'status' ? (
-                              <span className={`${styles.statusBadge} ${getStatusColor(workOrder[key])}`}>
-                                {getStatusText(workOrder[key])}
-                              </span>
+                              <span className={`${styles.statusBadge} ${getStatusColor(workOrder[key])}`}>{getStatusText(workOrder[key])}</span>
                             ) : key === 'drawingNo' && workOrder[key] && typeof workOrder[key] === 'string' && (workOrder[key].startsWith('blob:') || workOrder[key].startsWith('data:') || workOrder[key].startsWith('/uploads/')) ? (
                               <img
                                 src={workOrder[key]}
                                 alt="drawing"
-                                style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, cursor: 'pointer', border: '1.5px solid #dbeafe' }}
                                 onClick={e => { e.stopPropagation(); setImageModalUrl(workOrder[key]); }}
                               />
                             ) : (
-                              getDisplayValue(workOrder[key])
+                              <span className={styles.workOrderGridFieldValue}>{getDisplayValue(workOrder[key])}</span>
                             )}
-                          </td>
+                          </div>
                         )
                       )}
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={columns.length + 1} className={styles.noData}>
-                      {t.noDataText}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className={styles.noData}>{t.noDataText}</div>
+              )}
+            </div>
           </div>
           <div className={styles.tablePagination}>
             <div className={styles.paginationInfo}>
@@ -1991,6 +1747,116 @@ const WorkOrdersManagementPage = () => {
         </div>,
         document.body
       )}
+      {isEditMode && ReactDOM.createPortal(
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent} style={{ minWidth: 340, maxWidth: 480, width: '98%', borderRadius: 16, boxShadow: '0 8px 32px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '75vh', display: 'flex', flexDirection: 'column' }}>
+            <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ position: 'absolute', top: 12, right: 18, background: 'transparent', border: 'none', fontSize: 24, cursor: 'pointer', color: '#64748b', zIndex: 2 }} title="Kapat">
+              <FiX />
+            </button>
+            <div style={{ padding: '18px 22px 12px 22px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 18, color: '#1e293b', letterSpacing: 0.5 }}>{language === 'tr' ? 'İş Emri Düzenle' : 'Edit Work Order'}</h2>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '12px 22px 0 22px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+              <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
+              <form onSubmit={handleEditSave} className={styles.editWorkOrderForm} style={{ width: '100%', marginTop: 4 }}>
+                {editFormStep === 1 && (
+                  <>
+                    {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
+                      <div key={col} className={styles.formGroup} style={{ marginBottom: 6 }}>
+                        <label style={{ fontWeight: 500, fontSize: 14 }}>{t[col]}</label>
+                        <input
+                          name={col}
+                          value={editFormData[col] || ''}
+                          onChange={handleEditFormChange}
+                          placeholder={t[col]}
+                          type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                          style={{ borderRadius: 7, border: '1.2px solid #dbeafe', padding: '6px 10px', fontSize: 14 }}
+                          readOnly={col === 'quoteNo'}
+                        />
+                      </div>
+                    ))}
+                    <div className={styles.formButtonRow}>
+                      <button type="button" className={styles.saveButton} onClick={handleEditCancel} style={{ fontSize: 14, padding: '8px 18px', borderRadius: 8 }}>
+                        {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+                      </button>
+                      <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(2)} style={{ fontSize: 14, padding: '8px 18px', borderRadius: 8 }}>
+                        {language === 'tr' ? 'İlerle' : 'Next'}
+                      </button>
+                    </div>
+                  </>
+                )}
+                {editFormStep === 2 && (
+                  <>
+                    {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => (
+                      <div key={col} className={styles.formGroup} style={{ marginBottom: 6 }}>
+                        <label style={{ fontWeight: 500, fontSize: 14 }}>{t[col]}</label>
+                        {col === "drawingNo" ? (
+                          <>
+                            <input
+                              name="drawingNo"
+                              type="file"
+                              accept="image/png, image/jpeg, image/jpg"
+                              onChange={e => {
+                                const file = e.target.files[0];
+                                setEditFormData(prev => ({ ...prev, drawingNo: file }));
+                              }}
+                              style={{ borderRadius: 7, border: '1.2px solid #dbeafe', padding: '6px 10px', fontSize: 14 }}
+                            />
+                            {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
+                              <img
+                                src={URL.createObjectURL(editFormData.drawingNo)}
+                                alt="preview"
+                                style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6, marginTop: 6, border: '1.2px solid #dbeafe' }}
+                              />
+                            ) : (editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) && (
+                              <img
+                                src={editFormData.drawingNo}
+                                alt="preview"
+                                style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6, marginTop: 6, border: '1.2px solid #dbeafe' }}
+                              />
+                            ))}
+                          </>
+                        ) : (
+                          <input
+                            name={col}
+                            value={editFormData[col] || ''}
+                            onChange={handleEditFormChange}
+                            placeholder={t[col]}
+                            type={col.toLowerCase().includes('date') ? 'date' : (col.toLowerCase().includes('rate') || col === 'quantity' || col === 'batchQty' ? 'number' : 'text')}
+                            style={{ borderRadius: 7, border: '1.2px solid #dbeafe', padding: '6px 10px', fontSize: 14 }}
+                          />
+                        )}
+                      </div>
+                    ))}
+                    <div className={styles.formGroup + ' ' + styles.statusGroup}>
+                      <label style={{ fontSize: 14 }}>{t.status}</label>
+                      <select name="status" value={editFormData.status || ''} onChange={handleEditFormChange} style={{ borderRadius: 7, border: '1.2px solid #dbeafe', padding: '6px 10px', fontSize: 14 }}>
+                        <option value="0">{t.statusNotApproved}</option>
+                        <option value="1">{t.statusApproved}</option>
+                        <option value="2">{t.statusCompleted}</option>
+                      </select>
+                    </div>
+                    <div className={styles.formButtonRow}>
+                      <button type="button" className={styles.saveButton} onClick={() => setEditFormStep(1)} style={{ fontSize: 14, padding: '8px 18px', borderRadius: 8 }}>
+                        {language === 'tr' ? 'Geri' : 'Back'}
+                      </button>
+                      <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
+                    </div>
+                  </>
+                )}
+              </form>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+      <button
+        className={styles.scrollToTopFab}
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        title={language === 'tr' ? 'Yukarı Çık' : 'Scroll to Top'}
+      >
+        <FiArrowUp className={styles.scrollToTopFabIcon} />
+      </button>
     </div>
   );
 };
