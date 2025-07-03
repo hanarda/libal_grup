@@ -1719,14 +1719,6 @@ const WorkOrdersManagementPage = () => {
                             <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                               <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
                               <input
-                                name={col}
-                                value={formData[col] || ''}
-                                onChange={handleFormChange}
-                                placeholder={t[col]}
-                                type="text"
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                              />
-                              <input
                                 type="file"
                                 accept="image/*"
                                 name="drawingNoImage"
