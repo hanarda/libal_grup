@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
 import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
@@ -926,7 +926,18 @@ const WorkOrdersManagementPage = () => {
   };
   // Edit input değişikliği
   const handleEditFormChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, files } = e.target;
+    if (type === 'file' && name === 'drawingNoImage') {
+      const file = files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          setEditFormData(prev => ({ ...prev, drawingNoImage: ev.target.result }));
+        };
+        reader.readAsDataURL(file);
+      }
+      return;
+    }
     setEditFormData(prev => ({ ...prev, [name]: value }));
   };
   // Edit kaydet
@@ -942,8 +953,11 @@ const WorkOrdersManagementPage = () => {
       setIsEditMode(false);
       setEditFormData(null);
       setEditFormStep(1);
-      setNotification(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated');
-      setTimeout(() => setNotification(''), 2000);
+      toast.success(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated', {
+        position: 'top-right',
+        autoClose: 2000,
+        theme: 'colored',
+      });
     } catch (err) {
       // Sadece konsola yaz, toast gösterme
       console.error(err);
@@ -1284,25 +1298,6 @@ const WorkOrdersManagementPage = () => {
                 <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
               </div>
               <div className={styles.detailsInlineActions}>
-                {!isEditMode && (
-                  <>
-                    <button
-                      className={styles.addButton}
-                      style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                      onClick={handleEditClick}
-                    >
-                      {language === 'tr' ? 'Düzenle' : 'Edit'}
-                    </button>
-                    <button
-                      className={styles.addButton}
-                      style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                      onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
-                    >
-                      <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                      {language === 'tr' ? 'Sil' : 'Delete'}
-                    </button>
-                  </>
-                )}
                 <button
                   className={styles.closeButton}
                   onClick={handleCloseDetails}
@@ -1345,6 +1340,27 @@ const WorkOrdersManagementPage = () => {
                 ) : null}
               </div>
             </div>
+            {/* Edit/Delete buttons moved to bottom left */}
+            {!isEditMode && (
+              <div className={styles.detailsInlineBottomActions}>
+                <button
+                  className={styles.editButton}
+                  style={{ marginRight: 8 }}
+                  onClick={handleEditClick}
+                >
+                  <FiEdit style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                  {language === 'tr' ? 'Düzenle' : 'Edit'}
+                </button>
+                <button
+                  className={styles.deleteButton}
+                  style={{ marginRight: 8 }}
+                  onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+                >
+                  <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                  {language === 'tr' ? 'Sil' : 'Delete'}
+                </button>
+              </div>
+            )}
           </div>
           {/* Edit Modal */}
           {isEditMode && ReactDOM.createPortal(
