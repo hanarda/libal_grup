@@ -148,7 +148,7 @@ const translations = {
 
 // Tablo ve formda kullanılacak kolonlar
 const columns = [
-  "quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate", "status"
+  "quoteNo", "documentNo", "projectNo", "customerProjectNo", "companyName", "drawingNo"
 ];
 
 // Helper function to generate pagination items
@@ -1044,6 +1044,9 @@ const WorkOrdersManagementPage = () => {
     });
   };
 
+  // Tablo filtre butonları için state
+  const [selectedTable, setSelectedTable] = useState('mavi'); // 'mavi' veya 'yesil'
+
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -1324,10 +1327,23 @@ const WorkOrdersManagementPage = () => {
                 </button>
               </div>
             </div>
+            {/* Filtreleme butonları avatar hizasında, avatar yok */}
+            <div style={{ display: 'flex', gap: 12, margin: '18px 0 0 0', alignItems: 'center' }}>
+              <button
+                style={{ background: selectedTable === 'yesil' ? '#22c55e' : '#e5e7eb', color: selectedTable === 'yesil' ? '#fff' : '#222', fontWeight: 600, fontSize: 15, padding: '7px 18px', borderRadius: 8, border: 'none', cursor: 'pointer' }}
+                onClick={() => setSelectedTable('yesil')}
+              >
+                Yeşil Tablo
+              </button>
+              <button
+                style={{ background: selectedTable === 'mavi' ? '#2563eb' : '#e5e7eb', color: selectedTable === 'mavi' ? '#fff' : '#222', fontWeight: 600, fontSize: 15, padding: '7px 18px', borderRadius: 8, border: 'none', cursor: 'pointer' }}
+                onClick={() => setSelectedTable('mavi')}
+              >
+                Mavi Tablo
+              </button>
+            </div>
             <div className={styles.detailsInlineContent}>
-              <div className={styles.customerAvatar}>
-                {selectedWorkOrder.customerProjectNo ? String(selectedWorkOrder.customerProjectNo).charAt(0) : 'W'}
-              </div>
+              {/* <div className={styles.customerAvatar}> ... </div> avatar kaldırıldı */}
               <div className={styles.customerOverview}>
                 {!isEditMode ? (
                   <div className={styles.customerOverviewDetails}>
@@ -1339,19 +1355,38 @@ const WorkOrdersManagementPage = () => {
                         </span>
                       )}
                     </div>
-                    <div className={styles.customerContact}>
-                      <div className={styles.contactItem}>
-                        <FiUser className={styles.contactIcon} />
-                        <span>{t.partCode}: {selectedWorkOrder.partCode || '-'}</span>
-                      </div>
-                      <div className={styles.contactItem}>
-                        <FiCalendar className={styles.contactIcon} />
-                        <span>{t.date}: {selectedWorkOrder.date || '-'}</span>
-                      </div>
-                      <div className={styles.contactItem}>
-                        <FiCalendar className={styles.contactIcon} />
-                        <span>{t.deliveryDate}: {selectedWorkOrder.deliveryDate || '-'}</span>
-                      </div>
+                    {/* Tüm alanları göster */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 24px', marginTop: 18 }}>
+                      {Object.keys(selectedWorkOrder).map(key => (
+                        columns.includes(key) ? null : (
+                          <div key={key} style={{ fontSize: 15, color: '#334155' }}>
+                            <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
+                              <img
+                                src={selectedWorkOrder[key]}
+                                alt="drawing"
+                                style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', marginLeft: 8, verticalAlign: 'middle', cursor: 'pointer' }}
+                                onClick={() => setImageModalUrl(selectedWorkOrder[key])}
+                              />
+                            ) : (
+                              selectedWorkOrder[key] || '-'
+                            )}
+                          </div>
+                        )
+                      ))}
+                      {columns.map(key => (
+                        <div key={key} style={{ fontSize: 15, color: '#334155' }}>
+                          <strong>{t[key] || key}:</strong> {key === 'drawingNo' && selectedWorkOrder[key] && typeof selectedWorkOrder[key] === 'string' && (selectedWorkOrder[key].startsWith('blob:') || selectedWorkOrder[key].startsWith('data:') || selectedWorkOrder[key].startsWith('/uploads/')) ? (
+                            <img
+                              src={selectedWorkOrder[key]}
+                              alt="drawing"
+                              style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', marginLeft: 8, verticalAlign: 'middle', cursor: 'pointer' }}
+                              onClick={() => setImageModalUrl(selectedWorkOrder[key])}
+                            />
+                          ) : (
+                            selectedWorkOrder[key] || '-'
+                          )}
+                        </div>
+                      ))}
                     </div>
                     {/* Butonlar sol alt köşede yan yana */}
                     <div style={{ display: 'flex', gap: 12, marginTop: 24, alignItems: 'center' }}>
@@ -1907,13 +1942,13 @@ const WorkOrdersManagementPage = () => {
             flexDirection: 'column',
             alignItems: 'center',
             position: 'relative',
-            maxWidth: '90vw',
-            maxHeight: '90vh',
+            maxWidth: '45vw',
+            maxHeight: '45vh',
           }} onClick={e => e.stopPropagation()}>
             <button onClick={() => setImageModalUrl(null)} style={{ position: 'absolute', top: 4, right: 6, background: 'transparent', border: 'none', fontSize: 20, cursor: 'pointer', color: '#64748b', zIndex: 2, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }} title="Kapat">
               <FiX />
             </button>
-            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '80vw', maxHeight: '80vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)', display: 'block' }} />
+            <img src={imageModalUrl} alt="drawing" style={{ maxWidth: '40vw', maxHeight: '40vh', borderRadius: 8, boxShadow: '0 2px 16px rgba(30,41,59,0.12)', display: 'block' }} />
           </div>
         </div>,
         document.body
