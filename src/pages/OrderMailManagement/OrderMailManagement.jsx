@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit2 } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
 import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
@@ -713,9 +713,31 @@ const WorkOrdersManagementPage = () => {
   // MSAL ile mail çekme
   const handleMailClick = async () => {
     if (accounts && accounts.length > 0) {
+      toast.dismiss('mail-refresh-toast');
+      toast.info(language === 'tr' ? 'Mailler yenileniyor...' : 'Refreshing mails...', {
+        toastId: 'mail-refresh-toast',
+        position: 'top-right',
+        autoClose: 1500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: 'colored',
+      });
       await fetchMails();
       setMailRefreshed(true);
       setTimeout(() => setMailRefreshed(false), 2000);
+      toast.dismiss('mail-refresh-toast');
+      toast.success(language === 'tr' ? 'Mailler yenilendi!' : 'Mails refreshed!', {
+        toastId: 'mail-refresh-toast',
+        position: 'top-right',
+        autoClose: 2000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: 'colored',
+      });
       if (!mailsFetched) setMailsFetched(true);
     } else {
       setShowLoginModal(true);
@@ -905,6 +927,19 @@ const WorkOrdersManagementPage = () => {
     setIsEditMode(false);
     setEditFormData(null);
     setEditFormStep(1);
+  };
+
+  // Add this handler inside the WorkOrdersManagementPage component
+  const handleDeleteWorkOrder = (id) => {
+    const confirmMsg = language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?';
+    if (!window.confirm(confirmMsg)) return;
+    setWorkOrders(prev => prev.filter(w => w.ID !== id));
+    setSelectedWorkOrderId(null);
+    toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
+      position: 'top-right',
+      autoClose: 2000,
+      theme: 'colored',
+    });
   };
 
   return (
@@ -1207,15 +1242,6 @@ const WorkOrdersManagementPage = () => {
                 <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
               </div>
               <div className={styles.detailsInlineActions}>
-                {!isEditMode && (
-                  <button
-                    className={styles.addButton}
-                    style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                    onClick={handleEditClick}
-                  >
-                    {language === 'tr' ? 'Düzenle' : 'Edit'}
-                  </button>
-                )}
                 <button
                   className={styles.closeButton}
                   onClick={handleCloseDetails}
@@ -1256,6 +1282,25 @@ const WorkOrdersManagementPage = () => {
                     </div>
                   </div>
                 ) : null}
+                {/* Modern action row for Edit/Delete */}
+                {!isEditMode && (
+                  <div className={styles.detailsActionRow}>
+                    <button
+                      className={styles.modernEditButton}
+                      onClick={handleEditClick}
+                    >
+                      <FiEdit2 style={{ marginRight: 8, fontSize: 18, verticalAlign: 'middle' }} />
+                      {language === 'tr' ? 'Düzenle' : 'Edit'}
+                    </button>
+                    <button
+                      className={styles.modernDeleteButton}
+                      onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+                    >
+                      <FiTrash2 style={{ marginRight: 8, fontSize: 18, verticalAlign: 'middle' }} />
+                      {language === 'tr' ? 'Sil' : 'Delete'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
