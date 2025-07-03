@@ -1314,27 +1314,6 @@ const WorkOrdersManagementPage = () => {
                 <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
               </div>
               <div className={styles.detailsInlineActions}>
-                <div className={styles.detailsActionRow}>
-                  {!isEditMode && (
-                    <>
-                      <button
-                        className={styles.addButton}
-                        style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                        onClick={handleEditClick}
-                      >
-                        {language === 'tr' ? 'Düzenle' : 'Edit'}
-                      </button>
-                      <button
-                        className={styles.addButton}
-                        style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                        onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
-                      >
-                        <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
-                        {language === 'tr' ? 'Sil' : 'Delete'}
-                      </button>
-                    </>
-                  )}
-                </div>
                 <button
                   className={styles.closeButton}
                   onClick={handleCloseDetails}
