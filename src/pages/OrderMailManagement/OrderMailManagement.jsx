@@ -907,6 +907,19 @@ const WorkOrdersManagementPage = () => {
     setEditFormStep(1);
   };
 
+  // Add this handler inside the WorkOrdersManagementPage component
+  const handleDeleteWorkOrder = (id) => {
+    const confirmMsg = language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?';
+    if (!window.confirm(confirmMsg)) return;
+    setWorkOrders(prev => prev.filter(w => w.ID !== id));
+    setSelectedWorkOrderId(null);
+    toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
+      position: 'top-right',
+      autoClose: 2000,
+      theme: 'colored',
+    });
+  };
+
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -1166,13 +1179,23 @@ const WorkOrdersManagementPage = () => {
               </div>
               <div className={styles.detailsInlineActions}>
                 {!isEditMode && (
-                  <button
-                    className={styles.addButton}
-                    style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
-                    onClick={handleEditClick}
-                  >
-                    {language === 'tr' ? 'Düzenle' : 'Edit'}
-                  </button>
+                  <>
+                    <button
+                      className={styles.addButton}
+                      style={{ background: '#f59e42', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
+                      onClick={handleEditClick}
+                    >
+                      {language === 'tr' ? 'Düzenle' : 'Edit'}
+                    </button>
+                    <button
+                      className={styles.addButton}
+                      style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 15, padding: '8px 22px', borderRadius: 8, marginRight: 8 }}
+                      onClick={() => handleDeleteWorkOrder(selectedWorkOrder.ID)}
+                    >
+                      <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                      {language === 'tr' ? 'Sil' : 'Delete'}
+                    </button>
+                  </>
                 )}
                 <button
                   className={styles.closeButton}
