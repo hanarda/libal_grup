@@ -329,18 +329,58 @@ const WorkOrdersManagementPage = () => {
     return saved ? JSON.parse(saved) : [];
   });
 
-  // 1. Sayfa ilk açıldığında localStorage'dan yükle
-  useEffect(() => {
-    const saved = localStorage.getItem('workOrders');
-    if (saved) {
-      setWorkOrders(JSON.parse(saved));
-    }
-  }, []);
+  // SQL'den gelen veriyi camelCase'e çeviren yardımcı fonksiyon
+  const toCamel = (obj) => {
+    const map = {
+      quote_no: 'quoteNo',
+      quote_date: 'quoteDate',
+      delivery_date: 'deliveryDate',
+      document_no: 'documentNo',
+      project_no: 'projectNo',
+      customer_project_no: 'customerProjectNo',
+      first_delivery_date: 'firstDeliveryDate',
+      revised_delivery: 'revisedDelivery',
+      company_name: 'companyName',
+      product_name: 'productName',
+      part_code: 'partCode',
+      drawing_no: 'drawingNo',
+      libal_code: 'libalCode',
+      quantity: 'quantity',
+      batch_qty: 'batchQty',
+      shortcut: 'shortcut',
+      date: 'date',
+      euro_rate: 'euroRate',
+      dollar_rate: 'dollarRate',
+      pound_rate: 'poundRate',
+      status: 'status',
+      id: 'ID',
+    };
+    const out = {};
+    Object.keys(obj).forEach(k => {
+      out[map[k] || k] = obj[k];
+    });
+    return out;
+  };
 
-  // 2. workOrders değiştikçe localStorage'a kaydet
+  // SQL'den iş emirlerini çeken fonksiyonu dışarı al
+  const fetchWorkOrders = async () => {
+    try {
+      const res = await axios.get('/api/order-mail-management/list');
+      // camelCase'e çevir
+      setWorkOrders((res.data || []).map(toCamel));
+    } catch (err) {
+      toast.error(language === 'tr' ? 'İş emirleri yüklenemedi!' : 'Failed to load work orders!', {
+        position: 'top-right',
+        autoClose: 3000,
+        theme: 'colored',
+      });
+    }
+  };
+
+  // 1. Sayfa ilk açıldığında SQL'den iş emirlerini çek
   useEffect(() => {
-    localStorage.setItem('workOrders', JSON.stringify(workOrders));
-  }, [workOrders]);
+    fetchWorkOrders();
+  }, [language]);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -383,16 +423,17 @@ const WorkOrdersManagementPage = () => {
       const quoteNoMatch = subject.match(/Q-\d{4}-\d{3}/);
       // Parse body for fields
       const parsed = parseMailBody(processingMail.body);
+      const today = new Date().toISOString().slice(0, 10);
       setFormData({
         ID: '',
         quoteNo: getNextQuoteNo(),
-        quoteDate: processingMail.date || '',
-        deliveryDate: parsed.deliveryDate || processingMail.date || '',
+        quoteDate: processingMail.date ? processingMail.date.slice(0, 10) : today,
+        deliveryDate: parsed.deliveryDate || (processingMail.date ? processingMail.date.slice(0, 10) : today),
         documentNo: '',
         projectNo: parsed.projectNo || '',
         customerProjectNo: parsed.customerProjectNo || '',
-        firstDeliveryDate: '',
-        revisedDelivery: '',
+        firstDeliveryDate: today,
+        revisedDelivery: today,
         companyName: parsed.companyName || processingMail.sender || '',
         productName: parsed.productName || '',
         partCode: parsed.partCode || '',
@@ -401,7 +442,7 @@ const WorkOrdersManagementPage = () => {
         quantity: parsed.quantity || '',
         batchQty: parsed.batchQty || '',
         shortcut: parsed.shortcut || '',
-        date: parsed.date || '',
+        date: parsed.date || today,
         euroRate: parsed.euroRate || '',
         dollarRate: parsed.dollarRate || '',
         poundRate: parsed.poundRate || '',
@@ -418,7 +459,7 @@ const WorkOrdersManagementPage = () => {
 
   // Formu kaydet
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
@@ -431,15 +472,106 @@ const WorkOrdersManagementPage = () => {
         drawingNo: drawingNoValue,
       ID: workOrders.length > 0 ? Math.max(...workOrders.map(w => Number(w.ID) || 0)) + 1 : 1,
     };
-    setWorkOrders(prev => [...prev, newWorkOrder]);
-      setSelectedWorkOrderId(newWorkOrder.ID);
-    if (processingMail) {
-      setAllMails(prev => {
-        const updated = prev.filter(m => m.id !== processingMail.id);
-        localStorage.setItem('orderMails', JSON.stringify(updated));
-        return updated;
-      });
-    }
+      // setWorkOrders(prev => [...prev, newWorkOrder]); // Artık local ekleme yok
+      // setSelectedWorkOrderId(newWorkOrder.ID); // Ekleme sonrası tabloyu tekrar yükleyeceğiz
+      // --- BACKEND'E KAYDET ---
+      // Alan isimlerini snake_case'e çevir
+      const toSnake = (obj) => {
+        const map = {
+          quoteNo: 'quote_no',
+          quoteDate: 'quote_date',
+          deliveryDate: 'delivery_date',
+          documentNo: 'document_no',
+          projectNo: 'project_no',
+          customerProjectNo: 'customer_project_no',
+          firstDeliveryDate: 'first_delivery_date',
+          revisedDelivery: 'revised_delivery',
+          companyName: 'company_name',
+          productName: 'product_name',
+          partCode: 'part_code',
+          drawingNo: 'drawing_no',
+          libalCode: 'libal_code',
+          quantity: 'quantity',
+          batchQty: 'batch_qty',
+          shortcut: 'shortcut',
+          date: 'date',
+          euroRate: 'euro_rate',
+          dollarRate: 'dollar_rate',
+          poundRate: 'pound_rate',
+          status: 'status',
+        };
+        const out = {};
+        Object.keys(map).forEach(k => {
+          let v = obj[k];
+          // Tarihleri string olarak gönder
+          if (k.toLowerCase().includes('date')) {
+            if (!v || v === '' || v === undefined) {
+              v = null;
+            } else if (typeof v === 'string' && v.length > 10) {
+              v = v.slice(0, 10);
+            } else if (v instanceof Date) {
+              v = v.toISOString().slice(0, 10);
+            }
+          }
+          // Sayıları number olarak gönder
+          if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
+            v = Number(v);
+          }
+          out[map[k]] = v || null;
+        });
+        return out;
+      };
+      const payload = toSnake(formData);
+      // drawingNo dosya ise, önce upload et, sonra path'i gönder
+      if (formData.drawingNo && typeof formData.drawingNo === 'object' && formData.drawingNo instanceof File) {
+        const uploadData = new FormData();
+        uploadData.append('drawing', formData.drawingNo);
+        try {
+          const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+          if (uploadRes.data && uploadRes.data.filePath) {
+            payload.drawing_no = uploadRes.data.filePath;
+          }
+        } catch (uploadErr) {
+          toast.error(language === 'tr' ? 'Çizim dosyası yüklenemedi!' : 'Drawing upload failed!', {
+            position: 'top-right',
+            autoClose: 3000,
+            theme: 'colored',
+          });
+        }
+      }
+      // Asıl kaydı gönder
+      try {
+        console.log('OrderMail SQL kaydı için gönderilen payload:', payload);
+        const apiRes = await axios.post('/api/order-mail-management/add', payload);
+        console.log('OrderMail SQL backend response:', apiRes.data);
+        toast.success(language === 'tr' ? 'SQL tabloya da kaydedildi!' : 'Saved to SQL table as well!', {
+          position: 'top-right',
+          autoClose: 2000,
+          theme: 'colored',
+        });
+        // Ekleme sonrası tabloyu tekrar SQL'den çek
+        await fetchWorkOrders();
+      } catch (apiErr) {
+        let errMsg = (apiErr.response && apiErr.response.data && apiErr.response.data.details) ? apiErr.response.data.details : (apiErr.message || '');
+        toast.error((language === 'tr' ? 'SQL tabloya kaydedilemedi! ' : 'Could not save to SQL table! ') + errMsg, {
+          position: 'top-right',
+          autoClose: 4000,
+          theme: 'colored',
+        });
+        console.error('OrderMail SQL ekleme hatası:', errMsg, apiErr);
+      }
+      // --- LOCAL MAIL SİLME ---
+      if (processingMail) {
+        setAllMails(prev => {
+          const updated = prev.filter(m => m.id !== processingMail.id);
+          localStorage.setItem('orderMails', JSON.stringify(updated));
+          return updated;
+        });
+        // Maili okundu olarak işaretle (hem sitede hem Outlook'ta)
+        await markMailAsRead(processingMail);
+      }
     setProcessingMail(null);
     setShowProcessForm(false);
     setFormStep(1);
@@ -935,25 +1067,93 @@ const WorkOrdersManagementPage = () => {
     setEditFormData(prev => ({ ...prev, [name]: value }));
   };
   // Edit kaydet
-  const handleEditSave = (e) => {
+  const handleEditSave = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
       let drawingNoValue = editFormData.drawingNo;
       if (drawingNoValue && typeof drawingNoValue === 'object' && drawingNoValue instanceof File) {
-        drawingNoValue = URL.createObjectURL(drawingNoValue);
+        // Eğer yeni dosya yüklendiyse önce upload et
+        const uploadData = new FormData();
+        uploadData.append('drawing', drawingNoValue);
+        try {
+          const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+          if (uploadRes.data && uploadRes.data.filePath) {
+            drawingNoValue = uploadRes.data.filePath;
       }
-      setWorkOrders(prev => prev.map(w => w.ID === editFormData.ID ? { ...editFormData, drawingNo: drawingNoValue } : w));
-    setIsEditMode(false);
-    setEditFormData(null);
-    setEditFormStep(1);
+        } catch (uploadErr) {
+          toast.error(language === 'tr' ? 'Çizim dosyası yüklenemedi!' : 'Drawing upload failed!', {
+            position: 'top-right',
+            autoClose: 3000,
+            theme: 'colored',
+          });
+        }
+      }
+      // Alan isimlerini snake_case'e çevir
+      const toSnake = (obj) => {
+        const map = {
+          quoteNo: 'quote_no',
+          quoteDate: 'quote_date',
+          deliveryDate: 'delivery_date',
+          documentNo: 'document_no',
+          projectNo: 'project_no',
+          customerProjectNo: 'customer_project_no',
+          firstDeliveryDate: 'first_delivery_date',
+          revisedDelivery: 'revised_delivery',
+          companyName: 'company_name',
+          productName: 'product_name',
+          partCode: 'part_code',
+          drawingNo: 'drawing_no',
+          libalCode: 'libal_code',
+          quantity: 'quantity',
+          batchQty: 'batch_qty',
+          shortcut: 'shortcut',
+          date: 'date',
+          euroRate: 'euro_rate',
+          dollarRate: 'dollar_rate',
+          poundRate: 'pound_rate',
+          status: 'status',
+        };
+        const out = {};
+        Object.keys(map).forEach(k => {
+          let v = obj[k];
+          if (k === 'drawingNo') v = drawingNoValue;
+          if (k.toLowerCase().includes('date')) {
+            if (!v || v === '' || v === undefined) {
+              v = null;
+            } else if (typeof v === 'string' && v.length > 10) {
+              v = v.slice(0, 10);
+            } else if (v instanceof Date) {
+              v = v.toISOString().slice(0, 10);
+            }
+          }
+          if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
+            v = Number(v);
+          }
+          out[map[k]] = v || null;
+        });
+        return out;
+      };
+      const payload = toSnake(editFormData);
+      // PUT isteği ile güncelle
+      await axios.put(`/api/order-mail-management/update/${editFormData.ID}`, payload);
       toast.success(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated', {
         position: 'top-right',
         autoClose: 2000,
         theme: 'colored',
       });
+      setIsEditMode(false);
+      setEditFormData(null);
+      setEditFormStep(1);
+      await fetchWorkOrders();
     } catch (err) {
-      // Sadece konsola yaz, toast gösterme
+      toast.error(language === 'tr' ? 'Güncelleme sırasında hata oluştu!' : 'Error while updating!', {
+        position: 'top-right',
+        autoClose: 3000,
+        theme: 'colored',
+      });
       console.error(err);
     } finally {
       setIsSubmitting(false);
@@ -971,17 +1171,27 @@ const WorkOrdersManagementPage = () => {
     setPendingDeleteId(id);
     setDeleteModalOpen(true);
   };
-  const confirmDeleteWorkOrder = () => {
+  const confirmDeleteWorkOrder = async () => {
     if (!pendingDeleteId) return;
-    setWorkOrders(prev => prev.filter(w => w.ID !== pendingDeleteId));
-    setSelectedWorkOrderId(null);
+    try {
+      await axios.delete(`/api/order-mail-management/delete/${pendingDeleteId}`);
     toast.success(language === 'tr' ? 'İş emri silindi!' : 'Work order deleted!', {
       position: 'top-right',
       autoClose: 2000,
       theme: 'colored',
     });
+      setSelectedWorkOrderId(null);
     setDeleteModalOpen(false);
     setPendingDeleteId(null);
+      await fetchWorkOrders();
+    } catch (err) {
+      toast.error(language === 'tr' ? 'Silme sırasında hata oluştu!' : 'Error while deleting!', {
+        position: 'top-right',
+        autoClose: 3000,
+        theme: 'colored',
+      });
+      console.error(err);
+    }
   };
   const cancelDeleteWorkOrder = () => {
     setDeleteModalOpen(false);
@@ -993,8 +1203,15 @@ const WorkOrdersManagementPage = () => {
 
   // quoteNo için otomatik artan değer bulucu
   const getNextQuoteNo = () => {
-    // Sadece sayısal quoteNo'ları bul
-    const nums = workOrders.map(w => Number(w.quoteNo)).filter(n => !isNaN(n));
+    // Sadece sayısal ve pozitif quoteNo'ları bul
+    const nums = workOrders
+      .map(w => {
+        // Hem sayı hem string olarak kontrol et
+        if (typeof w.quoteNo === 'number') return w.quoteNo;
+        if (typeof w.quoteNo === 'string' && /^\d+$/.test(w.quoteNo.trim())) return Number(w.quoteNo.trim());
+        return NaN;
+      })
+      .filter(n => !isNaN(n) && n > 0);
     return nums.length > 0 ? Math.max(...nums) + 1 : 1;
   };
 
@@ -1004,16 +1221,17 @@ const WorkOrdersManagementPage = () => {
     setProcessingMail(null);
     setShowProcessForm(true);
     setFormStep(1);
+    const today = new Date().toISOString().slice(0, 10);
     setFormData({
       ID: '',
       quoteNo: getNextQuoteNo(),
-      quoteDate: '',
-      deliveryDate: '',
+      quoteDate: today,
+      deliveryDate: today,
       documentNo: '',
       projectNo: '',
       customerProjectNo: '',
-      firstDeliveryDate: '',
-      revisedDelivery: '',
+      firstDeliveryDate: today,
+      revisedDelivery: today,
       companyName: '',
       productName: '',
       partCode: '',
@@ -1022,7 +1240,7 @@ const WorkOrdersManagementPage = () => {
       quantity: '',
       batchQty: '',
       shortcut: '',
-      date: '',
+      date: today,
       euroRate: '',
       dollarRate: '',
       poundRate: '',
@@ -1079,6 +1297,11 @@ const WorkOrdersManagementPage = () => {
     }
   }, [selectedWorkOrder]);
 
+  // Add state for page navigation
+  const [extraFieldsPage, setExtraFieldsPage] = useState(1);
+  const page1Fields = extraFieldColumns.slice(0, 12);
+  const page2Fields = extraFieldColumns.slice(12);
+
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -1093,121 +1316,100 @@ const WorkOrdersManagementPage = () => {
             {mailsFetched ? (language === 'tr' ? 'Mail Yenile' : 'Refresh Mail') : (language === 'tr' ? 'Mail Çek' : 'Fetch Mail')}
           </button>
         </div>
-        <div className={styles.mailTabBar}>
-          <button
-            className={`${styles.tabButton} ${mailTab === 'unread' ? styles.tabButtonActive : ''}`}
-            onClick={() => setMailTab('unread')}
-            disabled={mailTab === 'unread'}
-          >
-            {language === 'tr' ? 'Okunmamışlar' : 'Unread'}
-          </button>
-          <button
-            className={`${styles.tabButton} ${mailTab === 'read' ? styles.tabButtonActive : ''}`}
-            onClick={() => setMailTab('read')}
-            disabled={mailTab === 'read'}
-          >
-            {language === 'tr' ? 'Okunmuşlar' : 'Read'}
-          </button>
-          <button
-            className={`${styles.tabButton} ${mailTab === 'hidden' ? styles.tabButtonActive : ''}`}
-            onClick={() => setMailTab('hidden')}
-            disabled={mailTab === 'hidden'}
-          >
-            {language === 'tr' ? 'Gizlenenler' : 'Hidden'}
-          </button>
-        </div>
-        <div className={styles.mailListScroll}>
-          <ul className={styles.unprocessedMailList}>
-            {(mailTab === 'unread'
-              ? allMails.filter(mail => !mail.isRead && !hiddenMails.includes(mail.id))
-              : mailTab === 'read'
-                ? allMails.filter(mail => mail.isRead && !hiddenMails.includes(mail.id))
-                : allMails.filter(mail => hiddenMails.includes(mail.id))
-            ).map(mail => {
-              const isHidden = hiddenMails.includes(mail.id);
-              return (
-                <li
-                  key={mail.id}
-                  className={mailTab === 'read' ? `${styles.unprocessedMailItem} ${styles.readMailItem}` : styles.unprocessedMailItem}
-                  onClick={() => { if (!mail.isRead && !isHidden && mailTab === 'unread') { setProcessingMail(mail); setShowProcessForm(true); } }}
-                  style={!mail.isRead && !isHidden ? {} : { opacity: 0.7 }}
-                >
-                  <div className={styles.unprocessedMailHeader}>
-                    <div className={styles.unprocessedMailAvatar}>
-                      {mail.sender && mail.sender[0] ? mail.sender[0].toUpperCase() : 'M'}
-                    </div>
-                    <div className={styles.unprocessedMailSubject}>
-                      {mail.subject ? mail.subject.charAt(0).toUpperCase() + mail.subject.slice(1).toLowerCase() : '-'}
-                    </div>
-                  </div>
-                  <div className={styles.unprocessedMailSender}>
-                    <FiUser style={{color: '#1976d2', marginRight: 4}} />
-                    {mail.sender}
-                  </div>
-                  <div className={styles.unprocessedMailDate}>
-                    <FiCalendar style={{color: '#00c292', marginRight: 4}} />
-                    {mail.date}
-                  </div>
-                  {/* Only show in unread tab: Hide button */}
-                  {mailTab === 'unread' && !isHidden && (
-                    <button
-                      className={styles.hideMailBtn}
-                      title={language === 'tr' ? 'Mesajı Gizle' : 'Hide Message'}
-                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                      onClick={e => {
-                        e.stopPropagation();
-                        setHiddenMails(prev => {
-                          toast.info(language === 'tr' ? 'Mesaj gizlendi!' : 'Message hidden!', {
-                            position: 'top-right',
-                            autoClose: 2500,
-                            hideProgressBar: false,
-                            closeOnClick: true,
-                            pauseOnHover: true,
-                            draggable: true,
-                            theme: 'colored',
-                          });
-                          return [...prev, mail.id];
-                        });
-                      }}
+        {accounts && accounts.length > 0 && (
+          <>
+            <div className={styles.mailTabBar}>
+              <button
+                className={`${styles.tabButton} ${mailTab === 'unread' ? styles.tabButtonActive : ''}`}
+                onClick={() => setMailTab('unread')}
+                disabled={mailTab === 'unread'}
+              >
+                {language === 'tr' ? 'Okunmamışlar' : 'Unread'}
+              </button>
+              <button
+                className={`${styles.tabButton} ${mailTab === 'read' ? styles.tabButtonActive : ''}`}
+                onClick={() => setMailTab('read')}
+                disabled={mailTab === 'read'}
+              >
+                {language === 'tr' ? 'Okunmuşlar' : 'Read'}
+              </button>
+              <button
+                className={`${styles.tabButton} ${mailTab === 'hidden' ? styles.tabButtonActive : ''}`}
+                onClick={() => setMailTab('hidden')}
+                disabled={mailTab === 'hidden'}
+              >
+                {language === 'tr' ? 'Gizlenenler' : 'Hidden'}
+              </button>
+            </div>
+            <div className={styles.mailListScroll}>
+              <ul className={styles.unprocessedMailList}>
+                {(mailTab === 'unread'
+                  ? allMails.filter(mail => !mail.isRead && !hiddenMails.includes(mail.id))
+                  : mailTab === 'read'
+                    ? allMails.filter(mail => mail.isRead && !hiddenMails.includes(mail.id))
+                    : allMails.filter(mail => hiddenMails.includes(mail.id))
+                ).map(mail => {
+                  const isHidden = hiddenMails.includes(mail.id);
+                  return (
+                    <li
+                      key={mail.id}
+                      className={mailTab === 'read' ? `${styles.unprocessedMailItem} ${styles.readMailItem}` : styles.unprocessedMailItem}
+                      onClick={() => { if (!mail.isRead && !isHidden && mailTab === 'unread') { setProcessingMail(mail); setShowProcessForm(true); } }}
+                      style={!mail.isRead && !isHidden ? {} : { opacity: 0.7 }}
                     >
-                      <FiX style={{ color: '#ef4444', fontSize: 22 }} />
-                    </button>
-                  )}
-                  {/* In read or hidden tab: mark as unread button */}
-                  {(mailTab === 'read' || mailTab === 'hidden') && !isHidden && (
-                    <button
-                      className={styles.markAsUnreadBtn}
-                      title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
-                      style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                      onClick={e => {
-                        e.stopPropagation();
-                        markMailAsUnread(mail);
-                        toast.info(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi!' : 'Message marked as unread!', {
-                          position: 'top-right',
-                          autoClose: 2500,
-                          hideProgressBar: false,
-                          closeOnClick: true,
-                          pauseOnHover: true,
-                          draggable: true,
-                          theme: 'colored',
-                        });
-                      }}
-                    >
-                      <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
-                    </button>
-                  )}
-                  {/* In hidden tab: mark as read button */}
-                  {mailTab === 'hidden' && (
-                    <>
-                      <button
-                        className={styles.markAsUnreadBtn}
-                        title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
-                        style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                        onClick={e => {
-                          e.stopPropagation();
-                          markMailAsRead(mail);
-                          setHiddenMails(prev => {
-                            toast.info(language === 'tr' ? 'Mesaj okundu ve gizlilerden çıkarıldı!' : 'Message marked as read and removed from hidden!', {
+                      <div className={styles.unprocessedMailHeader}>
+                        <div className={styles.unprocessedMailAvatar}>
+                          {mail.sender && mail.sender[0] ? mail.sender[0].toUpperCase() : 'M'}
+                        </div>
+                        <div className={styles.unprocessedMailSubject}>
+                          {mail.subject ? mail.subject.charAt(0).toUpperCase() + mail.subject.slice(1).toLowerCase() : '-'}
+                        </div>
+                      </div>
+                      <div className={styles.unprocessedMailSender}>
+                        <FiUser style={{color: '#1976d2', marginRight: 4}} />
+                        {mail.sender}
+                      </div>
+                      <div className={styles.unprocessedMailDate}>
+                        <FiCalendar style={{color: '#00c292', marginRight: 4}} />
+                        {mail.date}
+                      </div>
+                      {/* Only show in unread tab: Hide button */}
+                      {mailTab === 'unread' && !isHidden && (
+                        <button
+                          className={styles.hideMailBtn}
+                          title={language === 'tr' ? 'Mesajı Gizle' : 'Hide Message'}
+                          style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          onClick={async e => {
+                            e.stopPropagation();
+                            setHiddenMails(prev => {
+                              toast.info(language === 'tr' ? 'Mesaj gizlendi!' : 'Message hidden!', {
+                                position: 'top-right',
+                                autoClose: 2500,
+                                hideProgressBar: false,
+                                closeOnClick: true,
+                                pauseOnHover: true,
+                                draggable: true,
+                                theme: 'colored',
+                              });
+                              return [...prev, mail.id];
+                            });
+                            // Outlook'ta da okundu olarak işaretle
+                            await markMailAsRead(mail);
+                          }}
+                        >
+                          <FiX style={{ color: '#ef4444', fontSize: 22 }} />
+                        </button>
+                      )}
+                      {/* In read or hidden tab: mark as unread button */}
+                      {(mailTab === 'read' || mailTab === 'hidden') && !isHidden && (
+                        <button
+                          className={styles.markAsUnreadBtn}
+                          title={language === 'tr' ? 'Okunmadı olarak işaretle' : 'Mark as unread'}
+                          style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                          onClick={e => {
+                            e.stopPropagation();
+                            markMailAsUnread(mail);
+                            toast.info(language === 'tr' ? 'Mesaj okunmadı olarak işaretlendi!' : 'Message marked as unread!', {
                               position: 'top-right',
                               autoClose: 2500,
                               hideProgressBar: false,
@@ -1216,42 +1418,69 @@ const WorkOrdersManagementPage = () => {
                               draggable: true,
                               theme: 'colored',
                             });
-                            return prev.filter(id => id !== mail.id);
-                          });
-                        }}
-                      >
-                        <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
-                      </button>
-                      <button
-                        className={styles.markAsUnreadBtn}
-                        title={language === 'tr' ? 'Tekrar Unread\'e Taşı' : 'Return to Unread'}
-                        style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                        onClick={e => {
-                          e.stopPropagation();
-                          setHiddenMails(prev => {
-                            toast.info(language === 'tr' ? 'Mesaj okunmamışlara taşındı!' : 'Message returned to unread!', {
-                              position: 'top-right',
-                              autoClose: 2500,
-                              hideProgressBar: false,
-                              closeOnClick: true,
-                              pauseOnHover: true,
-                              draggable: true,
-                              theme: 'colored',
-                            });
-                            return prev.filter(id => id !== mail.id);
-                          });
-                          markMailAsUnread(mail);
-                        }}
-                      >
-                        <FiCornerUpLeft style={{ color: '#ef4444', fontSize: 22 }} />
-                      </button>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                          }}
+                        >
+                          <FiCornerUpLeft style={{ color: '#1976d2', fontSize: 22 }} />
+                        </button>
+                      )}
+                      {/* In hidden tab: mark as read button */}
+                      {mailTab === 'hidden' && (
+                        <>
+                          <button
+                            className={styles.markAsUnreadBtn}
+                            title={language === 'tr' ? 'Okundu olarak işaretle' : 'Mark as read'}
+                            style={{ position: 'absolute', bottom: 12, right: 14, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                            onClick={e => {
+                              e.stopPropagation();
+                              markMailAsRead(mail);
+                              setHiddenMails(prev => {
+                                toast.info(language === 'tr' ? 'Mesaj okundu ve gizlilerden çıkarıldı!' : 'Message marked as read and removed from hidden!', {
+                                  position: 'top-right',
+                                  autoClose: 2500,
+                                  hideProgressBar: false,
+                                  closeOnClick: true,
+                                  pauseOnHover: true,
+                                  draggable: true,
+                                  theme: 'colored',
+                                });
+                                return prev.filter(id => id !== mail.id);
+                              });
+                            }}
+                          >
+                            <FiCheckCircle style={{ color: '#22c55e', fontSize: 22 }} />
+                          </button>
+                          <button
+                            className={styles.markAsUnreadBtn}
+                            title={language === 'tr' ? 'Tekrar Unread\'e Taşı' : 'Return to Unread'}
+                            style={{ position: 'absolute', bottom: 12, right: 48, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                            onClick={e => {
+                              e.stopPropagation();
+                              setHiddenMails(prev => {
+                                toast.info(language === 'tr' ? 'Mesaj okunmamışlara taşındı!' : 'Message returned to unread!', {
+                                  position: 'top-right',
+                                  autoClose: 2500,
+                                  hideProgressBar: false,
+                                  closeOnClick: true,
+                                  pauseOnHover: true,
+                                  draggable: true,
+                                  theme: 'colored',
+                                });
+                                return prev.filter(id => id !== mail.id);
+                              });
+                              markMailAsUnread(mail);
+                            }}
+                          >
+                            <FiCornerUpLeft style={{ color: '#ef4444', fontSize: 22 }} />
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </>
+        )}
       </div>
       {/* Login modal if not logged in */}
       {showLoginModal && (
@@ -1447,7 +1676,7 @@ const WorkOrdersManagementPage = () => {
               {language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'}
             </h3>
           </div>
-          {/* Responsive grid */}
+          {/* Responsive grid for current page */}
           <div
             style={{
               display: 'grid',
@@ -1458,7 +1687,7 @@ const WorkOrdersManagementPage = () => {
               maxWidth: '100%',
             }}
           >
-            {extraFieldColumns.map(col => (
+            {(extraFieldsPage === 1 ? page1Fields : page2Fields).map(col => (
               <div
                 key={col.key}
                 style={{
@@ -1478,7 +1707,7 @@ const WorkOrdersManagementPage = () => {
                 <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
                   {col.label[language]}
                 </label>
-                            <input
+                <input
                   type={col.type}
                   value={extraFieldsDraft[col.key] || ''}
                   disabled={!extraFieldsEditMode}
@@ -1498,11 +1727,48 @@ const WorkOrdersManagementPage = () => {
                     transition: 'border 0.2s, background 0.2s, box-shadow 0.2s',
                     fontWeight: 600,
                   }}
-                            />
-                          </div>
-                        ))}
-                        </div>
-          {/* Button group */}
+                />
+              </div>
+            ))}
+          </div>
+          {/* Stepper navigation */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 32 }}>
+            <button
+              onClick={() => setExtraFieldsPage(1)}
+              disabled={extraFieldsPage === 1}
+              style={{
+                background: extraFieldsPage === 1 ? '#dbeafe' : '#2563eb',
+                color: extraFieldsPage === 1 ? '#64748b' : '#fff',
+                fontWeight: 700,
+                fontSize: 16,
+                padding: '10px 32px',
+                borderRadius: 10,
+                border: 'none',
+                cursor: extraFieldsPage === 1 ? 'default' : 'pointer',
+                transition: 'background 0.2s',
+              }}
+            >
+              {language === 'tr' ? 'Sayfa 1' : 'Page 1'}
+            </button>
+            <button
+              onClick={() => setExtraFieldsPage(2)}
+              disabled={extraFieldsPage === 2}
+              style={{
+                background: extraFieldsPage === 2 ? '#dbeafe' : '#2563eb',
+                color: extraFieldsPage === 2 ? '#64748b' : '#fff',
+                fontWeight: 700,
+                fontSize: 16,
+                padding: '10px 32px',
+                borderRadius: 10,
+                border: 'none',
+                cursor: extraFieldsPage === 2 ? 'default' : 'pointer',
+                transition: 'background 0.2s',
+              }}
+            >
+              {language === 'tr' ? 'Sayfa 2' : 'Page 2'}
+            </button>
+          </div>
+          {/* Button group (edit/save/cancel) remains at the bottom as before */}
           <div style={{
             display: 'flex',
             gap: 20,
@@ -1530,7 +1796,7 @@ const WorkOrdersManagementPage = () => {
                 onClick={() => setExtraFieldsEditMode(true)}
               >
                 <FiEdit style={{ fontSize: 20 }} /> {language === 'tr' ? 'Düzenle' : 'Edit'}
-                          </button>
+              </button>
             ) : (
               <>
                 <button
@@ -1553,7 +1819,7 @@ const WorkOrdersManagementPage = () => {
                   }}
                 >
                   <FiXCircle style={{ fontSize: 19 }} /> {language === 'tr' ? 'Vazgeç' : 'Cancel'}
-                          </button>
+                </button>
                 <button
                   className={styles.saveButton}
                   style={{
@@ -1582,10 +1848,10 @@ const WorkOrdersManagementPage = () => {
                 >
                   <FiCheckCircle style={{ fontSize: 20 }} /> {language === 'tr' ? 'Kaydet' : 'Save'}
                 </button>
-                      </>
-                    )}
-                </div>
-              </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {/* 3. Ana tablo */}
@@ -2054,6 +2320,139 @@ const WorkOrdersManagementPage = () => {
                 margin: 0,
               }}
             />
+          </div>
+        </div>
+      )}
+      {/* Edit Modal */}
+      {isEditMode && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent} style={{ minWidth: 420, maxWidth: 650, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
+              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{language === 'tr' ? 'İş Emri Düzenle' : 'Edit Work Order'}</h2>
+              <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
+                <FiX />
+              </button>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+              <form onSubmit={handleEditSave} className={styles.processMailForm} 
+                style={{ 
+                  marginTop: 8, 
+                  background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
+                  borderRadius: 18, 
+                  padding: '32px 32px 28px 32px', 
+                  width: '100%', 
+                  boxShadow: '0 4px 32px rgba(30,41,59,0.10)',
+                  border: '1.5px solid #e0e7ef',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 18,
+                  alignItems: 'stretch',
+                  minWidth: 0
+                }}
+              >
+                {editFormStep === 1 && (
+                  <>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                      {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
+                        <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                          {col === "quoteNo" ? (
+                            <input
+                              name="quoteNo"
+                              value={editFormData.quoteNo}
+                              readOnly
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
+                            />
+                          ) : (
+                            <input
+                              name={col}
+                              value={editFormData[col] || ''}
+                              onChange={handleEditFormChange}
+                              placeholder={t[col]}
+                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
+                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={handleEditCancel}>
+                        {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+                      </button>
+                      <button type="button" className={styles.saveButton} style={{ background:'#2563eb', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(2)}>
+                        {language === 'tr' ? 'İlerle' : 'Next'}
+                      </button>
+                    </div>
+                  </>
+                )}
+                {editFormStep === 2 && (
+                  <>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                      {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate", "status"].map(col => {
+                        const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
+                        return (
+                          <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                            <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                            {col === "drawingNo" ? (
+                              <>
+                                <input
+                                  name="drawingNo"
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/jpg"
+                                  onChange={e => {
+                                    const file = e.target.files[0];
+                                    setEditFormData(prev => ({ ...prev, drawingNo: file }));
+                                  }}
+                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                                />
+                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
+                                  <img
+                                    src={URL.createObjectURL(editFormData.drawingNo)}
+                                    alt="Preview"
+                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
+                                    onClick={() => setOverlayImageUrl(URL.createObjectURL(editFormData.drawingNo))}
+                                  />
+                                ) : editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) ? (
+                                  <img
+                                    src={editFormData.drawingNo}
+                                    alt="Preview"
+                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
+                                    onClick={() => setOverlayImageUrl(editFormData.drawingNo)}
+                                  />
+                                ) : null}
+                              </>
+                            ) : col === 'status' ? (
+                              <select name="status" value={editFormData.status || ''} onChange={handleEditFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}>
+                                <option value="0">{t.statusNotApproved}</option>
+                                <option value="1">{t.statusApproved}</option>
+                                <option value="2">{t.statusCompleted}</option>
+                              </select>
+                            ) : (
+                              <input
+                                name={col}
+                                value={editFormData[col] || ''}
+                                onChange={handleEditFormChange}
+                                placeholder={t[col]}
+                                type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
+                                {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
+                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
+                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(1)}>
+                        {language === 'tr' ? 'Geri' : 'Back'}
+                      </button>
+                      <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
+                    </div>
+                  </>
+                )}
+              </form>
+            </div>
           </div>
         </div>
       )}

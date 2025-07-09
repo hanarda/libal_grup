@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { executeQuery } from '../db/stajconfig.js';
 
 const router = express.Router();
 
@@ -33,6 +34,116 @@ router.post('/upload-drawing', upload.single('drawing'), (req, res) => {
     fileName: req.file.filename,
     filePath: `/uploads/${req.file.filename}`
   });
+});
+
+// GET /api/order-mail-management/list
+router.get('/list', async (req, res) => {
+  try {
+    const result = await executeQuery('SELECT * FROM OrderMails', {}, 'OrderMailManagement - Get all order mails');
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({ error: 'Veritabanı hatası', details: error.message });
+  }
+});
+
+// OrderMail ekleme
+router.post('/add', async (req, res) => {
+  const {
+    quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
+    first_delivery_date, revised_delivery, company_name, product_name, part_code,
+    drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
+    dollar_rate, pound_rate, status
+  } = req.body;
+
+  try {
+    const result = await executeQuery(
+      `INSERT INTO OrderMails (
+        quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
+        first_delivery_date, revised_delivery, company_name, product_name, part_code,
+        drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
+        dollar_rate, pound_rate, status
+      ) VALUES (
+        @quote_no, @quote_date, @delivery_date, @document_no, @project_no, @customer_project_no,
+        @first_delivery_date, @revised_delivery, @company_name, @product_name, @part_code,
+        @drawing_no, @libal_code, @quantity, @batch_qty, @shortcut, @date, @euro_rate,
+        @dollar_rate, @pound_rate, @status
+      )`,
+      {
+        quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
+        first_delivery_date, revised_delivery, company_name, product_name, part_code,
+        drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
+        dollar_rate, pound_rate, status
+      },
+      'OrderMailManagement - Add order mail'
+    );
+    res.status(201).json({ message: 'OrderMail başarıyla eklendi!' });
+  } catch (error) {
+    res.status(500).json({ error: 'Kayıt eklenemedi', details: error.message });
+  }
+});
+
+// OrderMail güncelleme
+router.put('/update/:id', async (req, res) => {
+  const id = req.params.id;
+  const {
+    quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
+    first_delivery_date, revised_delivery, company_name, product_name, part_code,
+    drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
+    dollar_rate, pound_rate, status
+  } = req.body;
+
+  try {
+    const result = await executeQuery(
+      `UPDATE OrderMails SET
+        quote_no = @quote_no,
+        quote_date = @quote_date,
+        delivery_date = @delivery_date,
+        document_no = @document_no,
+        project_no = @project_no,
+        customer_project_no = @customer_project_no,
+        first_delivery_date = @first_delivery_date,
+        revised_delivery = @revised_delivery,
+        company_name = @company_name,
+        product_name = @product_name,
+        part_code = @part_code,
+        drawing_no = @drawing_no,
+        libal_code = @libal_code,
+        quantity = @quantity,
+        batch_qty = @batch_qty,
+        shortcut = @shortcut,
+        date = @date,
+        euro_rate = @euro_rate,
+        dollar_rate = @dollar_rate,
+        pound_rate = @pound_rate,
+        status = @status
+      WHERE id = @id`,
+      {
+        id, quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
+        first_delivery_date, revised_delivery, company_name, product_name, part_code,
+        drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
+        dollar_rate, pound_rate, status
+      },
+      'OrderMailManagement - Update order mail'
+    );
+    res.json({ message: 'OrderMail başarıyla güncellendi!' });
+  } catch (error) {
+    res.status(500).json({ error: 'Kayıt güncellenemedi', details: error.message });
+  }
+});
+
+// OrderMail silme
+router.delete('/delete/:id', async (req, res) => {
+  const id = req.params.id;
+  try {
+    const result = await executeQuery(
+      `DELETE FROM OrderMails WHERE id = @id`,
+      { id },
+      'OrderMailManagement - Delete order mail'
+    );
+    res.json({ message: 'OrderMail başarıyla silindi!' });
+  } catch (error) {
+    res.status(500).json({ error: 'Kayıt silinemedi', details: error.message });
+  }
 });
 
 export default router;

@@ -25,7 +25,7 @@ import rawMaterialConfirmationRouter from './routes/rawMaterialConfirmation.js';
 import orderMailManagementRoutes from './routes/orderMailManagement.js';
 // Measure types and form names are now handled in rawMaterialConfirmation.js
 
-import { poolConnect } from './db/config.js';
+import { poolConnect } from './db/stajconfig.js';
 import fs from 'fs';
 
 // Initialize environment variables
