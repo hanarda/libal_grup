@@ -1458,50 +1458,65 @@ const WorkOrdersManagementPage = () => {
               maxWidth: '100%',
             }}
           >
-            {extraFieldColumns.map(col => (
-              <div
-                key={col.key}
-                style={{
-                  background: '#fff',
-                  borderRadius: 16,
-                  boxShadow: extraFieldsEditMode ? '0 4px 24px rgba(37,99,235,0.13)' : '0 2px 10px rgba(30,41,59,0.07)',
-                  padding: '22px 18px 18px 18px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                  border: extraFieldsEditMode ? '2px solid #2563eb' : '2px solid #e0e7ef',
-                  transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
-                  transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
-                  minWidth: 0,
-                }}
-              >
-                <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
-                  {col.label[language]}
-                </label>
-                            <input
-                  type={col.type}
-                  value={extraFieldsDraft[col.key] || ''}
-                  disabled={!extraFieldsEditMode}
-                  placeholder={col.label[language]}
-                  onChange={e =>
-                    setExtraFieldsDraft(draft => ({ ...draft, [col.key]: e.target.value }))
+            {(() => {
+              // Sadece yuvarlak, kare, lama, boru için özel gizleme kuralı uygula
+              const specialKeys = ['yuvarlak', 'kare', 'lama', 'boru'];
+              // Hangi inputa değer girilmiş?
+              const filledKey = specialKeys.find(key => !!extraFieldsDraft[key]);
+              return extraFieldColumns
+                .filter(col => {
+                  // Eğer yuvarlak/kare/lama/boru'dan biri doluysa, sadece o gösterilsin, diğerleri gizlensin
+                  if (specialKeys.includes(col.key) && filledKey) {
+                    return col.key === filledKey;
                   }
-                  style={{
-                    borderRadius: 10,
-                    border: extraFieldsEditMode ? '2px solid #2563eb' : '1.5px solid #d1d5db',
-                    padding: '14px 16px',
-                    fontSize: 16,
-                    background: extraFieldsEditMode ? '#e0e7ef' : '#f3f4f6',
-                    color: '#1e293b',
-                    outline: 'none',
-                    boxShadow: extraFieldsEditMode ? '0 2px 8px rgba(37,99,235,0.08)' : '0 1px 4px rgba(30,41,59,0.04)',
-                    transition: 'border 0.2s, background 0.2s, box-shadow 0.2s',
-                    fontWeight: 600,
-                  }}
-                            />
-                          </div>
-                        ))}
-                        </div>
+                  // Diğer alanlar her zaman gösterilsin
+                  return true;
+                })
+                .map(col => (
+                  <div
+                    key={col.key}
+                    style={{
+                      background: '#fff',
+                      borderRadius: 16,
+                      boxShadow: extraFieldsEditMode ? '0 4px 24px rgba(37,99,235,0.13)' : '0 2px 10px rgba(30,41,59,0.07)',
+                      padding: '22px 18px 18px 18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                      border: extraFieldsEditMode ? '2px solid #2563eb' : '2px solid #e0e7ef',
+                      transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
+                      transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
+                      minWidth: 0,
+                    }}
+                  >
+                    <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
+                      {col.label[language]}
+                    </label>
+                    <input
+                      type={col.type}
+                      value={extraFieldsDraft[col.key] || ''}
+                      disabled={!extraFieldsEditMode}
+                      placeholder={col.label[language]}
+                      onChange={e =>
+                        setExtraFieldsDraft(draft => ({ ...draft, [col.key]: e.target.value }))
+                      }
+                      style={{
+                        borderRadius: 10,
+                        border: extraFieldsEditMode ? '2px solid #2563eb' : '1.5px solid #d1d5db',
+                        padding: '14px 16px',
+                        fontSize: 16,
+                        background: extraFieldsEditMode ? '#e0e7ef' : '#f3f4f6',
+                        color: '#1e293b',
+                        outline: 'none',
+                        boxShadow: extraFieldsEditMode ? '0 2px 8px rgba(37,99,235,0.08)' : '0 1px 4px rgba(30,41,59,0.04)',
+                        transition: 'border 0.2s, background 0.2s, box-shadow 0.2s',
+                        fontWeight: 600,
+                      }}
+                    />
+                  </div>
+                ));
+            })()}
+            </div>
           {/* Button group */}
           <div style={{
             display: 'flex',
