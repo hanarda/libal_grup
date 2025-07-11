@@ -48,12 +48,9 @@ router.get('/list', async (req, res) => {
 
 // OrderMail ekleme
 router.post('/add', async (req, res) => {
-  const {
-    quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
-    first_delivery_date, revised_delivery, company_name, product_name, part_code,
-    drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
-    dollar_rate, pound_rate, status
-  } = req.body;
+  const body = req.body;
+  const MaterialTypeId = body.MaterialTypeId;
+  // Diğer alanlar zaten body'de var
 
   try {
     const result = await executeQuery(
@@ -61,19 +58,14 @@ router.post('/add', async (req, res) => {
         quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
         first_delivery_date, revised_delivery, company_name, product_name, part_code,
         drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
-        dollar_rate, pound_rate, status
+        dollar_rate, pound_rate, status, MaterialTypeId
       ) VALUES (
         @quote_no, @quote_date, @delivery_date, @document_no, @project_no, @customer_project_no,
         @first_delivery_date, @revised_delivery, @company_name, @product_name, @part_code,
         @drawing_no, @libal_code, @quantity, @batch_qty, @shortcut, @date, @euro_rate,
-        @dollar_rate, @pound_rate, @status
+        @dollar_rate, @pound_rate, @status, @MaterialTypeId
       )`,
-      {
-        quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
-        first_delivery_date, revised_delivery, company_name, product_name, part_code,
-        drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
-        dollar_rate, pound_rate, status
-      },
+      { ...body, MaterialTypeId },
       'OrderMailManagement - Add order mail'
     );
     res.status(201).json({ message: 'OrderMail başarıyla eklendi!' });
@@ -85,12 +77,9 @@ router.post('/add', async (req, res) => {
 // OrderMail güncelleme
 router.put('/update/:id', async (req, res) => {
   const id = req.params.id;
-  const {
-    quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
-    first_delivery_date, revised_delivery, company_name, product_name, part_code,
-    drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
-    dollar_rate, pound_rate, status
-  } = req.body;
+  const body = req.body;
+  const MaterialTypeId = body.MaterialTypeId;
+  // Diğer alanlar zaten body'de var
 
   try {
     const result = await executeQuery(
@@ -115,14 +104,29 @@ router.put('/update/:id', async (req, res) => {
         euro_rate = @euro_rate,
         dollar_rate = @dollar_rate,
         pound_rate = @pound_rate,
-        status = @status
+        status = @status,
+        OrigMat = @OrigMat,
+        Process = @Process,
+        Alternative = @Alternative,
+        Suggestion = @Suggestion,
+        Section = @Section,
+        DrawType = @DrawType,
+        WallThick = @WallThick,
+        Weight = @Weight,
+        PieceQty = @PieceQty,
+        TotalQty = @TotalQty,
+        PriceEuro = @PriceEuro,
+        PriceTRY = @PriceTRY,
+        PurchasePrice = @PurchasePrice,
+        QuoteLink = @QuoteLink,
+        Volume = @Volume,
+        ProcWeight = @ProcWeight,
+        ChipWeight = @ChipWeight,
+        GrossAmount = @GrossAmount,
+        NetAmount = @NetAmount,
+        MaterialTypeId = @MaterialTypeId
       WHERE id = @id`,
-      {
-        id, quote_no, quote_date, delivery_date, document_no, project_no, customer_project_no,
-        first_delivery_date, revised_delivery, company_name, product_name, part_code,
-        drawing_no, libal_code, quantity, batch_qty, shortcut, date, euro_rate,
-        dollar_rate, pound_rate, status
-      },
+      { ...body, id, MaterialTypeId },
       'OrderMailManagement - Update order mail'
     );
     res.json({ message: 'OrderMail başarıyla güncellendi!' });
@@ -135,12 +139,19 @@ router.put('/update/:id', async (req, res) => {
 router.delete('/delete/:id', async (req, res) => {
   const id = req.params.id;
   try {
-    const result = await executeQuery(
+    // 1. MaterialPropertyValues tablosundan sil
+    await executeQuery(
+      `DELETE FROM MaterialPropertyValues WHERE quoteId = @id`,
+      { id },
+      'OrderMailManagement - Delete related material property values'
+    );
+    // 2. OrderMails tablosundan sil
+    await executeQuery(
       `DELETE FROM OrderMails WHERE id = @id`,
       { id },
       'OrderMailManagement - Delete order mail'
     );
-    res.json({ message: 'OrderMail başarıyla silindi!' });
+    res.json({ message: 'OrderMail ve ilişkili property value kayıtları başarıyla silindi!' });
   } catch (error) {
     res.status(500).json({ error: 'Kayıt silinemedi', details: error.message });
   }
