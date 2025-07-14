@@ -3,7 +3,7 @@ import suppliersRoutes from './suppliers.js';
 import customersRoutes from './customers.js';
 import rawMaterialsRoutes from './raw-materials.js';
 import rawMaterialManagementRoutes from './rawMaterialManagement.js';
-import machineManagementRoutes from './machineManagement.jz';
+import machineManagementRoutes from './machineManagement.js';
 import orderMailManagementRoutes from './orderMailManagement.js';
 
 const router = express.Router();
