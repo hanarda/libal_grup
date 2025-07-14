@@ -1159,6 +1159,37 @@ const WorkOrdersManagementPage = () => {
         return out;
       };
       const payload = toSnake(editFormData);
+      // --- EKSTRA ALANLARI DA EKLE ---
+      const extraMap = {
+        orjMalz: 'OrigMat',
+        islem: 'Process',
+        alternatif: 'Alternative',
+        oneri: 'Suggestion',
+        kesit: 'Section',
+        cekmeTipi: 'DrawType',
+        yuvarlak: 'Round',
+        kare: 'Square',
+        lama: 'FlatBar',
+        boru: 'Pipe',
+        etKal: 'WallThick',
+        agirlik: 'Weight',
+        parcaAdet: 'PieceQty',
+        toplamMiktar: 'TotalQty',
+        fiyatEuro: 'PriceEuro',
+        fiyatTL: 'PriceTRY',
+        alisFiyat: 'PurchasePrice',
+        teklifLink: 'QuoteLink',
+        hacim: 'Volume',
+        islenmisAgirlik: 'ProcWeight',
+        talasAgirlik: 'ChipWeight',
+        hamTutar: 'GrossAmount',
+        netTutar: 'NetAmount',
+      };
+      Object.keys(extraMap).forEach(k => {
+        let v = editFormData[k];
+        if (v === '' || v === undefined) v = null;
+        payload[extraMap[k]] = v;
+      });
       // PUT isteği ile güncelle
       await axios.put(`/api/order-mail-management/update/${editFormData.ID}`, payload);
       toast.success(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated', {
