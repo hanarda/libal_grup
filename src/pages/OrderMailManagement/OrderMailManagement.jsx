@@ -1155,7 +1155,7 @@ const WorkOrdersManagementPage = () => {
           out[map[k]] = v || null;
         });
         // MaterialTypeId'yi ekle
-        out['MaterialTypeId'] = selectedMaterialTypeId || null;
+        out['MaterialTypeId'] = selectedGridMaterialTypeId || null;
         return out;
       };
       const payload = toSnake(editFormData);
@@ -1435,7 +1435,7 @@ const WorkOrdersManagementPage = () => {
       payload[extraMap[k]] = v;
     });
     // MaterialTypeId'yi ekle
-    payload.MaterialTypeId = selectedGridMaterialTypeId || null;
+    payload.MaterialTypeId = selectedGridMaterialTypeId || (selectedWorkOrder && selectedWorkOrder.MaterialTypeId);
     try {
       await axios.put(`/api/order-mail-management/update/${id}`, payload);
       // --- DİNAMİK PROPERTY DEĞERLERİNİ KAYDET ---
