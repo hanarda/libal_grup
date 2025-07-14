@@ -396,7 +396,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update machine
-router.put('/:id', async (req, res) => {
+router.put('/:id', async (re, res) => {
   try {
     const { id } = req.params;
     const {
