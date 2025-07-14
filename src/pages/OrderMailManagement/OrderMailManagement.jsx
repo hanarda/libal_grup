@@ -1065,7 +1065,28 @@ const WorkOrdersManagementPage = () => {
 
   // Edit mode başlat
   const handleEditClick = () => {
-    setEditFormData(selectedWorkOrder ? { ...selectedWorkOrder } : null);
+    if (selectedWorkOrder) {
+      // Tarih alanlarını yyyy-MM-dd formatına çevir
+      const formatDate = (val) => {
+        if (!val) return '';
+        // Eğer zaten yyyy-MM-dd ise dokunma
+        if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+        // Eğer Date objesi ise
+        if (val instanceof Date) return val.toISOString().slice(0, 10);
+        // Eğer string ise ve uzun ise (ör: 2024-06-09T00:00:00.000Z)
+        if (typeof val === 'string' && val.length >= 10) return val.slice(0, 10);
+        return val;
+      };
+      setEditFormData({
+        ...selectedWorkOrder,
+        quoteDate: formatDate(selectedWorkOrder.quoteDate),
+        deliveryDate: formatDate(selectedWorkOrder.deliveryDate),
+        firstDeliveryDate: formatDate(selectedWorkOrder.firstDeliveryDate),
+        date: formatDate(selectedWorkOrder.date),
+      });
+    } else {
+      setEditFormData(null);
+    }
     setEditFormStep(1);
     setIsEditMode(true);
   };
