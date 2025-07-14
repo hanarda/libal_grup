@@ -1,5 +1,5 @@
 import express from 'express';
-import {pool} from '../db/stajconfig.js';
+import {pool} from './db/stajconfig.js';
 import sql from 'mssql';
 import {nanoid} from 'nanoid';
 

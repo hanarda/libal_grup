@@ -6,7 +6,7 @@ const router = express.Router();
 
 // Define valid sortable columns to prevent SQL injection in ORDER BY
 const validSortColumns = {
-  ID: 'o.[ID]',
+  ID: 'o.[Id]',
   orderNo: 'o.[orderNo]',
   customerID: 'o.[customerID]',
   customerTitle: 'c.[customerTitle]',
