@@ -1512,7 +1512,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // Seçili iş emri değiştiğinde MaterialTypeId'yi select'e yansıt
   useEffect(() => {
-    if (selectedWorkOrder && selectedWorkOrder.MaterialTypeId) {
+    if (selectedWorkOrder && selectedWorkOrder.MaterialTypeId !== undefined && selectedWorkOrder.MaterialTypeId !== null) {
       setSelectedGridMaterialTypeId(String(selectedWorkOrder.MaterialTypeId));
     } else {
       setSelectedGridMaterialTypeId('');
@@ -1982,7 +1982,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     <select
                       value={selectedGridMaterialTypeId}
                       onChange={e => setSelectedGridMaterialTypeId(e.target.value)}
-                      disabled={!extraFieldsEditMode}
                       style={{ borderRadius: 10, border: '2px solid #2563eb', padding: '10px 16px', fontSize: 16, background: '#f3f4f6', color: '#1e293b', outline: 'none', fontWeight: 600 }}
                     >
                       <option value="">{language === 'tr' ? 'Seçiniz' : 'Select'}</option>
@@ -1995,7 +1994,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     </button>
                   </div>
                   {showAddMaterialType && (
-                    <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
+                    <div style={{ marginTop: 8, display: 'flex', gap: 6 , width: 250}}>
                       <input
                         type="text"
                         value={newMaterialTypeName}
