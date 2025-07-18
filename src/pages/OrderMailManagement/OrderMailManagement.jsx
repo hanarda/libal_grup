@@ -28,7 +28,7 @@ const translations = {
     // 21 Column headers
     quoteNo: "Quote No",
     quoteDate: "Quote Date",
-    deliveryDate: "Delivery Date",
+    deadline: "Deadline",
     documentNo: "Document No",
     projectNo: "Project No",
     customerProjectNo: "Customer Project No",
@@ -50,7 +50,7 @@ const translations = {
     // Filter placeholders
     quoteNoFilter: "Quote No...",
     quoteDateFilter: "Quote Date...",
-    deliveryDateFilter: "Delivery Date...",
+    deadlineFilter: "Deadline...",
     documentNoFilter: "Document No...",
     projectNoFilter: "Project No...",
     customerProjectNoFilter: "Customer Project No...",
@@ -75,7 +75,9 @@ const translations = {
     // Status mappings
     statusNotApproved: "Not Approved",
     statusApproved: "Approved", 
-    statusCompleted: "Work Order Completed"
+    statusCompleted: "Work Order Completed",
+    // Table title
+    workOrdersTableTitle: "Work Orders Table"
   },
   tr: {
     pageTitle: "Sipariş Mail Yönetimi",
@@ -95,7 +97,7 @@ const translations = {
     // 21 Column headers
     quoteNo: "Teklif No",
     quoteDate: "Teklif Geliş Tarihi",
-    deliveryDate: "Teslim Tarihi",
+    deadline: "Teslim Tarihi",
     documentNo: "Evrak No",
     projectNo: "Proje No",
     customerProjectNo: "Müşteri Proje No",
@@ -117,7 +119,7 @@ const translations = {
     // Filter placeholders
     quoteNoFilter: "Teklif No...",
     quoteDateFilter: "Teklif Geliş Tarihi...",
-    deliveryDateFilter: "Teslim Tarihi...",
+    deadlineFilter: "Teslim Tarihi...",
     documentNoFilter: "Evrak No...",
     projectNoFilter: "Proje No...",
     customerProjectNoFilter: "Müşteri Proje No...",
@@ -142,13 +144,15 @@ const translations = {
     // Status mappings
     statusNotApproved: "Onaylanmamış",
     statusApproved: "Onaylanmış",
-    statusCompleted: "İş Emri Tamamlanmış"
+    statusCompleted: "İş Emri Tamamlanmış",
+    // Table title
+    workOrdersTableTitle: "İş Emirleri Tablosu"
   }
 };
 
 // Tablo ve formda kullanılacak kolonlar
 const columns = [
-  "quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate", "status"
+  "quoteNo", "quoteDate", "deadline", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "partCode", /*"drawingNo",*/ "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"
 ];
 
 // Helper function to generate pagination items
@@ -243,7 +247,7 @@ function parseMailBody(body) {
     { key: 'companyName', regex: /(?:Firma|Company)\s*[:\-–]?\s*([\w\s\.\-\'\"]+)/i },
     { key: 'productName', regex: /(?:Ürün|Product)\s*[:\-–]?\s*([\w\s\.\-\'\"]+)/i },
     { key: 'quantity', regex: /(?:Miktar|Adet|Quantity)\s*[:\-–]?\s*(\d+)/i },
-    { key: 'deliveryDate', regex: /(?:Teslim Tarihi|Delivery Date)\s*[:\-–]?\s*([\d\-\.\/]+)/i },
+    { key: 'deadline', regex: /(?:Son Tarih|Deadline)\s*[:\-\u2013]?\s*([\d\-\.\/]+)/i },
     { key: 'projectNo', regex: /(?:Proje No|Project No)\s*[:\-–]?\s*([\w\-\/]+)/i },
     { key: 'customerProjectNo', regex: /(?:Müşteri Proje No|Customer Project No)\s*[:\-–]?\s*([\w\-\/]+)/i },
     { key: 'partCode', regex: /(?:Parça Kodu|Part Code)\s*[:\-–]?\s*([\w\-\/]+)/i },
@@ -265,6 +269,86 @@ function parseMailBody(body) {
   }
   return result;
 }
+
+// Yardımcı fonksiyon: HTML'den cid: ile başlayan img'leri temizle
+function removeCidImages(html) {
+  return html.replace(/<img[^>]+src=["']cid:[^"']+["'][^>]*>/gi, '');
+}
+
+// Yardımcı fonksiyon: DD.MM.YYYY -> YYYY-MM-DD
+function fixDateString(val) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  if (/^\d{2}\.\d{2}\.\d{4}$/.test(val)) {
+    const [d, m, y] = val.split('.');
+    return `${y}-${m}-${d}`;
+  }
+  return val;
+}
+
+// Yardımcı fonksiyon: input type='date' için değeri yyyy-MM-dd formatına zorla
+function formatDateInputValue(val) {
+  if (!val) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  if (/^\d{2}\.\d{2}\.\d{4}$/.test(val)) {
+    const [d, m, y] = val.split('.');
+    return `${y}-${m}-${d}`;
+  }
+  // Diğer stringler için Date parse etmeye çalış
+  const dt = new Date(val);
+  if (!isNaN(dt)) return dt.toISOString().slice(0, 10);
+  return '';
+}
+
+// WorkOrdersManagementPage fonksiyonunun başına ekle:
+const toSnake = (obj, selectedMaterialTypeId) => {
+  const map = {
+    quoteNo: 'quote_no',
+    quoteDate: 'quote_date',
+    deadline: 'deadline',
+    documentNo: 'document_no',
+    projectNo: 'project_no',
+    customerProjectNo: 'customer_project_no',
+    firstDeliveryDate: 'first_delivery_date',
+    revisedDelivery: 'revised_delivery',
+    companyName: 'company_name',
+    productName: 'product_name',
+    partCode: 'part_code',
+    drawingNo: 'drawing_no',
+    libalCode: 'libal_code',
+    quantity: 'quantity',
+    batchQty: 'batch_qty',
+    shortcut: 'shortcut',
+    date: 'date',
+    euroRate: 'euro_rate',
+    dollarRate: 'dollar_rate',
+    poundRate: 'pound_rate',
+    status: 'status',
+    materialTypeId: 'MaterialTypeId',
+  };
+  const dateFields = [
+    'quoteDate', 'deadline', 'firstDeliveryDate', 'revisedDelivery', 'date'
+  ];
+  const out = {};
+  Object.keys(map).forEach(k => {
+    let v = obj[k];
+    if (dateFields.includes(k)) {
+      if (!v || v === '' || v === undefined) {
+        v = null;
+      } else if (typeof v === 'string') {
+        v = fixDateString(v);
+        if (v.length > 10) v = v.slice(0, 10);
+      } else if (v instanceof Date) {
+        v = v.toISOString().slice(0, 10);
+      }
+    }
+    if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
+      v = Number(v);
+    }
+    out[map[k]] = v || null;
+  });
+  out['MaterialTypeId'] = selectedMaterialTypeId || null;
+  return out;
+};
 
 const WorkOrdersManagementPage = () => {
   const { language } = useLanguage();
@@ -291,7 +375,7 @@ const WorkOrdersManagementPage = () => {
     CustomerProductCode: false,
     CustomerRevision: false,
     OrderDate: false,
-    DeliveryDate: false,
+    Deadline: false,
     Status: false
   });
   const [columnWidths, setColumnWidths] = useState({
@@ -301,7 +385,7 @@ const WorkOrdersManagementPage = () => {
     CustomerProductCode: 180,
     CustomerRevision: 150,
     OrderDate: 120,
-    DeliveryDate: 120,
+    Deadline: 120,
     Status: 120
   });
   const [emails, setEmails] = useState([]);
@@ -334,7 +418,7 @@ const WorkOrdersManagementPage = () => {
     const map = {
       quote_no: 'quoteNo',
       quote_date: 'quoteDate',
-      delivery_date: 'deliveryDate',
+      deadline: 'deadline',
       document_no: 'documentNo',
       project_no: 'projectNo',
       customer_project_no: 'customerProjectNo',
@@ -408,7 +492,7 @@ const WorkOrdersManagementPage = () => {
     ID: '',
     quoteNo: '',
     quoteDate: '',
-    deliveryDate: '',
+    deadline: '',
     documentNo: '',
     projectNo: '',
     customerProjectNo: '',
@@ -445,30 +529,36 @@ const WorkOrdersManagementPage = () => {
       // Parse body for fields
       const parsed = parseMailBody(processingMail.body);
       const today = new Date().toISOString().slice(0, 10);
+      let companyName = parsed.companyName || processingMail.sender || '';
+      if (companyName.includes('@')) {
+        companyName = companyName.split('@')[1] || '';
+      }
+      companyName = companyName.replace(/^@/, '');
       setFormData({
         ID: '',
         quoteNo: getNextQuoteNo(),
         quoteDate: processingMail.date ? processingMail.date.slice(0, 10) : today,
-        deliveryDate: parsed.deliveryDate || (processingMail.date ? processingMail.date.slice(0, 10) : today),
+        deadline: parsed.deadline || (processingMail.date ? processingMail.date.slice(0, 10) : today),
         documentNo: '',
         projectNo: parsed.projectNo || '',
-        customerProjectNo: parsed.customerProjectNo || '',
+        customerProjectNo: subject || '', // Müşteri proje no mail konusu
         firstDeliveryDate: today,
-        revisedDelivery: today,
-        companyName: parsed.companyName || processingMail.sender || '',
-        productName: parsed.productName || '',
+        revisedDelivery: '', // Revize tarihi null
+        companyName,
+        productName: '', // Mamul adı null
         partCode: parsed.partCode || '',
         drawingNo: parsed.drawingNo || '',
         libalCode: parsed.libalCode || '',
         quantity: parsed.quantity || '',
         batchQty: parsed.batchQty || '',
-        shortcut: parsed.shortcut || '',
+        shortcut: '',
         date: parsed.date || today,
-        euroRate: parsed.euroRate || '',
-        dollarRate: parsed.dollarRate || '',
-        poundRate: parsed.poundRate || '',
-        status: '0',
+        euroRate: '', // null
+        dollarRate: '', // null
+        poundRate: '', // null
+        status: '', // null
       });
+      setDrawings([{ file: null, quantity: 1 }]);
     }
   }, [processingMail]);
 
@@ -484,126 +574,54 @@ const WorkOrdersManagementPage = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      let drawingNoValue = formData.drawingNo;
-      if (drawingNoValue && typeof drawingNoValue === 'object' && drawingNoValue instanceof File) {
-        drawingNoValue = URL.createObjectURL(drawingNoValue);
-      }
-    const newWorkOrder = {
-      ...formData,
-        drawingNo: drawingNoValue,
-      ID: workOrders.length > 0 ? Math.max(...workOrders.map(w => Number(w.ID) || 0)) + 1 : 1,
-    };
-      // setWorkOrders(prev => [...prev, newWorkOrder]); // Artık local ekleme yok
-      // setSelectedWorkOrderId(newWorkOrder.ID); // Ekleme sonrası tabloyu tekrar yükleyeceğiz
-      // --- BACKEND'E KAYDET ---
-      // Alan isimlerini snake_case'e çevir
-      const toSnake = (obj) => {
-        const map = {
-          quoteNo: 'quote_no',
-          quoteDate: 'quote_date',
-          deliveryDate: 'delivery_date',
-          documentNo: 'document_no',
-          projectNo: 'project_no',
-          customerProjectNo: 'customer_project_no',
-          firstDeliveryDate: 'first_delivery_date',
-          revisedDelivery: 'revised_delivery',
-          companyName: 'company_name',
-          productName: 'product_name',
-          partCode: 'part_code',
-          drawingNo: 'drawing_no',
-          libalCode: 'libal_code',
-          quantity: 'quantity',
-          batchQty: 'batch_qty',
-          shortcut: 'shortcut',
-          date: 'date',
-          euroRate: 'euro_rate',
-          dollarRate: 'dollar_rate',
-          poundRate: 'pound_rate',
-          status: 'status',
-          materialTypeId: 'MaterialTypeId',
-        };
-        const out = {};
-        Object.keys(map).forEach(k => {
-          let v = obj[k];
-          // Tarihleri string olarak gönder
-          if (k.toLowerCase().includes('date')) {
-            if (!v || v === '' || v === undefined) {
-              v = null;
-            } else if (typeof v === 'string' && v.length > 10) {
-              v = v.slice(0, 10);
-            } else if (v instanceof Date) {
-              v = v.toISOString().slice(0, 10);
-            }
-          }
-          // Sayıları number olarak gönder
-          if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
-            v = Number(v);
-          }
-          out[map[k]] = v || null;
-        });
-        // MaterialTypeId'yi ekle
-        out['MaterialTypeId'] = selectedMaterialTypeId || null;
-        return out;
-      };
-      const payload = toSnake(formData);
-      // drawingNo dosya ise, önce upload et, sonra path'i gönder
-      if (formData.drawingNo && typeof formData.drawingNo === 'object' && formData.drawingNo instanceof File) {
-        const uploadData = new FormData();
-        uploadData.append('drawing', formData.drawingNo);
-        try {
+      // 1. Tüm drawings dosyalarını upload et ve filePath al
+      const uploadedDrawings = [];
+      for (const d of drawings) {
+        if (d.file) {
+          const uploadData = new FormData();
+          uploadData.append('drawing', d.file);
           const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, {
             headers: { 'Content-Type': 'multipart/form-data' },
           });
           if (uploadRes.data && uploadRes.data.filePath) {
-            payload.drawing_no = uploadRes.data.filePath;
+            uploadedDrawings.push({
+              drawing_no: d.file.name,
+              drawing_path: uploadRes.data.filePath,
+              quantity: d.quantity || 1
+            });
           }
-        } catch (uploadErr) {
-          toast.error(language === 'tr' ? 'Çizim dosyası yüklenemedi!' : 'Drawing upload failed!', {
-            position: 'top-right',
-            autoClose: 3000,
-            theme: 'colored',
-          });
         }
       }
-      // Asıl kaydı gönder
-      try {
-        console.log('OrderMail SQL kaydı için gönderilen payload:', payload);
-        const apiRes = await axios.post('/api/order-mail-management/add', payload);
-        console.log('OrderMail SQL backend response:', apiRes.data);
-        // Ekleme sonrası tabloyu tekrar SQL'den çek
-        await fetchWorkOrders();
-      } catch (apiErr) {
-        let errMsg = (apiErr.response && apiErr.response.data && apiErr.response.data.details) ? apiErr.response.data.details : (apiErr.message || '');
-        toast.error((language === 'tr' ? 'SQL tabloya kaydedilemedi! ' : 'Could not save to SQL table! ') + errMsg, {
-          position: 'top-right',
-          autoClose: 4000,
-          theme: 'colored',
-        });
-        console.error('OrderMail SQL ekleme hatası:', errMsg, apiErr);
-      }
-      // --- LOCAL MAIL SİLME ---
-      if (processingMail) {
-        setAllMails(prev => {
-          const updated = prev.filter(m => m.id !== processingMail.id);
-          localStorage.setItem('orderMails', JSON.stringify(updated));
-          return updated;
-        });
-        // Maili okundu olarak işaretle (hem sitede hem Outlook'ta)
+      // 2. Form verisini backend'e gönder
+      const payload = toSnake({
+        ...formData,
+        status: null,
+        revisedDelivery: null,
+        euroRate: null,
+        dollarRate: null,
+        poundRate: null,
+        productName: null,
+      }, selectedMaterialTypeId);
+      payload.drawings = uploadedDrawings;
+      // Backend'e gönder
+      await axios.post('/api/order-mail-management/add', payload);
+      await fetchWorkOrders();
+      if (processingMail && !processingMail.isRead) {
         await markMailAsRead(processingMail);
       }
-    setProcessingMail(null);
-    setShowProcessForm(false);
-    setFormStep(1);
-    toast.success(language === 'tr' ? 'Kayıt başarıyla tamamlandı!' : 'Saved successfully!', {
-      position: 'top-right',
-      autoClose: 2500,
-      hideProgressBar: false,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      progress: undefined,
-      theme: 'colored',
-    });
+      setProcessingMail(null);
+      setShowProcessForm(false);
+      setFormStep(1);
+      toast.success(language === 'tr' ? 'Kayıt başarıyla tamamlandı!' : 'Saved successfully!', {
+        position: 'top-right',
+        autoClose: 2500,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        progress: undefined,
+        theme: 'colored',
+      });
     } catch (err) {
       toast.error(language === 'tr' ? 'Kayıt sırasında hata oluştu!' : 'Error while saving!', {
         position: 'top-right',
@@ -698,14 +716,6 @@ const WorkOrdersManagementPage = () => {
   // Close work order details
   const handleCloseDetails = () => {
     setSelectedWorkOrderId(null);
-  };
-
-  // Map status values to language-sensitive text
-  const getStatusText = (status) => {
-    if (status === "0") return t.statusNotApproved;
-    if (status === "1") return t.statusApproved;
-    if (status === "2") return t.statusCompleted;
-    return status;
   };
 
   // Get status color based on Status field
@@ -1063,29 +1073,48 @@ const WorkOrdersManagementPage = () => {
   const [editFormData, setEditFormData] = useState(null);
   const [editFormStep, setEditFormStep] = useState(1);
 
+  // TCMB'den döviz kurlarını çeken fonksiyon (backend proxy üzerinden)
+  async function fetchTCMBRates() {
+    try {
+      const response = await fetch('/api/tcmb/rates');
+      if (!response.ok) throw new Error('Failed to fetch');
+      return await response.json();
+    } catch (e) {
+      return { EUR: "", USD: "", GBP: "" };
+    }
+  }
+
+  // Euro Rate state'i (Extra Material Info için)
+  const [currentEuroRate, setCurrentEuroRate] = useState('');
+
   // Edit mode başlat
-  const handleEditClick = () => {
+  const handleEditClick = async () => {
     if (selectedWorkOrder) {
       // Tarih alanlarını yyyy-MM-dd formatına çevir
       const formatDate = (val) => {
         if (!val) return '';
-        // Eğer zaten yyyy-MM-dd ise dokunma
         if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
-        // Eğer Date objesi ise
         if (val instanceof Date) return val.toISOString().slice(0, 10);
-        // Eğer string ise ve uzun ise (ör: 2024-06-09T00:00:00.000Z)
         if (typeof val === 'string' && val.length >= 10) return val.slice(0, 10);
         return val;
       };
+      // Döviz kurlarını çek
+      const rates = await fetchTCMBRates();
+      setCurrentEuroRate(rates.EUR); // Euro Rate'i state'e ata
       setEditFormData({
         ...selectedWorkOrder,
         quoteDate: formatDate(selectedWorkOrder.quoteDate),
-        deliveryDate: formatDate(selectedWorkOrder.deliveryDate),
+        deadline: formatDate(selectedWorkOrder.deadline),
         firstDeliveryDate: formatDate(selectedWorkOrder.firstDeliveryDate),
         date: formatDate(selectedWorkOrder.date),
+        revisedDelivery: formatDate(selectedWorkOrder.revisedDelivery),
+        euroRate: rates.EUR,
+        dollarRate: rates.USD,
+        poundRate: rates.GBP,
       });
     } else {
       setEditFormData(null);
+      setCurrentEuroRate('');
     }
     setEditFormStep(1);
     setIsEditMode(true);
@@ -1110,109 +1139,107 @@ const WorkOrdersManagementPage = () => {
   const handleEditSave = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
+    // Eksik olan toSnake fonksiyonunu buraya ekle:
+    const toSnake = (obj, selectedMaterialTypeId) => {
+      const map = {
+        quoteNo: 'quote_no',
+        quoteDate: 'quote_date',
+        deadline: 'deadline',
+        documentNo: 'document_no',
+        projectNo: 'project_no',
+        customerProjectNo: 'customer_project_no',
+        firstDeliveryDate: 'first_delivery_date',
+        revisedDelivery: 'revised_delivery',
+        companyName: 'company_name',
+        productName: 'product_name',
+        partCode: 'part_code',
+        drawingNo: 'drawing_no',
+        libalCode: 'libal_code',
+        quantity: 'quantity',
+        batchQty: 'batch_qty',
+        shortcut: 'shortcut',
+        date: 'date',
+        euroRate: 'euro_rate',
+        dollarRate: 'dollar_rate',
+        poundRate: 'pound_rate',
+        status: 'status',
+        materialTypeId: 'MaterialTypeId',
+      };
+      const dateFields = [
+        'quoteDate', 'deadline', 'firstDeliveryDate', 'revisedDelivery', 'date'
+      ];
+      const out = {};
+      Object.keys(map).forEach(k => {
+        let v = obj[k];
+        if (dateFields.includes(k)) {
+          if (!v || v === '' || v === undefined) {
+            v = null;
+          } else if (typeof v === 'string') {
+            v = fixDateString(v);
+            if (v.length > 10) v = v.slice(0, 10);
+          } else if (v instanceof Date) {
+            v = v.toISOString().slice(0, 10);
+          }
+        }
+        if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
+          v = Number(v);
+        }
+        out[map[k]] = v || null;
+      });
+      out['MaterialTypeId'] = selectedMaterialTypeId || null;
+      return out;
+    };
     try {
-      let drawingNoValue = editFormData.drawingNo;
-      if (drawingNoValue && typeof drawingNoValue === 'object' && drawingNoValue instanceof File) {
-        // Eğer yeni dosya yüklendiyse önce upload et
+      // 1. Yeni eklenen dosyaları upload et
+      const drawingsToUpload = (editFormData.drawings || []).filter(d => d.file && !d.drawing_path);
+      const uploadedDrawings = [];
+      for (const d of drawingsToUpload) {
         const uploadData = new FormData();
-        uploadData.append('drawing', drawingNoValue);
-        try {
-          const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-          });
-          if (uploadRes.data && uploadRes.data.filePath) {
-            drawingNoValue = uploadRes.data.filePath;
-      }
-        } catch (uploadErr) {
-          toast.error(language === 'tr' ? 'Çizim dosyası yüklenemedi!' : 'Drawing upload failed!', {
-            position: 'top-right',
-            autoClose: 3000,
-            theme: 'colored',
+        uploadData.append('drawing', d.file);
+        const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        if (uploadRes.data && uploadRes.data.filePath) {
+          uploadedDrawings.push({
+            drawing_no: d.file.name,
+            drawing_path: uploadRes.data.filePath,
+            quantity: d.quantity || 1
           });
         }
       }
-      // Alan isimlerini snake_case'e çevir
-      const toSnake = (obj) => {
-        const map = {
-          quoteNo: 'quote_no',
-          quoteDate: 'quote_date',
-          deliveryDate: 'delivery_date',
-          documentNo: 'document_no',
-          projectNo: 'project_no',
-          customerProjectNo: 'customer_project_no',
-          firstDeliveryDate: 'first_delivery_date',
-          revisedDelivery: 'revised_delivery',
-          companyName: 'company_name',
-          productName: 'product_name',
-          partCode: 'part_code',
-          drawingNo: 'drawing_no',
-          libalCode: 'libal_code',
-          quantity: 'quantity',
-          batchQty: 'batch_qty',
-          shortcut: 'shortcut',
-          date: 'date',
-          euroRate: 'euro_rate',
-          dollarRate: 'dollar_rate',
-          poundRate: 'pound_rate',
-          status: 'status',
-          materialTypeId: 'MaterialTypeId',
-        };
-        const out = {};
-        Object.keys(map).forEach(k => {
-          let v = obj[k];
-          if (k === 'drawingNo') v = drawingNoValue;
-          if (k.toLowerCase().includes('date')) {
-            if (!v || v === '' || v === undefined) {
-              v = null;
-            } else if (typeof v === 'string' && v.length > 10) {
-              v = v.slice(0, 10);
-            } else if (v instanceof Date) {
-              v = v.toISOString().slice(0, 10);
-            }
-          }
-          if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
-            v = Number(v);
-          }
-          out[map[k]] = v || null;
-        });
-        // MaterialTypeId'yi ekle
-        out['MaterialTypeId'] = selectedGridMaterialTypeId || null;
-        return out;
-      };
-      const payload = toSnake(editFormData);
-      // --- EKSTRA ALANLARI DA EKLE ---
-      const extraMap = {
-        orjMalz: 'OrigMat',
-        islem: 'Process',
-        alternatif: 'Alternative',
-        oneri: 'Suggestion',
-        kesit: 'Section',
-        cekmeTipi: 'DrawType',
-        yuvarlak: 'Round',
-        kare: 'Square',
-        lama: 'FlatBar',
-        boru: 'Pipe',
-        etKal: 'WallThick',
-        agirlik: 'Weight',
-        parcaAdet: 'PieceQty',
-        toplamMiktar: 'TotalQty',
-        fiyatEuro: 'PriceEuro',
-        fiyatTL: 'PriceTRY',
-        alisFiyat: 'PurchasePrice',
-        teklifLink: 'QuoteLink',
-        hacim: 'Volume',
-        islenmisAgirlik: 'ProcWeight',
-        talasAgirlik: 'ChipWeight',
-        hamTutar: 'GrossAmount',
-        netTutar: 'NetAmount',
-      };
-      Object.keys(extraMap).forEach(k => {
-        let v = editFormData[k];
-        if (v === '' || v === undefined) v = null;
-        payload[extraMap[k]] = v;
+      // 2. Silinenler hariç tüm mevcut (drawing_path veya id olan) resimleri ekle
+      const existingDrawings = (editFormData.drawings || []).filter(d =>
+        (d.drawing_path || d.id) && !(d.id && deletedDrawingIds.includes(d.id))
+      ).map(d => ({
+        drawing_no: d.drawing_no || d.drawingNo || '',
+        drawing_path: d.drawing_path || d.drawingPath || '',
+        quantity: d.quantity || 1
+      }));
+      // 3. Tümünü birleştir
+      const allDrawings = [
+        ...existingDrawings,
+        ...uploadedDrawings
+      ];
+      // 4. Payload'u hazırla
+      const oldExtraFields = selectedWorkOrder || {};
+      const draftSnake = extraFieldsDraftToSnake(extraFieldsDraft);
+      const mergedExtraFields = {};
+      Object.keys(draftSnake).forEach(key => {
+        // Eğer yeni değer boşsa, eski değeri kullan
+        mergedExtraFields[key] = draftSnake[key] !== "" ? draftSnake[key] : oldExtraFields[key];
       });
+      const payload = {
+        ...toSnake({ ...(selectedWorkOrder || {}), ...editFormData }, selectedGridMaterialTypeId),
+        ...mergedExtraFields,
+        drawings: allDrawings,
+        deletedDrawingIds
+      };
+      console.log('Edit Save Payload:', payload);
+      payload.drawings = allDrawings;
+      payload.deletedDrawingIds = deletedDrawingIds;
       // PUT isteği ile güncelle
       await axios.put(`/api/order-mail-management/update/${editFormData.ID}`, payload);
+      setDeletedDrawingIds([]);
       toast.success(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated', {
         position: 'top-right',
         autoClose: 2000,
@@ -1222,6 +1249,12 @@ const WorkOrdersManagementPage = () => {
       setEditFormData(null);
       setEditFormStep(1);
       await fetchWorkOrders();
+      // Güncellenen iş emrinin extraFields'ını da güncelle
+      setWorkOrders(prev => prev.map(w => w.ID === editFormData.ID ? { ...w, ...editFormData, extraFields: { ...w.extraFields, ...extraFieldsDraft } } : w));
+      // Eğer seçili iş emri buysa, onu da güncelle
+      if (selectedWorkOrder && selectedWorkOrder.ID === editFormData.ID) {
+        selectedWorkOrder.extraFields = { ...selectedWorkOrder.extraFields, ...extraFieldsDraft };
+      }
     } catch (err) {
       toast.error(language === 'tr' ? 'Güncelleme sırasında hata oluştu!' : 'Error while updating!', {
         position: 'top-right',
@@ -1300,7 +1333,7 @@ const WorkOrdersManagementPage = () => {
       ID: '',
       quoteNo: getNextQuoteNo(),
       quoteDate: today,
-      deliveryDate: today,
+      deadline: today,
       documentNo: '',
       projectNo: '',
       customerProjectNo: '',
@@ -1422,7 +1455,7 @@ const WorkOrdersManagementPage = () => {
     const mailMap = {
       quoteNo: 'quote_no',
       quoteDate: 'quote_date',
-      deliveryDate: 'delivery_date',
+      deadline: 'deadline',
       documentNo: 'document_no',
       projectNo: 'project_no',
       customerProjectNo: 'customer_project_no',
@@ -1457,6 +1490,8 @@ const WorkOrdersManagementPage = () => {
     });
     // MaterialTypeId'yi ekle
     payload.MaterialTypeId = selectedGridMaterialTypeId || (selectedWorkOrder && selectedWorkOrder.MaterialTypeId);
+    // --- RESİMLERİ KORU ---
+    payload.drawings = selectedWorkOrder.drawings || [];
     try {
       await axios.put(`/api/order-mail-management/update/${id}`, payload);
       // --- DİNAMİK PROPERTY DEĞERLERİNİ KAYDET ---
@@ -1558,9 +1593,10 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   const baseFields = extraFieldsPage === 1 ? page1Fields : page2Fields;
   let allExtraFields;
   if (extraFieldsPage === 1) {
-    const drawTypeIdx = baseFields.findIndex(f => f.key === 'cekmeTipi');
+    const kesitIdx = baseFields.findIndex(f => f.key === 'kesit');
     allExtraFields = [
-      ...baseFields.slice(0, drawTypeIdx + 1),
+      ...baseFields.slice(0, kesitIdx + 1),
+      // Dinamik property kartları Section'dan (kesit) hemen sonra
       ...dynamicProperties.map((prop, idx) => ({
         key: `dynamic_${idx}`,
         label: { tr: prop.measureName, en: prop.measureName },
@@ -1569,8 +1605,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
         value: prop.value,
         idx,
       })),
-      { key: 'add_dynamic', isAddDynamic: true },
-      ...baseFields.slice(drawTypeIdx + 1)
+      ...baseFields.slice(kesitIdx + 1),
+      // Add property kartı her zaman en sonda
+      { key: 'add_dynamic', isAddDynamic: true }
     ];
   } else {
     // 2. sayfada dinamik kartlar ve ekleme kartı hiç olmasın
@@ -1580,15 +1617,18 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   // Düzenle butonuna tıklandığında:
   const handleExtraFieldsEdit = () => {
     const allKeys = extraFieldColumns.map(f => f.key);
-    const initialDraft = {};
-    allKeys.forEach(key => {
-      initialDraft[key] = (
-        (selectedWorkOrder?.extraFields && selectedWorkOrder.extraFields[key] !== undefined)
-          ? selectedWorkOrder.extraFields[key]
-          : (selectedWorkOrder?.[key] ?? '')
-      );
+    // Eğer draft'ta zaten değer varsa onları koru, yoksa selectedWorkOrder'dan doldur
+    setExtraFieldsDraft(prev => {
+      const initialDraft = { ...prev };
+      allKeys.forEach(key => {
+        if (initialDraft[key] === undefined || initialDraft[key] === null) {
+          initialDraft[key] = (selectedWorkOrder?.extraFields && selectedWorkOrder.extraFields[key] !== undefined)
+            ? selectedWorkOrder.extraFields[key]
+            : (selectedWorkOrder?.[key] ?? '');
+        }
+      });
+      return initialDraft;
     });
-    setExtraFieldsDraft(initialDraft);
     setExtraFieldsEditMode(true);
   };
 
@@ -1605,6 +1645,82 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
         });
     }
   }, [selectedWorkOrder, selectedGridMaterialTypeId]);
+
+  // Yardımcı fonksiyon: Tam URL döndür
+  const getDrawingUrl = (drawingNo) => {
+    if (!drawingNo) return '';
+    if (drawingNo.startsWith('/uploads/')) {
+      return `http://localhost:5000${drawingNo}`;
+    }
+    return drawingNo;
+  };
+
+  // Yardımcı fonksiyon: Sadece resim dosyalarını göster
+  const isImageFile = (filename) => {
+    if (!filename || typeof filename !== 'string') return false;
+    return /\.(png|jpe?g|gif|bmp|webp)$/i.test(filename);
+  };
+
+  // Form state'e ekle:
+  const [drawings, setDrawings] = useState([{ file: null, quantity: 1 }]);
+
+  // Formda resim ve adet ekleme/çıkarma fonksiyonları:
+  const handleDrawingChange = (index, field, value) => {
+    setDrawings(prev => prev.map((d, i) => i === index ? { ...d, [field]: value } : d));
+  };
+  const handleAddDrawing = () => {
+    setDrawings(prev => [...prev, { file: null, quantity: 1 }]);
+  };
+  const handleRemoveDrawing = (index) => {
+    setDrawings(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // 1. State ekle:
+  const [openDrawingsModalId, setOpenDrawingsModalId] = useState(null);
+  const [currentDrawingIndex, setCurrentDrawingIndex] = useState(0);
+
+  // Modal açılırken index'i sıfırla:
+  const handleOpenDrawingsModal = (id) => {
+    setOpenDrawingsModalId(id);
+    setCurrentDrawingIndex(0);
+  };
+
+  // 1. State ekle:
+  const [deletedDrawingIds, setDeletedDrawingIds] = useState([]);
+
+  // Ekstra malzeme modalı için state ekle
+  const [showExtraFieldsModal, setShowExtraFieldsModal] = useState(false);
+
+  // Ekstra malzeme alanlarını snake_case'e çeviren yardımcı fonksiyon
+  function extraFieldsDraftToSnake(draft) {
+    const map = {
+      orjMalz: 'OrigMat',
+      islem: 'Process',
+      alternatif: 'Alternative',
+      oneri: 'Suggestion',
+      kesit: 'Section',
+      cekmeTipi: 'DrawType',
+      yeniMadde: 'NewMaterial',
+      etKal: 'WallThick',
+      agirlik: 'Weight',
+      parcaAdet: 'PieceQty',
+      toplamMiktar: 'TotalQty',
+      fiyatEuro: 'PriceEuro',
+      fiyatTL: 'PriceTRY',
+      alisFiyat: 'PurchasePrice',
+      teklifLink: 'QuoteLink',
+      hacim: 'Volume',
+      islenmisAgirlik: 'ProcWeight',
+      talasAgirlik: 'ChipWeight',
+      hamTutar: 'GrossAmount',
+      netTutar: 'NetAmount',
+    };
+    const out = {};
+    Object.keys(draft || {}).forEach(k => {
+      if (map[k]) out[map[k]] = draft[k];
+    });
+    return out;
+  }
 
   return (
     <div className={styles.customerManagement}>
@@ -1880,7 +1996,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 >
                   <FiChevronLeft />
                 </button>
-                <h2>{t.selectedWorkOrder}: {selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || selectedWorkOrder.ID}</h2>
+                <h2>{t.selectedWorkOrder}: {selectedWorkOrder.quoteNo || '-'}</h2>
               </div>
               <div className={styles.detailsInlineActions}>
                 <button
@@ -1901,11 +2017,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                   <div className={styles.customerOverviewDetails}>
                     <div className={styles.customerName}>
                       <h3>{selectedWorkOrder.customerProjectNo || selectedWorkOrder.quoteNo || '-'}</h3>
-                      {selectedWorkOrder.status && (
-                        <span className={`${styles.statusBadge} ${getStatusColor(selectedWorkOrder.status)}`}>
-                          {getStatusText(selectedWorkOrder.status)}
-                        </span>
-                      )}
                     </div>
                     <div className={styles.customerContact}>
                       <div className={styles.contactItem}>
@@ -1918,7 +2029,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       </div>
                       <div className={styles.contactItem}>
                         <FiCalendar className={styles.contactIcon} />
-                        <span>{t.deliveryDate}: {selectedWorkOrder.deliveryDate || '-'}</span>
+                        <span>{t.deadline}: {selectedWorkOrder.deadline || '-'}</span>
                       </div>
                     </div>
                   </div>
@@ -1943,98 +2054,253 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
               >
                 <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
                 {language === 'tr' ? 'Sil' : 'Delete'}
-                          </button>
-                        </div>
+              </button>
+              {/* Ekstra Malzeme Bilgileri butonu */}
+              <button
+                className={styles.saveButton}
+                style={{ background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)', color: '#fff', fontWeight: 800, fontSize: 16, padding: '10px 28px', borderRadius: 10, marginLeft: 8 }}
+                onClick={() => setShowExtraFieldsModal(true)}
+              >
+                {language === 'tr' ? 'Ekstra Malzeme Bilgileri' : 'Extra Material Info'}
+              </button>
+            </div>
           )}
         </div>
-                    )}
+      )}
 
-      {/* 2. Ek malzeme bilgileri grid'i */}
-      {selectedWorkOrder && (
-        <div
-          style={{
-            margin: '36px 0 28px 0',
-            background: '#f8fafc',
-            borderRadius: 22,
-            boxShadow: '0 4px 32px rgba(37,99,235,0.10)',
-            padding: '0 0 36px 0',
-            maxWidth: 1500,
-            marginLeft: 'auto',
-            marginRight: 'auto',
-            border: '2px solid #dbeafe',
-            overflow: 'hidden',
-            transition: 'box-shadow 0.3s, border 0.3s',
-          }}
-        >
-          {/* Header bar */}
+      {/* 2. Ek malzeme bilgileri grid'i artık modal olarak gösterilecek */}
+      {showExtraFieldsModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(30,41,59,0.75)',
+          zIndex: 4000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }} onClick={() => setShowExtraFieldsModal(false)}>
           <div style={{
-            background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
-            padding: '22px 38px 18px 38px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-            borderBottom: '1.5px solid #dbeafe',
-          }}>
-            <FiPlus style={{ color: '#fff', fontSize: 28 }} />
-            <h3 style={{ fontSize: 24, fontWeight: 800, color: '#fff', margin: 0, letterSpacing: 0.5 }}>
-              {language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'}
-            </h3>
-          </div>
-          {/* Responsive grid for current page */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-              gap: 28,
-              padding: '38px 38px 0 38px',
-              minWidth: 320,
-              maxWidth: '100%',
-            }}
-          >
-            {/* Ekstra malzeme gridinin hemen başına MaterialType seçimi ekle */}
-            {/* --- MaterialType seçimi ve yeni ekleme --- */}
-            {extraFieldsPage === 1 && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
-                <div>
-                  <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
-                    {language === 'tr' ? 'Madde Cinsi' : 'Material Type'}
-                  </label>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <select
-                      value={selectedGridMaterialTypeId}
-                      onChange={e => setSelectedGridMaterialTypeId(e.target.value)}
-                      style={{ borderRadius: 10, border: '2px solid #2563eb', padding: '10px 16px', fontSize: 16, background: '#f3f4f6', color: '#1e293b', outline: 'none', fontWeight: 600 }}
-                    >
-                      <option value="">{language === 'tr' ? 'Seçiniz' : 'Select'}</option>
-                      {materialTypes.map(mt => (
-                        <option key={mt.Id} value={mt.Id}>{mt.Name}</option>
-                      ))}
-                    </select>
-                    <button type="button" onClick={() => setShowAddMaterialType(v => !v)} disabled={!extraFieldsEditMode} style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 12px', fontWeight: 700, fontSize: 16, cursor: extraFieldsEditMode ? 'pointer' : 'not-allowed' }}>
-                      +
-                    </button>
+            background: '#fff',
+            borderRadius: 22,
+            boxShadow: '0 8px 40px rgba(37,99,235,0.18)',
+            padding: 0,
+            maxWidth: '100vw',
+            width: '66vw',
+            minWidth: 320,
+            maxHeight: '90vh',
+            overflowY: 'auto',
+            border: '2px solid #dbeafe',
+            position: 'relative',
+          }} onClick={e => e.stopPropagation()}>
+            {/* Header bar */}
+            <div style={{
+              background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
+              padding: '22px 38px 18px 38px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 16,
+              borderBottom: '1.5px solid #dbeafe',
+            }}>
+              <FiPlus style={{ color: '#fff', fontSize: 28 }} />
+              <h3 style={{ fontSize: 24, fontWeight: 800, color: '#fff', margin: 0, letterSpacing: 0.5 }}>
+                {language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'}
+              </h3>
+              <button onClick={() => setShowExtraFieldsModal(false)} style={{marginLeft:'auto', background:'none', border:'none', color:'#fff', fontSize:28, cursor:'pointer'}}><FiX /></button>
+            </div>
+            {/* Responsive grid for current page */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: 28,
+                padding: '38px 38px 0 38px',
+                minWidth: 320,
+                maxWidth: '100%',
+              }}
+            >
+              {/* Ekstra malzeme gridinin hemen başına MaterialType seçimi ekle */}
+              {/* --- MaterialType seçimi ve yeni ekleme --- */}
+              {extraFieldsPage === 1 && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
+                  <div>
+                    <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
+                      {language === 'tr' ? 'Kesit Tipi' : 'Section Type'}
+                    </label>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <select
+                        value={selectedGridMaterialTypeId}
+                        onChange={e => setSelectedGridMaterialTypeId(e.target.value)}
+                        style={{ borderRadius: 10, border: '2px solid #2563eb', padding: '10px 16px', fontSize: 16, background: '#f3f4f6', color: '#1e293b', outline: 'none', fontWeight: 600 }}
+                      >
+                        <option value="">{language === 'tr' ? 'Seçiniz' : 'Select'}</option>
+                        {materialTypes.map(mt => (
+                          <option key={mt.Id} value={mt.Id}>{mt.Name}</option>
+                        ))}
+                      </select>
+                      <button type="button" onClick={() => setShowAddMaterialType(v => !v)} disabled={!extraFieldsEditMode} style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 12px', fontWeight: 700, fontSize: 16, cursor: extraFieldsEditMode ? 'pointer' : 'not-allowed' }}>
+                        +
+                      </button>
+                    </div>
+                    {showAddMaterialType && (
+                      <div style={{ marginTop: 8, display: 'flex', gap: 6 , width: 250}}>
+                        <input
+                          type="text"
+                          value={newMaterialTypeName}
+                          onChange={e => setNewMaterialTypeName(e.target.value)}
+                          placeholder={language === 'tr' ? 'Yeni madde cinsi...' : 'New material type...'}
+                          style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', minWidth: 120 }}
+                        />
+                        <button type="button" onClick={handleAddMaterialType} style={{ background: '#22c55e', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 14px', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                          {language === 'tr' ? 'Ekle' : 'Add'}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  {showAddMaterialType && (
-                    <div style={{ marginTop: 8, display: 'flex', gap: 6 , width: 250}}>
+                </div>
+              )}
+              {/* --- Bitiş: MaterialType seçimi ve yeni ekleme --- */}
+              {allExtraFields.map(col => {
+                if (col.isDynamic) {
+                  // Dinamik property kartı
+                  return (
+                    <div
+                      key={col.key}
+                      style={{
+                        background: '#fff',
+                        borderRadius: 16,
+                        boxShadow: extraFieldsEditMode ? '0 4px 24px rgba(37,99,235,0.13)' : '0 2px 10px rgba(30,41,59,0.07)',
+                        padding: '22px 18px 18px 18px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                        border: extraFieldsEditMode ? '2px solid #2563eb' : '2px solid #e0e7ef',
+                        transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
+                        transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
+                        minWidth: 0,
+                      }}
+                    >
+                      <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
+                        {col.label[language]}
+                      </label>
+                      <input
+                        type={col.type === 'number' ? 'number' : 'text'}
+                        value={dynamicProperties[col.idx]?.value || ''}
+                        disabled={!extraFieldsEditMode}
+                        placeholder={col.label[language]}
+                        onChange={e => {
+                          if (!extraFieldsEditMode) return;
+                          setExtraFieldsDraft(prev => ({ ...prev, [col.key]: e.target.value }));
+                          setDynamicProperties(props => props.map((p, i) => i === col.idx ? { ...p, value: e.target.value } : p));
+                        }}
+                        style={{
+                          borderRadius: 10,
+                          border: extraFieldsEditMode ? '2px solid #2563eb' : '1.5px solid #d1d5db',
+                          padding: '14px 16px',
+                          fontSize: 16,
+                          background: extraFieldsEditMode ? '#e0e7ef' : '#f3f4f6',
+                          color: '#1e293b',
+                          outline: 'none',
+                          fontWeight: 600,
+                        }}
+                      />
+                    </div>
+                  );
+                }
+                if (col.isAddDynamic) {
+                  // Son eklenen dinamik property'sinin adı (varsa)
+                  const lastDynamicName = dynamicProperties.length > 0 ? dynamicProperties[dynamicProperties.length - 1].name || dynamicProperties[dynamicProperties.length - 1].measureName : '';
+                  return (
+                    <div
+                      key={col.key}
+                      style={{
+                        background: '#f1f5f9',
+                        borderRadius: 16,
+                        boxShadow: '0 2px 10px rgba(30,41,59,0.07)',
+                        padding: '22px 18px 18px 18px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                        border: '2px dashed #2563eb',
+                        minWidth: 0,
+                        alignItems: 'stretch',
+                      }}
+                    >
+                      <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
+                        {language === 'tr' ? 'Özellik adı' : 'Property name'}
+                      </label>
                       <input
                         type="text"
-                        value={newMaterialTypeName}
-                        onChange={e => setNewMaterialTypeName(e.target.value)}
-                        placeholder={language === 'tr' ? 'Yeni madde cinsi...' : 'New material type...'}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', minWidth: 120 }}
+                        value={newPropertyName}
+                        onChange={e => setNewPropertyName(e.target.value)}
+                        placeholder={language === 'tr' ? 'Özellik adı...' : 'Property name...'}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#fff', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                        onKeyDown={async e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (newPropertyName.trim() && selectedGridMaterialTypeId) {
+                              await axios.post('/api/material-properties', {
+                                materialTypeId: selectedGridMaterialTypeId,
+                                measureName: newPropertyName.trim()
+                              });
+                              const res = await axios.get(`/api/material-properties/${selectedGridMaterialTypeId}`);
+                              setDynamicProperties(res.data || []);
+                              setNewPropertyName('');
+                            }
+                          }
+                        }}
                       />
-                      <button type="button" onClick={handleAddMaterialType} style={{ background: '#22c55e', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 14px', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (newPropertyName.trim() && selectedGridMaterialTypeId) {
+                            await axios.post('/api/material-properties', {
+                              materialTypeId: selectedGridMaterialTypeId,
+                              measureName: newPropertyName.trim()
+                            });
+                            const res = await axios.get(`/api/material-properties/${selectedGridMaterialTypeId}`);
+                            setDynamicProperties(res.data || []);
+                            setNewPropertyName('');
+                          }
+                        }}
+                        style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 0', fontWeight: 700, fontSize: 15, cursor: 'pointer', marginTop: 6 }}
+                      >
                         {language === 'tr' ? 'Ekle' : 'Add'}
                       </button>
                     </div>
-                  )}
-                </div>
-              </div>
-            )}
-            {/* --- Bitiş: MaterialType seçimi ve yeni ekleme --- */}
-            {allExtraFields.map(col => {
-              if (col.isDynamic) {
-                // Dinamik property kartı
+                  );
+                }
+                // Sabit kartlar:
+                if (!col.isDynamic && !col.isAddDynamic) {
+                // --- Başlangıç: Yuvarlak, Kare, Lama, Boru exclusive gösterim ---
+                if (sectionKeys.includes(col.key) && filledSectionKey && col.key !== filledSectionKey) {
+                  return null;
+                }
+                // --- Bitiş: Yuvarlak, Kare, Lama, Boru exclusive gösterim ---
+
+                  // --- MaterialType özel kontrolü ---
+                const selectedMaterialType = materialTypes.find(mt => String(mt.Id) === String(selectedGridMaterialTypeId));
+                const specialTypes = ['yuvarlak', 'kare', 'lama', 'boru'];
+                if (
+                  selectedMaterialType &&
+                  specialTypes.some(type => selectedMaterialType.Name?.toLowerCase() === type)
+                ) {
+                  const selectedTypeKey = specialTypes.find(type => selectedMaterialType.Name?.toLowerCase() === type);
+                  if (specialTypes.includes(col.key) && col.key !== selectedTypeKey) return null;
+                  if (col.key === 'yeniMadde') return null;
+                } else if (
+                  selectedMaterialType &&
+                  !specialTypes.some(type => selectedMaterialType.Name?.toLowerCase() === type)
+                ) {
+                  if (specialTypes.includes(col.key)) return null;
+                } else {
+                  if (col.key === 'yeniMadde') return null;
+                }
+                // --- Son: MaterialType özel kontrolü ---
+
+                  // Sabit kart render
                 return (
                   <div
                     key={col.key}
@@ -2057,13 +2323,23 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     </label>
                     <input
                       type={col.type === 'number' ? 'number' : 'text'}
-                      value={dynamicProperties[col.idx]?.value || ''}
+                      value={extraFieldsDraft[col.key] || ''}
                       disabled={!extraFieldsEditMode}
                       placeholder={col.label[language]}
                       onChange={e => {
                         if (!extraFieldsEditMode) return;
-                        setExtraFieldsDraft(prev => ({ ...prev, [col.key]: e.target.value }));
-                        setDynamicProperties(props => props.map((p, i) => i === col.idx ? { ...p, value: e.target.value } : p));
+                        if (col.key === 'fiyatTL') {
+                          // Price ₺ değiştiğinde Price € otomatik hesapla
+                          const priceTL = parseFloat(e.target.value.replace(',', '.'));
+                          const euroRate = parseFloat(currentEuroRate || '');
+                          let fiyatEuro = '';
+                          if (!isNaN(priceTL) && !isNaN(euroRate) && euroRate > 0) {
+                            fiyatEuro = (priceTL / euroRate).toFixed(2);
+                          }
+                          setExtraFieldsDraft(prev => ({ ...prev, fiyatTL: e.target.value, fiyatEuro }));
+                        } else {
+                          setExtraFieldsDraft(prev => ({ ...prev, [col.key]: e.target.value }));
+                        }
                       }}
                       style={{
                         borderRadius: 10,
@@ -2078,443 +2354,334 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     />
                   </div>
                 );
-              }
-              if (col.isAddDynamic) {
-                // Son eklenen dinamik property'sinin adı (varsa)
-                const lastDynamicName = dynamicProperties.length > 0 ? dynamicProperties[dynamicProperties.length - 1].name || dynamicProperties[dynamicProperties.length - 1].measureName : '';
-                return (
-                  <div
-                    key={col.key}
-                    style={{
-                      background: '#f1f5f9',
-                      borderRadius: 16,
-                      boxShadow: '0 2px 10px rgba(30,41,59,0.07)',
-                      padding: '22px 18px 18px 18px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 10,
-                      border: '2px dashed #2563eb',
-                      minWidth: 0,
-                      alignItems: 'stretch',
+                }
+              })}
+            </div>
+            {/* Stepper navigation */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 32 }}>
+              <button
+                onClick={() => setExtraFieldsPage(1)}
+                disabled={extraFieldsPage === 1}
+                style={{
+                  background: extraFieldsPage === 1 ? '#dbeafe' : '#2563eb',
+                  color: extraFieldsPage === 1 ? '#64748b' : '#fff',
+                  fontWeight: 700,
+                  fontSize: 16,
+                  padding: '10px 32px',
+                  borderRadius: 10,
+                  border: 'none',
+                  cursor: extraFieldsPage === 1 ? 'default' : 'pointer',
+                  transition: 'background 0.2s',
+                }}
+              >
+                {language === 'tr' ? 'Sayfa 1' : 'Page 1'}
+              </button>
+              <button
+                onClick={() => setExtraFieldsPage(2)}
+                disabled={extraFieldsPage === 2}
+                style={{
+                  background: extraFieldsPage === 2 ? '#dbeafe' : '#2563eb',
+                  color: extraFieldsPage === 2 ? '#64748b' : '#fff',
+                  fontWeight: 700,
+                  fontSize: 16,
+                  padding: '10px 32px',
+                  borderRadius: 10,
+                  border: 'none',
+                  cursor: extraFieldsPage === 2 ? 'default' : 'pointer',
+                  transition: 'background 0.2s',
+                }}
+              >
+                {language === 'tr' ? 'Sayfa 2' : 'Page 2'}
+              </button>
+            </div>
+            {/* Button group (edit/save/cancel) remains at the bottom as before */}
+            <div style={{ display: 'flex', gap: 20, justifyContent: 'flex-end', marginTop: 32, padding: '0 38px', }}>
+              {!extraFieldsEditMode ? (
+                <button
+                  className={styles.saveButton}
+                  style={{ background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)', color: '#fff', fontWeight: 800, fontSize: 18, padding: '13px 48px', borderRadius: 12, boxShadow: '0 2px 12px rgba(37,99,235,0.10)', border: 'none', letterSpacing: 0.3, display: 'flex', alignItems: 'center', gap: 10, }}
+                  onClick={handleExtraFieldsEdit}
+                >
+                  <FiEdit style={{ fontSize: 20 }} /> {language === 'tr' ? 'Düzenle' : 'Edit'}
+                </button>
+              ) : (
+                <>
+                  <button
+                    className={styles.saveButton}
+                    style={{ background: 'linear-gradient(90deg, #64748b 0%, #94a3b8 100%)', color: '#fff', fontWeight: 700, fontSize: 17, padding: '13px 36px', borderRadius: 12, border: 'none', display: 'flex', alignItems: 'center', gap: 8, }}
+                    onClick={() => {
+                      setExtraFieldsDraft(selectedWorkOrder.extraFields || {});
+                      setExtraFieldsEditMode(false);
                     }}
                   >
-                    <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
-                      {language === 'tr' ? 'Özellik adı' : 'Property name'}
-                    </label>
-                    <input
-                      type="text"
-                      value={newPropertyName}
-                      onChange={e => setNewPropertyName(e.target.value)}
-                      placeholder={language === 'tr' ? 'Özellik adı...' : 'Property name...'}
-                      style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#fff', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                      onKeyDown={async e => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          if (newPropertyName.trim() && selectedGridMaterialTypeId) {
-                            await axios.post('/api/material-properties', {
-                              materialTypeId: selectedGridMaterialTypeId,
-                              measureName: newPropertyName.trim()
-                            });
-                            const res = await axios.get(`/api/material-properties/${selectedGridMaterialTypeId}`);
-                            setDynamicProperties(res.data || []);
-                            setNewPropertyName('');
-                          }
-                        }
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (newPropertyName.trim() && selectedGridMaterialTypeId) {
-                          await axios.post('/api/material-properties', {
-                            materialTypeId: selectedGridMaterialTypeId,
-                            measureName: newPropertyName.trim()
-                          });
-                          const res = await axios.get(`/api/material-properties/${selectedGridMaterialTypeId}`);
-                          setDynamicProperties(res.data || []);
-                          setNewPropertyName('');
-                        }
-                      }}
-                      style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 0', fontWeight: 700, fontSize: 15, cursor: 'pointer', marginTop: 6 }}
-                    >
-                      {language === 'tr' ? 'Ekle' : 'Add'}
-                    </button>
-                  </div>
-                );
-              }
-              // Sabit kartlar:
-              if (!col.isDynamic && !col.isAddDynamic) {
-              // --- Başlangıç: Yuvarlak, Kare, Lama, Boru exclusive gösterim ---
-              if (sectionKeys.includes(col.key) && filledSectionKey && col.key !== filledSectionKey) {
-                return null;
-              }
-              // --- Bitiş: Yuvarlak, Kare, Lama, Boru exclusive gösterim ---
-
-                // --- MaterialType özel kontrolü ---
-              const selectedMaterialType = materialTypes.find(mt => String(mt.Id) === String(selectedGridMaterialTypeId));
-              const specialTypes = ['yuvarlak', 'kare', 'lama', 'boru'];
-              if (
-                selectedMaterialType &&
-                specialTypes.some(type => selectedMaterialType.Name?.toLowerCase() === type)
-              ) {
-                const selectedTypeKey = specialTypes.find(type => selectedMaterialType.Name?.toLowerCase() === type);
-                if (specialTypes.includes(col.key) && col.key !== selectedTypeKey) return null;
-                if (col.key === 'yeniMadde') return null;
-              } else if (
-                selectedMaterialType &&
-                !specialTypes.some(type => selectedMaterialType.Name?.toLowerCase() === type)
-              ) {
-                if (specialTypes.includes(col.key)) return null;
-              } else {
-                if (col.key === 'yeniMadde') return null;
-              }
-              // --- Son: MaterialType özel kontrolü ---
-
-                // Sabit kart render
-              return (
-                <div
-                  key={col.key}
-                  style={{
-                    background: '#fff',
-                    borderRadius: 16,
-                    boxShadow: extraFieldsEditMode ? '0 4px 24px rgba(37,99,235,0.13)' : '0 2px 10px rgba(30,41,59,0.07)',
-                    padding: '22px 18px 18px 18px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    border: extraFieldsEditMode ? '2px solid #2563eb' : '2px solid #e0e7ef',
-                    transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
-                    transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
-                    minWidth: 0,
-                  }}
-                >
-                  <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
-                    {col.label[language]}
-                  </label>
-                  <input
-                    type={col.type === 'number' ? 'number' : 'text'}
-                    value={extraFieldsDraft[col.key] || ''}
-                    disabled={!extraFieldsEditMode}
-                    placeholder={col.label[language]}
-                    onChange={e => {
-                      if (!extraFieldsEditMode) return;
-                      setExtraFieldsDraft(prev => ({ ...prev, [col.key]: e.target.value }));
-                    }}
-                    style={{
-                      borderRadius: 10,
-                      border: extraFieldsEditMode ? '2px solid #2563eb' : '1.5px solid #d1d5db',
-                      padding: '14px 16px',
-                      fontSize: 16,
-                      background: extraFieldsEditMode ? '#e0e7ef' : '#f3f4f6',
-                      color: '#1e293b',
-                      outline: 'none',
-                      fontWeight: 600,
-                    }}
-                  />
-                </div>
-              );
-              }
-            })}
-          </div>
-          {/* Stepper navigation */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 32 }}>
-            <button
-              onClick={() => setExtraFieldsPage(1)}
-              disabled={extraFieldsPage === 1}
-              style={{
-                background: extraFieldsPage === 1 ? '#dbeafe' : '#2563eb',
-                color: extraFieldsPage === 1 ? '#64748b' : '#fff',
-                fontWeight: 700,
-                fontSize: 16,
-                padding: '10px 32px',
-                borderRadius: 10,
-                border: 'none',
-                cursor: extraFieldsPage === 1 ? 'default' : 'pointer',
-                transition: 'background 0.2s',
-              }}
-            >
-              {language === 'tr' ? 'Sayfa 1' : 'Page 1'}
-            </button>
-            <button
-              onClick={() => setExtraFieldsPage(2)}
-              disabled={extraFieldsPage === 2}
-              style={{
-                background: extraFieldsPage === 2 ? '#dbeafe' : '#2563eb',
-                color: extraFieldsPage === 2 ? '#64748b' : '#fff',
-                fontWeight: 700,
-                fontSize: 16,
-                padding: '10px 32px',
-                borderRadius: 10,
-                border: 'none',
-                cursor: extraFieldsPage === 2 ? 'default' : 'pointer',
-                transition: 'background 0.2s',
-              }}
-            >
-              {language === 'tr' ? 'Sayfa 2' : 'Page 2'}
-            </button>
-          </div>
-          {/* Button group (edit/save/cancel) remains at the bottom as before */}
-          <div style={{ display: 'flex', gap: 20, justifyContent: 'flex-end', marginTop: 32, padding: '0 38px', }}>
-            {!extraFieldsEditMode ? (
-              <button
-                className={styles.saveButton}
-                style={{ background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)', color: '#fff', fontWeight: 800, fontSize: 18, padding: '13px 48px', borderRadius: 12, boxShadow: '0 2px 12px rgba(37,99,235,0.10)', border: 'none', letterSpacing: 0.3, display: 'flex', alignItems: 'center', gap: 10, }}
-                onClick={handleExtraFieldsEdit}
-              >
-                <FiEdit style={{ fontSize: 20 }} /> {language === 'tr' ? 'Düzenle' : 'Edit'}
-              </button>
-            ) : (
-              <>
-                <button
-                  className={styles.saveButton}
-                  style={{ background: 'linear-gradient(90deg, #64748b 0%, #94a3b8 100%)', color: '#fff', fontWeight: 700, fontSize: 17, padding: '13px 36px', borderRadius: 12, border: 'none', display: 'flex', alignItems: 'center', gap: 8, }}
-                  onClick={() => {
-                    setExtraFieldsDraft(selectedWorkOrder.extraFields || {});
-                    setExtraFieldsEditMode(false);
-                  }}
-                >
-                  <FiXCircle style={{ fontSize: 19 }} /> {language === 'tr' ? 'Vazgeç' : 'Cancel'}
-                </button>
-                <button
-                  className={styles.saveButton}
-                  style={{ background: 'linear-gradient(90deg, #22c55e 0%, #4ade80 100%)', color: '#fff', fontWeight: 800, fontSize: 18, padding: '13px 48px', borderRadius: 12, boxShadow: '0 2px 12px rgba(34,197,94,0.10)', border: 'none', display: 'flex', alignItems: 'center', gap: 10, }}
-                  onClick={handleExtraFieldsSave}
-                >
-                  <FiCheckCircle style={{ fontSize: 20 }} /> {language === 'tr' ? 'Kaydet' : 'Save'}
-                </button>
-              </>
-            )}
+                    <FiXCircle style={{ fontSize: 19 }} /> {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+                  </button>
+                  <button
+                    className={styles.saveButton}
+                    style={{ background: 'linear-gradient(90deg, #22c55e 0%, #4ade80 100%)', color: '#fff', fontWeight: 800, fontSize: 18, padding: '13px 48px', borderRadius: 12, boxShadow: '0 2px 12px rgba(34,197,94,0.10)', border: 'none', display: 'flex', alignItems: 'center', gap: 10, }}
+                    onClick={handleExtraFieldsSave}
+                  >
+                    <FiCheckCircle style={{ fontSize: 20 }} /> {language === 'tr' ? 'Kaydet' : 'Save'}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
 
       {/* 3. Ana tablo */}
-      <div className={styles.workOrderCard}>
-        <div className={styles.tableCard}>
-          <div className={styles.tableHeader}>
-            <div className={styles.searchContainer}>
-              <FiSearch className={styles.searchIcon} />
-              <input
-                type="text"
-                placeholder={t.searchPlaceholder}
-                className={styles.searchInput}
-                value={searchTerm}
-                onChange={handleSearchChange}
-              />
-            </div>
-            <div className={styles.tableActions}>
-              <div className={styles.filterDropdownContainer}>
-                <button 
-                  id="filter-button"
-                  className={styles.actionButton}
-                  onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-                >
-                  <FiFilter /> {t.filterButton}
-                </button>
-                {isFilterDropdownOpen && (
-                  <div className={styles.filterDropdown}>
-                    <div className={styles.filterDropdownHeader}>
-                      <h4>{t.showHideColumns}</h4>
-                    </div>
-                    <div className={styles.filterDropdownContent}>
-                      <div className={styles.columnVisibilityControls}>
-                        {columns.map(key => (
-                          <label key={key} className={styles.columnVisibilityLabel}>
-                            <div className={styles.customCheckbox}>
-                              <input
-                                type="checkbox"
-                                checked={visibleColumns[key]}
-                                onChange={() => toggleColumnVisibility(key)}
-                                className={styles.hiddenCheckbox}
-                              />
-                              <div className={`${styles.checkboxIndicator} ${visibleColumns[key] ? styles.checkboxChecked : ''}`}>
-                                {visibleColumns[key] && <span className={styles.checkMark}>✓</span>}
+      <>
+        {/* Table Title */}
+        <h2 style={{
+          fontSize: 24,
+          fontWeight: 800,
+          color: '#2563eb',
+          margin: '0 0 18px 0',
+          letterSpacing: 0.5,
+          textAlign: 'left',
+        }}>{t.workOrdersTableTitle}</h2>
+        <div className={styles.workOrderCard}>
+          <div className={styles.tableCard}>
+            <div className={styles.tableHeader}>
+              <div className={styles.searchContainer}>
+                <FiSearch className={styles.searchIcon} />
+                <input
+                  type="text"
+                  placeholder={t.searchPlaceholder}
+                  className={styles.searchInput}
+                  value={searchTerm}
+                  onChange={handleSearchChange}
+                />
+              </div>
+              <div className={styles.tableActions}>
+                <div className={styles.filterDropdownContainer}>
+                  <button 
+                    id="filter-button"
+                    className={styles.actionButton}
+                    onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
+                  >
+                    <FiFilter /> {t.filterButton}
+                  </button>
+                  {isFilterDropdownOpen && (
+                    <div className={styles.filterDropdown}>
+                      <div className={styles.filterDropdownHeader}>
+                        <h4>{t.showHideColumns}</h4>
+                      </div>
+                      <div className={styles.filterDropdownContent}>
+                        <div className={styles.columnVisibilityControls}>
+                          {columns.map(key => (
+                            <label key={key} className={styles.columnVisibilityLabel}>
+                              <div className={styles.customCheckbox}>
+                                <input
+                                  type="checkbox"
+                                  checked={visibleColumns[key]}
+                                  onChange={() => toggleColumnVisibility(key)}
+                                  className={styles.hiddenCheckbox}
+                                />
+                                <div className={`${styles.checkboxIndicator} ${visibleColumns[key] ? styles.checkboxChecked : ''}`}>
+                                  {visibleColumns[key] && <span className={styles.checkMark}>✓</span>}
+                                </div>
                               </div>
-                            </div>
-                            <span>{t[key] || key}</span>
-                          </label>
-                        ))}
+                              <span>{t[key] || key}</span>
+                            </label>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-              <button className={styles.actionButton} onClick={handleExport}>
-                <FiDownload /> {t.exportButton}
-              </button>
-              <button className={styles.actionButton} onClick={handleRefresh}>
-                <FiRefreshCw /> {t.refreshButton}
-              </button>
-            </div>
-          </div>
-
-          <div className={styles.tableContainer}>
-            <table className={`${styles.table} ${styles.resizableTable}`}>
-              <colgroup>
-                <col style={{ width: '40px' }} />
-                {columns.map(key => 
-                  visibleColumns[key] && <col key={key} style={{ width: `${columnWidths[key] || 120}px` }} />
-                )}
-              </colgroup>
-              <thead>
-                <tr>
-                  <th className={styles.radioCell}></th>
-                  {columns.map(key => 
-                    visibleColumns[key] && (
-                      <th 
-                        key={key} 
-                        onClick={() => {
-                          if (didResizeRef.current) {
-                            didResizeRef.current = false;
-                            return;
-                          }
-                          requestSort(key);
-                        }}
-                        className={styles.sortableHeader}
-                        style={{ width: `${columnWidths[key] || 120}px` }}
-                      >
-                        <TableHeaderWithIcon
-                          label={t[key] || key}
-                          onIconClick={e => {
-                            e.stopPropagation();
-                            toggleFilterVisibility(key);
-                          }}
-                        />
-                        {sortConfig.key === key && (
-                          <span className={sortConfig.direction === 'ascending' ? styles.sortAsc : styles.sortDesc}></span>
-                        )}
-                        <div 
-                          className={styles.resizer} 
-                          onMouseDown={(e) => handleResizeStart(e, key)}
-                        ></div>
-                      </th>
-                    )
                   )}
-                </tr>
-                {Object.values(visibleFilters).some(isVisible => isVisible) && (
-                  <tr className={styles.filterRow}>
-                    <th>
-                      {areColumnFiltersActive() && (
-                        <button 
-                          className={`${styles.clearButton} ${styles.clearColumnFilterButton}`}
-                          onClick={handleClearColumnFilters}
-                          title={t.clearColumnFilters}
-                        >
-                          <FiX size={14} />
-                        </button>
-                      )}
-                    </th>
+                </div>
+                <button className={styles.actionButton} onClick={handleExport}>
+                  <FiDownload /> {t.exportButton}
+                </button>
+                <button className={styles.actionButton} onClick={handleRefresh}>
+                  <FiRefreshCw /> {t.refreshButton}
+                </button>
+              </div>
+            </div>
+
+            <div className={styles.tableContainer}>
+              <table className={`${styles.table} ${styles.resizableTable}`}>
+                <colgroup>
+                  <col style={{ width: '40px' }} />
+                  {columns.map(key => 
+                    visibleColumns[key] && <col key={key} style={{ width: `${columnWidths[key] || 120}px` }} />
+                  )}
+                  <col style={{ width: '40px' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th className={styles.radioCell}></th>
                     {columns.map(key => 
                       visibleColumns[key] && (
-                        <th key={`${key}-filter`}>
-                          {visibleFilters[key] && (
-                            <input
-                              type="text"
-                              className={styles.columnFilter}
-                              placeholder={t[`${key}Filter`] || `${key}...`}
-                              value={columnFilters[key]}
-                              onChange={(e) => handleColumnFilterChange(key, e.target.value)}
-                              onClick={(e) => e.stopPropagation()}
-                              autoFocus
-                            />
+                        <th 
+                          key={key} 
+                          onClick={() => {
+                            if (didResizeRef.current) {
+                              didResizeRef.current = false;
+                              return;
+                            }
+                            requestSort(key);
+                          }}
+                          className={styles.sortableHeader}
+                          style={{ width: `${columnWidths[key] || 120}px` }}
+                        >
+                          <TableHeaderWithIcon
+                            label={t[key] || key}
+                            onIconClick={e => {
+                              e.stopPropagation();
+                              toggleFilterVisibility(key);
+                            }}
+                          />
+                          {sortConfig.key === key && (
+                            <span className={sortConfig.direction === 'ascending' ? styles.sortAsc : styles.sortDesc}></span>
                           )}
+                          <div 
+                            className={styles.resizer} 
+                            onMouseDown={(e) => handleResizeStart(e, key)}
+                          ></div>
                         </th>
                       )
                     )}
+                    <th>Resimler</th>
                   </tr>
-                )}
-              </thead>
-              <tbody>
-                {currentItems.length > 0 ? (
-                  currentItems.map(workOrder => (
-                    <tr 
-                      key={workOrder.ID} 
-                      className={`${styles.tableRow} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
-                      onClick={() => setSelectedWorkOrderId(workOrder.ID)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <td className={styles.radioCell} onClick={() => setSelectedWorkOrderId(workOrder.ID)} style={{cursor:'pointer'}}>
-                        <div className={styles.radioControl} onClick={e => { e.stopPropagation(); setSelectedWorkOrderId(workOrder.ID); }} style={{cursor:'pointer'}}>
-                          <input 
-                            type="radio"
-                            checked={selectedWorkOrderId === workOrder.ID}
-                            onClick={e => e.stopPropagation()}
-                            onChange={() => setSelectedWorkOrderId(workOrder.ID)}
-                            name="selectedWorkOrder"
-                          />
-                        </div>
-                      </td>
+                  {Object.values(visibleFilters).some(isVisible => isVisible) && (
+                    <tr className={styles.filterRow}>
+                      <th>
+                        {areColumnFiltersActive() && (
+                          <button 
+                            className={`${styles.clearButton} ${styles.clearColumnFilterButton}`}
+                            onClick={handleClearColumnFilters}
+                            title={t.clearColumnFilters}
+                          >
+                            <FiX size={14} />
+                          </button>
+                        )}
+                      </th>
                       {columns.map(key => 
                         visibleColumns[key] && (
-                          <td key={`${workOrder.ID}-${key}`}>
-                            {key === 'status' ? (
-                              <span className={`${styles.statusBadge} ${getStatusColor(workOrder[key])}`}>
-                                {getStatusText(workOrder[key])}
-                              </span>
-                            ) : key === 'drawingNo' && workOrder[key] && typeof workOrder[key] === 'string' && (workOrder[key].startsWith('blob:') || workOrder[key].startsWith('data:') || workOrder[key].startsWith('/uploads/')) ? (
-                              <img
-                                src={workOrder[key]}
-                                alt="drawing"
-                                style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, cursor: 'pointer', border: '1.5px solid #dbeafe' }}
-                                onClick={e => { e.stopPropagation(); setOverlayImageUrl(workOrder[key]); }}
+                          <th key={`${key}-filter`}>
+                            {visibleFilters[key] && (
+                              <input
+                                type="text"
+                                className={styles.columnFilter}
+                                placeholder={t[`${key}Filter`] || `${key}...`}
+                                value={columnFilters[key]}
+                                onChange={(e) => handleColumnFilterChange(key, e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                autoFocus
                               />
-                            ) : (
-                              getDisplayValue(workOrder[key])
                             )}
-                          </td>
+                          </th>
                         )
                       )}
+                      <th>
+                        {visibleFilters.drawings && (
+                          <input
+                            type="checkbox"
+                            checked={visibleFilters.drawings}
+                            onChange={() => toggleFilterVisibility('drawings')}
+                            className={styles.hiddenCheckbox}
+                          />
+                        )}
+                      </th>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={columns.length + 1} className={styles.noData}>
-                      {t.noDataText}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <div className={styles.tablePagination}>
-            <div className={styles.paginationInfo}>
-              {t.showingText} {filteredAndSortedData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}- {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} {t.ofText} {filteredAndSortedData.length} {t.workOrdersText}
+                  )}
+                </thead>
+                <tbody>
+                  {currentItems.length > 0 ? (
+                    currentItems.map(workOrder => (
+                      <tr 
+                        key={workOrder.ID} 
+                        className={`${styles.tableRow} ${selectedWorkOrderId === workOrder.ID ? styles.selectedRow : ''}`}
+                        onClick={() => setSelectedWorkOrderId(workOrder.ID)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td className={styles.radioCell} onClick={() => setSelectedWorkOrderId(workOrder.ID)} style={{cursor:'pointer'}}>
+                          <div className={styles.radioControl} onClick={e => { e.stopPropagation(); setSelectedWorkOrderId(workOrder.ID); }} style={{cursor:'pointer'}}>
+                            <input 
+                              type="radio"
+                              checked={selectedWorkOrderId === workOrder.ID}
+                              onClick={e => e.stopPropagation()}
+                              onChange={() => setSelectedWorkOrderId(workOrder.ID)}
+                              name="selectedWorkOrder"
+                            />
+                          </div>
+                        </td>
+                        {columns.map(key => 
+                          visibleColumns[key] && (
+                            <td key={`${workOrder.ID}-${key}`}>
+                              {key === 'drawingNo' && workOrder[key] && typeof workOrder[key] === 'string' && isImageFile(workOrder[key]) ? (
+                                <img
+                                  src={getDrawingUrl(workOrder[key])}
+                                  alt="drawing"
+                                  style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, cursor: 'pointer', border: '1.5px solid #dbeafe' }}
+                                  onClick={e => { e.stopPropagation(); setOverlayImageUrl(getDrawingUrl(workOrder[key])); }}
+                                />
+                              ) : (
+                                getDisplayValue(workOrder[key])
+                              )}
+                            </td>
+                          )
+                        )}
+                        <td>
+                          {workOrder.drawings && workOrder.drawings.length > 0 ? (
+                            <button onClick={e => { e.stopPropagation(); handleOpenDrawingsModal(workOrder.ID); }} style={{padding:4, border:'none', background:'none', cursor:'pointer'}}>
+                              <img src={`http://localhost:5000${workOrder.drawings[0].drawing_path}`} alt="thumbnail" style={{width:32, height:32, objectFit:'cover', borderRadius:4, border:'1px solid #ccc'}} />
+                              {workOrder.drawings.length > 1 && <span style={{marginLeft:6, fontSize:12, color:'#64748b'}}>+{workOrder.drawings.length-1}</span>}
+                            </button>
+                          ) : (
+                            <span style={{color:'#aaa', fontSize:13}}>Yok</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr><td colSpan={columns.length+2}>Kayıt bulunamadı</td></tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-            <div className={styles.paginationControls}>
-              <button
-                className={styles.paginationButton}
-                onClick={() => paginate(currentPage - 1)}
-                disabled={currentPage === 1}
-              >
-                {t.previousButton}
-              </button>
+            <div className={styles.tablePagination}>
+              <div className={styles.paginationInfo}>
+                {t.showingText} {filteredAndSortedData.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}- {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} {t.ofText} {filteredAndSortedData.length} {t.workOrdersText}
+              </div>
+              <div className={styles.paginationControls}>
+                <button
+                  className={styles.paginationButton}
+                  onClick={() => paginate(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  {t.previousButton}
+                </button>
 
-              {getPaginationItems(currentPage, totalPages, 1).map((page, index) => {
-                if (page === '...') {
-                  return <span key={`ellipsis-${index}`} className={styles.paginationEllipsis}>...</span>;
-                }
-                return (
-                  <button
-                    key={page}
-                    onClick={() => paginate(page)}
-                    className={`${styles.paginationNumber} ${currentPage === page ? styles.activePage : ''}`}
-                  >
-                    {page}
-                  </button>
-                );
-              })}
+                {getPaginationItems(currentPage, totalPages, 1).map((page, index) => {
+                  if (page === '...') {
+                    return <span key={`ellipsis-${index}`} className={styles.paginationEllipsis}>...</span>;
+                  }
+                  return (
+                    <button
+                      key={page}
+                      onClick={() => paginate(page)}
+                      className={`${styles.paginationNumber} ${currentPage === page ? styles.activePage : ''}`}
+                    >
+                      {page}
+                    </button>
+                  );
+                })}
 
-              <button
-                className={styles.paginationButton}
-                onClick={() => paginate(currentPage + 1)}
-                disabled={currentPage === totalPages || totalPages === 0}
-              >
-                {t.nextButton}
-              </button>
+                <button
+                  className={styles.paginationButton}
+                  onClick={() => paginate(currentPage + 1)}
+                  disabled={currentPage === totalPages || totalPages === 0}
+                >
+                  {t.nextButton}
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </>
 
       {/* İşle Modalı */}
       {showProcessForm && ReactDOM.createPortal(
@@ -2550,7 +2717,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       scrollbarWidth: 'thin',
                       scrollbarColor: '#3b82f6 #e0e7ef'
                     }}>
-                      {stripHtmlAndFooter(processingMail.body)}
+                      {stripHtmlAndFooter(removeCidImages(processingMail.body))}
                     </div>
                   )}
                 </>
@@ -2573,109 +2740,75 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                   minWidth: 0
                 }}
               >
-                {formStep === 1 && (
-                  <>
-                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
-                        <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
-                          {col === 'quoteNo' ? (
-                            <input
-                              name="quoteNo"
-                              value={formData.quoteNo}
-                              readOnly
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
-                            />
-                          ) : (
+                <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                  {[
+                    "quoteNo", "quoteDate", "deadline", "projectNo", "customerProjectNo", "firstDeliveryDate", /*"revisedDelivery",*/ "companyName",
+                    "partCode", "libalCode", "quantity", "batchQty", "date"
+                  ].map(col => {
+                    const isNumeric = ["quantity","batchQty"].includes(col);
+                    return (
+                      <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
+                        <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}</label>
+                        {col === 'quoteNo' ? (
+                          <input
+                            name="quoteNo"
+                            value={formData.quoteNo}
+                            readOnly
+                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
+                          />
+                        ) : (
                           <input
                             name={col}
-                            value={formData[col] || ''}
+                            value={col.toLowerCase().includes('date') ? formatDateInputValue(formData[col]) : (formData[col] || '')}
                             onChange={handleFormChange}
-                            placeholder={t[col]}
-                            type={col.toLowerCase().includes('date') ? 'date' : 'text'}
+                            placeholder={col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}
+                            type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
+                            {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
                             style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
                           />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
-                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
-                        {language === 'tr' ? 'Geri' : 'Back'}
-                      </button>
-                      <button type="button" className={styles.saveButton} style={{ background:'#2563eb', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(2)}>
-                        {language === 'tr' ? 'İlerle' : 'Next'}
-                      </button>
-                    </div>
-                  </>
-                )}
-                {formStep === 2 && (
-                  <>
-                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate"].map(col => {
-                        const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
-                        return (
-                          <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                            <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
-                            {col === "drawingNo" ? (
-                              <>
-                                <input
-                                  name="drawingNo"
-                                  type="file"
-                                  accept="image/png, image/jpeg, image/jpg"
-                                  onChange={e => {
-                                    const file = e.target.files[0];
-                                    setFormData(prev => ({ ...prev, drawingNo: file }));
-                                  }}
-                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                                />
-                                {formData.drawingNo && typeof formData.drawingNo === 'object' ? (
-                                  <img
-                                    src={URL.createObjectURL(formData.drawingNo)}
-                                    alt="Preview"
-                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
-                                    onClick={() => setOverlayImageUrl(URL.createObjectURL(formData.drawingNo))}
-                                  />
-                                ) : formData.drawingNo && typeof formData.drawingNo === 'string' && (formData.drawingNo.startsWith('blob:') || formData.drawingNo.startsWith('data:') || formData.drawingNo.startsWith('/uploads/')) ? (
-                                  <img
-                                    src={formData.drawingNo}
-                                    alt="Preview"
-                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
-                                    onClick={() => setOverlayImageUrl(formData.drawingNo)}
-                                  />
-                                ) : null}
-                              </>
-                            ) : (
-                            <input
-                              name={col}
-                              value={formData[col] || ''}
-                              onChange={handleFormChange}
-                              placeholder={t[col]}
-                              type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
-                              {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                            />
-                            )}
-                          </div>
-                        );
-                      })}
-                      <div style={{display:'flex', flexDirection:'column', gap:6, gridColumn:'1 / -1'}}>
-                        <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.status}</label>
-                        <select name="status" value={formData.status || ''} onChange={handleFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}>
-                          <option value="0">{t.statusNotApproved}</option>
-                          <option value="1">{t.statusApproved}</option>
-                          <option value="2">{t.statusCompleted}</option>
-                        </select>
+                        )}
                       </div>
+                    );
+                  })}
+                </div>
+                {/* Çoklu resim ve adet alanı */}
+                <div style={{gridColumn:'1 / -1', marginTop: 12}}>
+                  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.drawingNo} + {t.quantity}</label>
+                  {drawings.map((d, idx) => (
+                    <div key={idx} style={{display:'flex', alignItems:'center', gap:10, marginBottom:8}}>
+                      <input
+                        type="file"
+                        accept="image/png, image/jpeg, image/jpg"
+                        onChange={e => {
+                          const file = e.target.files[0];
+                          handleDrawingChange(idx, 'file', file);
+                        }}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', minWidth: 180 }}
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        value={d.quantity}
+                        onChange={e => handleDrawingChange(idx, 'quantity', e.target.value)}
+                        placeholder={t.quantity}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, width: 80, background:'#f1f5f9', color:'#1e293b', outline:'none' }}
+                      />
+                      {drawings.length > 1 && (
+                        <button type="button" onClick={() => handleRemoveDrawing(idx)} style={{ background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'6px 10px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Sil</button>
+                      )}
+                      {d.file && typeof d.file === 'object' && (
+                        <img src={URL.createObjectURL(d.file)} alt="Preview" style={{ maxWidth: 40, maxHeight: 40, borderRadius: 6, border: '1.5px solid #dbeafe', objectFit: 'cover', marginLeft: 8 }} />
+                      )}
                     </div>
-                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
-                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setFormStep(1)}>
-                        {language === 'tr' ? 'Geri' : 'Back'}
-                      </button>
-                      <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
-                    </div>
-                  </>
-                )}
+                  ))}
+                  <button type="button" onClick={handleAddDrawing} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer', marginTop:4 }}>{language === 'tr' ? 'Yeni Resim Ekle' : 'Add Drawing'}</button>
+                </div>
+                <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
+                  <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
+                    {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+                  </button>
+                  <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
+                </div>
               </form>
             </div>
           </div>
@@ -2768,15 +2901,24 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 {editFormStep === 1 && (
                   <>
                     <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {["quoteNo", "quoteDate", "deliveryDate", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName"].map(col => (
+                      {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'projectNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName', 'productName', 'shortcut', 'euroRate', 'dollarRate', 'poundRate'].map(col => (
                         <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
+                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}</label>
                           {col === "quoteNo" ? (
                             <input
                               name="quoteNo"
                               value={editFormData.quoteNo}
                               readOnly
                               style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
+                            />
+                          ) : col === 'revisedDelivery' ? (
+                            <input
+                              name="revisedDelivery"
+                              value={editFormData.revisedDelivery || ''}
+                              onChange={handleEditFormChange}
+                              placeholder={t.revisedDelivery}
+                              type="date"
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
                             />
                           ) : (
                             <input
@@ -2804,59 +2946,70 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 {editFormStep === 2 && (
                   <>
                     <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {["partCode", "drawingNo", "libalCode", "quantity", "batchQty", "shortcut", "date", "euroRate", "dollarRate", "poundRate", "status"].map(col => {
-                        const isNumeric = ["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(col);
+                      {['partCode', 'libalCode', 'quantity', 'batchQty', 'date'].map(col => {
+                        const isNumeric = ['quantity','batchQty'].includes(col);
                         return (
                           <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                            <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t[col]}</label>
-                            {col === "drawingNo" ? (
-                              <>
-                                <input
-                                  name="drawingNo"
-                                  type="file"
-                                  accept="image/png, image/jpeg, image/jpg"
-                                  onChange={e => {
-                                    const file = e.target.files[0];
-                                    setEditFormData(prev => ({ ...prev, drawingNo: file }));
-                                  }}
-                                  style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                                />
-                                {editFormData.drawingNo && typeof editFormData.drawingNo === 'object' ? (
-                                  <img
-                                    src={URL.createObjectURL(editFormData.drawingNo)}
-                                    alt="Preview"
-                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
-                                    onClick={() => setOverlayImageUrl(URL.createObjectURL(editFormData.drawingNo))}
-                                  />
-                                ) : editFormData.drawingNo && typeof editFormData.drawingNo === 'string' && (editFormData.drawingNo.startsWith('blob:') || editFormData.drawingNo.startsWith('data:') || editFormData.drawingNo.startsWith('/uploads/')) ? (
-                                  <img
-                                    src={editFormData.drawingNo}
-                                    alt="Preview"
-                                    style={{ marginTop: 8, maxWidth: 60, maxHeight: 60, borderRadius: 8, border: '1.5px solid #dbeafe', objectFit: 'cover', cursor: 'pointer' }}
-                                    onClick={() => setOverlayImageUrl(editFormData.drawingNo)}
-                                  />
-                                ) : null}
-                              </>
-                            ) : col === 'status' ? (
-                              <select name="status" value={editFormData.status || ''} onChange={handleEditFormChange} style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}>
-                                <option value="0">{t.statusNotApproved}</option>
-                                <option value="1">{t.statusApproved}</option>
-                                <option value="2">{t.statusCompleted}</option>
-                              </select>
-                            ) : (
-                              <input
-                                name={col}
-                                value={editFormData[col] || ''}
-                                onChange={handleEditFormChange}
-                                placeholder={t[col]}
-                                type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
-                                {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
-                                style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                              />
-                            )}
+                            <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}</label>
+                            <input
+                              name={col}
+                              value={editFormData[col] || ''}
+                              onChange={handleEditFormChange}
+                              placeholder={col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}
+                              type={isNumeric ? 'number' : (col.toLowerCase().includes('date') ? 'date' : 'text')}
+                              {...(isNumeric ? { min: 0, step: 'any', onInput: e => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); } } : {})}
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                            />
                           </div>
                         );
                       })}
+                      {/* drawings alanı */}
+                      <div style={{gridColumn:'1 / -1', marginTop: 12}}>
+                        <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>Çizimler</label>
+                        {editFormData.drawings && editFormData.drawings.length > 0 && editFormData.drawings.map((d, i) => (
+                          <div key={i} style={{display:'flex', alignItems:'center', gap:10, marginBottom:8}}>
+                            <img src={d.drawing_path ? `http://localhost:5000${d.drawing_path}` : ''} alt={d.drawing_no || `Çizim ${i+1}`} style={{width:48, height:48, objectFit:'contain', border:'1px solid #ddd', borderRadius:6}} />
+                            <input type="number" min={1} value={d.quantity} onChange={e => {
+                              const val = Number(e.target.value);
+                              setEditFormData(prev => ({
+                                ...prev,
+                                drawings: prev.drawings.map((item, idx) => idx === i ? { ...item, quantity: val } : item)
+                              }));
+                            }} style={{width:60, marginRight:8}} />
+                            <button type="button" onClick={() => {
+                              if (d.id) setDeletedDrawingIds(prev => [...prev, d.id]);
+                              setEditFormData(prev => ({
+                                ...prev,
+                                drawings: prev.drawings.filter((_, idx) => idx !== i)
+                              }));
+                            }} style={{background:'#fee2e2', color:'#dc2626', border:'none', borderRadius:6, padding:'4px 12px', cursor:'pointer'}}>Sil</button>
+                          </div>
+                        ))}
+                        {/* Yeni resim ekleme alanı */}
+                        <div style={{display:'flex', alignItems:'center', gap:12, marginTop:8}}>
+                          <input type="file" accept="image/*" onChange={e => setEditFormData(prev => ({...prev, newDrawingFile: e.target.files[0] || null}))} />
+                          <input type="number" min={1} defaultValue={1} onChange={e => setEditFormData(prev => ({...prev, newDrawingQty: Number(e.target.value)}))} style={{width:60}} />
+                          <button type="button" onClick={async () => {
+                            if (!editFormData.newDrawingFile) return;
+                            // Önce upload et
+                            const uploadData = new FormData();
+                            uploadData.append('drawing', editFormData.newDrawingFile);
+                            const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, { headers: { 'Content-Type': 'multipart/form-data' } });
+                            if (uploadRes.data && uploadRes.data.filePath) {
+                              setEditFormData(prev => ({
+                                ...prev,
+                                drawings: [...(prev.drawings || []), {
+                                  drawing_no: editFormData.newDrawingFile.name,
+                                  drawing_path: uploadRes.data.filePath,
+                                  quantity: editFormData.newDrawingQty || 1
+                                }],
+                                newDrawingFile: null,
+                                newDrawingQty: 1
+                              }));
+                            }
+                          }} style={{background:'#2563eb', color:'#fff', border:'none', borderRadius:6, padding:'6px 18px', cursor:'pointer'}}>Ekle</button>
+                        </div>
+                      </div>
                     </div>
                     <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(1)}>
@@ -2868,6 +3021,67 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 )}
               </form>
             </div>
+          </div>
+        </div>
+      )}
+      {openDrawingsModalId && (
+        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenDrawingsModalId(null)}>
+          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
+            <button onClick={()=>setOpenDrawingsModalId(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
+            <h3 style={{marginBottom:18}}>Çizimler</h3>
+            {(() => {
+              const workOrder = currentItems.find(w => w.ID === openDrawingsModalId);
+              if (!workOrder || !workOrder.drawings || workOrder.drawings.length === 0) return <div>Çizim yok</div>;
+              const d = workOrder.drawings[currentDrawingIndex];
+              return (
+                <div style={{display:'flex', flexDirection:'column', alignItems:'center', gap:18}}>
+                  <img src={`http://localhost:5000${d.drawing_path}`} alt={d.drawing_no || `Çizim ${currentDrawingIndex+1}`} style={{width:260, height:260, objectFit:'contain', border:'1px solid #ddd', borderRadius:8}} />
+                  <div style={{fontSize:13, color:'#64748b', marginTop:8}}>{d.drawing_no || `Çizim ${currentDrawingIndex+1}`}</div>
+                  <div style={{fontSize:12, color:'#94a3b8'}}>Adet: {d.quantity}</div>
+                  <div style={{display:'flex', alignItems:'center', gap:16, marginTop:16}}>
+                    <button
+                      disabled={currentDrawingIndex===0}
+                      onClick={()=>setCurrentDrawingIndex(i=>i-1)}
+                      style={{
+                        fontSize: 22,
+                        padding: '6px 18px',
+                        borderRadius: 8,
+                        border: `2px solid ${currentDrawingIndex===0 ? '#d1d5db' : '#2563eb'}`,
+                        background: currentDrawingIndex===0 ? '#e5e7eb' : '#2563eb',
+                        color: currentDrawingIndex===0 ? '#a1a1aa' : '#fff',
+                        cursor: currentDrawingIndex===0 ? 'not-allowed' : 'pointer',
+                        transition: 'background 0.2s, color 0.2s, border 0.2s',
+                        outline: 'none',
+                      }}
+                      onMouseOver={e => { if(currentDrawingIndex!==0) e.currentTarget.style.background='#1d4ed8'; }}
+                      onMouseOut={e => { if(currentDrawingIndex!==0) e.currentTarget.style.background='#2563eb'; }}
+                    >
+                      ←
+                    </button>
+                    <span style={{fontSize:14}}>{currentDrawingIndex+1} / {workOrder.drawings.length}</span>
+                    <button
+                      disabled={currentDrawingIndex===workOrder.drawings.length-1}
+                      onClick={()=>setCurrentDrawingIndex(i=>i+1)}
+                      style={{
+                        fontSize: 22,
+                        padding: '6px 18px',
+                        borderRadius: 8,
+                        border: `2px solid ${currentDrawingIndex===workOrder.drawings.length-1 ? '#d1d5db' : '#2563eb'}`,
+                        background: currentDrawingIndex===workOrder.drawings.length-1 ? '#e5e7eb' : '#2563eb',
+                        color: currentDrawingIndex===workOrder.drawings.length-1 ? '#a1a1aa' : '#fff',
+                        cursor: currentDrawingIndex===workOrder.drawings.length-1 ? 'not-allowed' : 'pointer',
+                        transition: 'background 0.2s, color 0.2s, border 0.2s',
+                        outline: 'none',
+                      }}
+                      onMouseOver={e => { if(currentDrawingIndex!==workOrder.drawings.length-1) e.currentTarget.style.background='#1d4ed8'; }}
+                      onMouseOut={e => { if(currentDrawingIndex!==workOrder.drawings.length-1) e.currentTarget.style.background='#2563eb'; }}
+                    >
+                      →
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

@@ -27,6 +27,7 @@ import orderRawMaterialsRouter from './routes/orderRawMaterials.js';
 import rawMaterialConfirmationRouter from './routes/rawMaterialConfirmation.js';
 import orderMailManagementRoutes from './routes/orderMailManagement.js';
 // Measure types and form names are now handled in rawMaterialConfirmation.js
+import tcmbRoutes from './routes/tcmb.js';
 
 import { poolConnect } from './db/stajconfig.js';
 import fs from 'fs';
@@ -84,6 +85,7 @@ app.use('/api/order-mail-management', orderMailManagementRoutes);
 app.use('/api/material-types', materialTypesRoutes);
 app.use('/api/material-properties', materialPropertiesRoutes);
 app.use('/api/material-property-values', materialPropertyValuesRouter);
+app.use('/api/tcmb', tcmbRoutes);
 
 app.use('/api/warehouses', depoRouter);
 app.use('/api/is-planlama', isPlanlamaRouter);
