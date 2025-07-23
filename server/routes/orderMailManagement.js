@@ -46,7 +46,7 @@ router.get('/list', async (req, res) => {
     const mails = mailsResult.recordset;
     if (!mails.length) return res.json([]);
     // 2. Tüm OrderMailDrawings'i çek
-    const drawingsResult = await executeQuery('SELECT * FROM OrderMailDrawings', {}, 'OrderMailManagement - Get all drawings');
+    const drawingsResult = await executeQuery('SELECT * FROM OrderMailItemDrawings', {}, 'OrderMailManagement - Get all drawings');
     const drawings = drawingsResult.recordset;
     // 3. Her mailin altına ilgili drawings dizisini ekle
     const mailsWithDrawings = mails.map(mail => ({
@@ -75,21 +75,18 @@ router.post('/add', async (req, res) => {
     const insertOrderMailQuery = `
       INSERT INTO OrderMails (
         quote_no, quote_date, deadline, document_no, project_no, customer_project_no,
-        first_delivery_date, revised_delivery, company_name, product_name, part_code,
-        libal_code, quantity, batch_qty, date, euro_rate,
+        first_delivery_date, revised_delivery, company_name, product_name, euro_rate,
         dollar_rate, pound_rate, MaterialTypeId
       ) VALUES (
         @quote_no, @quote_date, @deadline, @document_no, @project_no, @customer_project_no,
-        @first_delivery_date, @revised_delivery, @company_name, @product_name, @part_code,
-        @libal_code, @quantity, @batch_qty, @date, @euro_rate,
+        @first_delivery_date, @revised_delivery, @company_name, @product_name, @euro_rate,
         @dollar_rate, @pound_rate, @MaterialTypeId
       );
       SELECT SCOPE_IDENTITY() AS id;
     `;
     const allowedFields = [
       'quote_no', 'quote_date', 'deadline', 'document_no', 'project_no', 'customer_project_no',
-      'first_delivery_date', 'revised_delivery', 'company_name', 'product_name', 'part_code',
-      'libal_code', 'quantity', 'batch_qty', 'date', 'euro_rate',
+      'first_delivery_date', 'revised_delivery', 'company_name', 'product_name', 'euro_rate',
       'dollar_rate', 'pound_rate', 'MaterialTypeId'
     ];
     allowedFields.forEach(field => {
@@ -100,13 +97,13 @@ router.post('/add', async (req, res) => {
     // 2. drawings array'i varsa OrderMailDrawings tablosuna ekle
     for (const d of drawings) {
       const drawingReq = new sql.Request(transaction);
-      drawingReq.input('order_mail_id', orderMailId);
+      drawingReq.input('order_mail_item_id', orderMailId);
       drawingReq.input('drawing_no', d.drawing_no || null);
       drawingReq.input('drawing_path', d.drawing_path || null);
       drawingReq.input('quantity', d.quantity || 1);
       await drawingReq.query(`
-        INSERT INTO OrderMailDrawings (order_mail_id, drawing_no, drawing_path, quantity)
-        VALUES (@order_mail_id, @drawing_no, @drawing_path, @quantity)
+        INSERT INTO OrderMailItemDrawings (order_mail_item_id, drawing_no, drawing_path, quantity)
+        VALUES (@order_mail_item_id, @drawing_no, @drawing_path, @quantity)
       `);
     }
     await transaction.commit();
@@ -128,10 +125,9 @@ router.put('/update/:id', async (req, res) => {
   // Sadece izin verilen alanları parametre olarak ekle
   const allowedFields = [
     'quote_no', 'quote_date', 'deadline', 'document_no', 'project_no', 'customer_project_no',
-    'first_delivery_date', 'revised_delivery', 'company_name', 'product_name', 'part_code',
-    'libal_code', 'quantity', 'batch_qty', 'date', 'euro_rate',
+    'first_delivery_date', 'revised_delivery', 'company_name', 'product_name', 'euro_rate',
     'dollar_rate', 'pound_rate', 'MaterialTypeId',
-    'OrigMat', 'Process', 'Alternative', 'Suggestion', 'Section', 'DrawType', 'Weight',
+    'OrigMat', 'Process', 'Alternative', 'Suggestion', 'DrawType', 'Weight',
     'PieceQty', 'TotalQty', 'PriceEuro', 'PriceTRY', 'PurchasePrice', 'QuoteLink', 'Volume',
     'ProcWeight', 'ChipWeight', 'GrossAmount', 'NetAmount'
   ];
@@ -153,11 +149,6 @@ router.put('/update/:id', async (req, res) => {
         revised_delivery = @revised_delivery,
         company_name = @company_name,
         product_name = @product_name,
-        part_code = @part_code,
-        libal_code = @libal_code,
-        quantity = @quantity,
-        batch_qty = @batch_qty,
-        date = @date,
         euro_rate = @euro_rate,
         dollar_rate = @dollar_rate,
         pound_rate = @pound_rate,
@@ -165,7 +156,6 @@ router.put('/update/:id', async (req, res) => {
         Process = @Process,
         Alternative = @Alternative,
         Suggestion = @Suggestion,
-        Section = @Section,
         DrawType = @DrawType,
         Weight = @Weight,
         PieceQty = @PieceQty,
@@ -187,16 +177,16 @@ router.put('/update/:id', async (req, res) => {
     // 2. Eğer drawings dizisi varsa, önce sil sonra ekle
     if (Array.isArray(drawings)) {
       await executeQuery(
-        `DELETE FROM OrderMailDrawings WHERE order_mail_id = @order_mail_id`,
-        { order_mail_id: id },
+        `DELETE FROM OrderMailItemDrawings WHERE order_mail_item_id = @order_mail_item_id`,
+        { order_mail_item_id: id },
         'OrderMailManagement - Delete old drawings for update'
       );
       for (const d of drawings) {
         await executeQuery(
-          `INSERT INTO OrderMailDrawings (order_mail_id, drawing_no, drawing_path, quantity)
-           VALUES (@order_mail_id, @drawing_no, @drawing_path, @quantity)`,
+          `INSERT INTO OrderMailItemDrawings (order_mail_item_id, drawing_no, drawing_path, quantity)
+           VALUES (@order_mail_item_id, @drawing_no, @drawing_path, @quantity)`,
           {
-            order_mail_id: id,
+            order_mail_item_id: id,
             drawing_no: d.drawing_no || null,
             drawing_path: d.drawing_path || null,
             quantity: d.quantity || 1
@@ -217,7 +207,7 @@ router.delete('/delete/:id', async (req, res) => {
   try {
     // 1. Önce çizimleri sil
     await executeQuery(
-      `DELETE FROM OrderMailDrawings WHERE order_mail_id = @id`,
+      `DELETE FROM OrderMailItemDrawings WHERE order_mail_item_id = @id`,
       { id },
       'OrderMailManagement - Delete related drawings'
     );
@@ -236,6 +226,92 @@ router.delete('/delete/:id', async (req, res) => {
     res.json({ message: 'OrderMail ve ilişkili kayıtlar başarıyla silindi!' });
   } catch (error) {
     res.status(500).json({ error: 'Kayıt silinemedi', details: error.message });
+  }
+});
+
+// OrderMailItems CRUD
+router.get('/items/:orderMailId', async (req, res) => {
+  try {
+    const { orderMailId } = req.params;
+    const result = await executeQuery('SELECT * FROM OrderMailItems WHERE order_mail_id = @order_mail_id', { order_mail_id: orderMailId });
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItems get error', details: error.message });
+  }
+});
+
+router.post('/items', async (req, res) => {
+  try {
+    const { order_mail_id, part_code, libal_code, yearly_quantity, batch_qty, date } = req.body;
+    const result = await executeQuery(
+      `INSERT INTO OrderMailItems (order_mail_id, part_code, libal_code, yearly_quantity, batch_qty, date)
+       OUTPUT INSERTED.*
+       VALUES (@order_mail_id, @part_code, @libal_code, @yearly_quantity, @batch_qty, @date)`,
+      { order_mail_id, part_code, libal_code, yearly_quantity, batch_qty, date }
+    );
+    res.status(201).json(result.recordset[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItems add error', details: error.message });
+  }
+});
+
+router.put('/items/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { part_code, libal_code, yearly_quantity, batch_qty, date } = req.body;
+    await executeQuery(
+      `UPDATE OrderMailItems SET part_code=@part_code, libal_code=@libal_code, yearly_quantity=@yearly_quantity, batch_qty=@batch_qty, date=@date WHERE id=@id`,
+      { id, part_code, libal_code, yearly_quantity, batch_qty, date }
+    );
+    res.json({ message: 'OrderMailItem updated' });
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItems update error', details: error.message });
+  }
+});
+
+router.delete('/items/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await executeQuery('DELETE FROM OrderMailItems WHERE id=@id', { id });
+    res.json({ message: 'OrderMailItem deleted' });
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItems delete error', details: error.message });
+  }
+});
+
+// OrderMailItemDrawings CRUD (temel)
+router.get('/item-drawings/:itemId', async (req, res) => {
+  try {
+    const { itemId } = req.params;
+    const result = await executeQuery('SELECT * FROM OrderMailItemDrawings WHERE order_mail_item_id = @order_mail_item_id', { order_mail_item_id: itemId });
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItemDrawings get error', details: error.message });
+  }
+});
+
+router.post('/item-drawings', async (req, res) => {
+  try {
+    const { order_mail_item_id, drawing_path, drawing_no, quantity } = req.body;
+    const result = await executeQuery(
+      `INSERT INTO OrderMailItemDrawings (order_mail_item_id, drawing_path, drawing_no, quantity)
+       OUTPUT INSERTED.*
+       VALUES (@order_mail_item_id, @drawing_path, @drawing_no, @quantity)`,
+      { order_mail_item_id, drawing_path, drawing_no, quantity }
+    );
+    res.status(201).json(result.recordset[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItemDrawings add error', details: error.message });
+  }
+});
+
+router.delete('/item-drawings/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await executeQuery('DELETE FROM OrderMailItemDrawings WHERE id=@id', { id });
+    res.json({ message: 'OrderMailItemDrawing deleted' });
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItemDrawings delete error', details: error.message });
   }
 });
 

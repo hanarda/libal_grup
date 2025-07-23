@@ -150,7 +150,7 @@ const translations = {
 
 // Tablo ve formda kullanılacak kolonlar
 const columns = [
-  "quoteNo", "quoteDate", "deadline", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "partCode", /*"drawingNo",*/ "libalCode", "quantity", "batchQty", "date", "euroRate", "dollarRate", "poundRate"
+  "quoteNo", "quoteDate", "deadline", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "euroRate", "dollarRate", "poundRate"
 ];
 
 // Helper function to generate pagination items
@@ -309,12 +309,6 @@ const toSnake = (obj, selectedMaterialTypeId) => {
     revisedDelivery: 'revised_delivery',
     companyName: 'company_name',
     productName: 'product_name',
-    partCode: 'part_code',
-    drawingNo: 'drawing_no',
-    libalCode: 'libal_code',
-    quantity: 'quantity',
-    batchQty: 'batch_qty',
-    date: 'date',
     euroRate: 'euro_rate',
     dollarRate: 'dollar_rate',
     poundRate: 'pound_rate',
@@ -322,7 +316,7 @@ const toSnake = (obj, selectedMaterialTypeId) => {
     materialTypeId: 'MaterialTypeId',
   };
   const dateFields = [
-    'quoteDate', 'deadline', 'firstDeliveryDate', 'revisedDelivery', 'date'
+    'quoteDate', 'deadline', 'firstDeliveryDate', 'revisedDelivery'
   ];
   const out = {};
   Object.keys(map).forEach(k => {
@@ -336,9 +330,6 @@ const toSnake = (obj, selectedMaterialTypeId) => {
       } else if (v instanceof Date) {
         v = v.toISOString().slice(0, 10);
       }
-    }
-    if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
-      v = Number(v);
     }
     out[map[k]] = v || null;
   });
@@ -496,12 +487,6 @@ const WorkOrdersManagementPage = () => {
     revisedDelivery: '',
     companyName: '',
     productName: '',
-    partCode: '',
-    drawingNo: '',
-    libalCode: '',
-    quantity: '',
-    batchQty: '',
-    date: '',
     euroRate: '',
     dollarRate: '',
     poundRate: '',
@@ -527,7 +512,6 @@ const WorkOrdersManagementPage = () => {
   useEffect(() => {
     if (processingMail) {
       const subject = processingMail.subject || '';
-      const quoteNoMatch = subject.match(/Q-\d{4}-\d{3}/);
       // Parse body for fields
       const parsed = parseMailBody(processingMail.body);
       const today = new Date().toISOString().slice(0, 10);
@@ -543,21 +527,15 @@ const WorkOrdersManagementPage = () => {
         deadline: parsed.deadline || (processingMail.date ? processingMail.date.slice(0, 10) : today),
         documentNo: '',
         projectNo: parsed.projectNo || '',
-        customerProjectNo: subject || '', // Müşteri proje no mail konusu
+        customerProjectNo: subject || '',
         firstDeliveryDate: today,
-        revisedDelivery: '', // Revize tarihi null
+        revisedDelivery: '',
         companyName,
-        productName: '', // Mamul adı null
-        partCode: parsed.partCode || '',
-        drawingNo: parsed.drawingNo || '',
-        libalCode: parsed.libalCode || '',
-        quantity: parsed.quantity || '',
-        batchQty: parsed.batchQty || '',
-        date: parsed.date || today,
-        euroRate: '', // null
-        dollarRate: '', // null
-        poundRate: '', // null
-        status: '', // null
+        productName: '',
+        euroRate: '',
+        dollarRate: '',
+        poundRate: '',
+        status: '',
       });
       setDrawings([{ file: null, quantity: 1 }]);
     }
@@ -575,24 +553,6 @@ const WorkOrdersManagementPage = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      // 1. Tüm drawings dosyalarını upload et ve filePath al
-      const uploadedDrawings = [];
-      for (const d of drawings) {
-        if (d.file) {
-          const uploadData = new FormData();
-          uploadData.append('drawing', d.file);
-          const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-          });
-          if (uploadRes.data && uploadRes.data.filePath) {
-            uploadedDrawings.push({
-              drawing_no: d.file.name,
-              drawing_path: uploadRes.data.filePath,
-              quantity: d.quantity || 1
-            });
-          }
-        }
-      }
       // 2. Form verisini backend'e gönder
       const payload = toSnake({
         ...formData,
@@ -603,7 +563,6 @@ const WorkOrdersManagementPage = () => {
         poundRate: null,
         productName: null,
       }, selectedMaterialTypeId);
-      payload.drawings = uploadedDrawings;
       // Backend'e gönder
       await axios.post('/api/order-mail-management/add', payload);
       await fetchWorkOrders();
@@ -624,12 +583,11 @@ const WorkOrdersManagementPage = () => {
         theme: 'colored',
       });
     } catch (err) {
-      toast.error(language === 'tr' ? 'Kayıt sırasında hata oluştu!' : 'Error while saving!', {
+      toast.error(language === 'tr' ? 'Kayıt başarısız oldu!' : 'Save failed!', {
         position: 'top-right',
-        autoClose: 3000,
+        autoClose: 2500,
         theme: 'colored',
       });
-      console.error(err);
     } finally {
       setIsSubmitting(false);
     }
@@ -1071,7 +1029,19 @@ const WorkOrdersManagementPage = () => {
   }, [hiddenMails]);
 
   const [isEditMode, setIsEditMode] = useState(false);
-  const [editFormData, setEditFormData] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    // ... diğer alanlar ...
+    items: [
+      {
+        partCode: '',
+        libalCode: '',
+        quantity: '',
+        batchQty: '',
+        date: '',
+        drawings: [],
+      },
+    ],
+  });
   const [editFormStep, setEditFormStep] = useState(1);
 
   // TCMB'den döviz kurlarını çeken fonksiyon (backend proxy üzerinden)
@@ -1088,10 +1058,27 @@ const WorkOrdersManagementPage = () => {
   // Euro Rate state'i (Extra Material Info için)
   const [currentEuroRate, setCurrentEuroRate] = useState('');
 
+  // Yardımcı fonksiyon: Eski tek satırdan items dizisine dönüştür
+  const convertToItemsArray = (data) => {
+    if (Array.isArray(data?.items)) return data;
+    return {
+      ...data,
+      items: [
+        {
+          partCode: data?.partCode || '',
+          libalCode: data?.libalCode || '',
+          quantity: data?.quantity || '',
+          batchQty: data?.batchQty || '',
+          date: data?.date || '',
+          drawings: data?.drawings || [],
+        }
+      ]
+    };
+  };
+
   // Edit mode başlat
   const handleEditClick = async () => {
     if (selectedWorkOrder) {
-      // Tarih alanlarını yyyy-MM-dd formatına çevir
       const formatDate = (val) => {
         if (!val) return '';
         if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
@@ -1101,7 +1088,21 @@ const WorkOrdersManagementPage = () => {
       };
       // Döviz kurlarını çek
       const rates = await fetchTCMBRates();
-      setCurrentEuroRate(rates.EUR); // Euro Rate'i state'e ata
+      setCurrentEuroRate(rates.EUR);
+      // 1. OrderMailItems'ı çek
+      let items = [];
+      try {
+        const itemsRes = await axios.get(`/api/order-mail-management/items/${selectedWorkOrder.ID}`);
+        items = itemsRes.data || [];
+        // Her item için çizimleri çek
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const drawingsRes = await axios.get(`/api/order-mail-management/item-drawings/${item.id}`);
+          items[i].drawings = drawingsRes.data || [];
+        }
+      } catch (err) {
+        items = [];
+      }
       setEditFormData({
         ...selectedWorkOrder,
         quoteDate: formatDate(selectedWorkOrder.quoteDate),
@@ -1112,9 +1113,24 @@ const WorkOrdersManagementPage = () => {
         euroRate: rates.EUR,
         dollarRate: rates.USD,
         poundRate: rates.GBP,
+        items: items.length > 0 ? items.map(item => ({
+          id: item.id,
+          partCode: item.part_code,
+          libalCode: item.libal_code,
+          quantity: item.yearly_quantity,
+          batchQty: item.batch_qty,
+          date: formatDate(item.date),
+          drawings: item.drawings || [],
+        })) : [
+          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [] }
+        ]
       });
     } else {
-      setEditFormData(null);
+      setEditFormData({
+        items: [
+          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [] }
+        ]
+      });
       setCurrentEuroRate('');
     }
     setEditFormStep(1);
@@ -1140,87 +1156,8 @@ const WorkOrdersManagementPage = () => {
   const handleEditSave = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Eksik olan toSnake fonksiyonunu buraya ekle:
-    const toSnake = (obj, selectedMaterialTypeId) => {
-      const map = {
-        quoteNo: 'quote_no',
-        quoteDate: 'quote_date',
-        deadline: 'deadline',
-        documentNo: 'document_no',
-        projectNo: 'project_no',
-        customerProjectNo: 'customer_project_no',
-        firstDeliveryDate: 'first_delivery_date',
-        revisedDelivery: 'revised_delivery',
-        companyName: 'company_name',
-        productName: 'product_name',
-        partCode: 'part_code',
-        drawingNo: 'drawing_no',
-        libalCode: 'libal_code',
-        quantity: 'quantity',
-        batchQty: 'batch_qty',
-        date: 'date',
-        euroRate: 'euro_rate',
-        dollarRate: 'dollar_rate',
-        poundRate: 'pound_rate',
-        status: 'status',
-        materialTypeId: 'MaterialTypeId',
-      };
-      const dateFields = [
-        'quoteDate', 'deadline', 'firstDeliveryDate', 'revisedDelivery', 'date'
-      ];
-      const out = {};
-      Object.keys(map).forEach(k => {
-        let v = obj[k];
-        if (dateFields.includes(k)) {
-          if (!v || v === '' || v === undefined) {
-            v = null;
-          } else if (typeof v === 'string') {
-            v = fixDateString(v);
-            if (v.length > 10) v = v.slice(0, 10);
-          } else if (v instanceof Date) {
-            v = v.toISOString().slice(0, 10);
-          }
-        }
-        if (["quantity","batchQty","euroRate","dollarRate","poundRate"].includes(k) && v !== '' && v !== undefined && v !== null) {
-          v = Number(v);
-        }
-        out[map[k]] = v || null;
-      });
-      out['MaterialTypeId'] = selectedMaterialTypeId || null;
-      return out;
-    };
     try {
-      // 1. Yeni eklenen dosyaları upload et
-      const drawingsToUpload = (editFormData.drawings || []).filter(d => d.file && !d.drawing_path);
-      const uploadedDrawings = [];
-      for (const d of drawingsToUpload) {
-        const uploadData = new FormData();
-        uploadData.append('drawing', d.file);
-        const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        if (uploadRes.data && uploadRes.data.filePath) {
-          uploadedDrawings.push({
-            drawing_no: d.file.name,
-            drawing_path: uploadRes.data.filePath,
-            quantity: d.quantity || 1
-          });
-        }
-      }
-      // 2. Silinenler hariç tüm mevcut (drawing_path veya id olan) resimleri ekle
-      const existingDrawings = (editFormData.drawings || []).filter(d =>
-        (d.drawing_path || d.id) && !(d.id && deletedDrawingIds.includes(d.id))
-      ).map(d => ({
-        drawing_no: d.drawing_no || d.drawingNo || '',
-        drawing_path: d.drawing_path || d.drawingPath || '',
-        quantity: d.quantity || 1
-      }));
-      // 3. Tümünü birleştir
-      const allDrawings = [
-        ...existingDrawings,
-        ...uploadedDrawings
-      ];
-      // 4. Payload'u hazırla
+      // 1. Ana OrderMail güncelle
       const oldExtraFields = selectedWorkOrder || {};
       const draftSnake = extraFieldsDraftToSnake(extraFieldsDraft);
       const mergedExtraFields = {};
@@ -1228,19 +1165,49 @@ const WorkOrdersManagementPage = () => {
         // Eğer yeni değer boşsa, eski değeri kullan
         mergedExtraFields[key] = draftSnake[key] !== "" ? draftSnake[key] : oldExtraFields[key];
       });
-      const payload = {
-        ...toSnake({ ...(selectedWorkOrder || {}), ...editFormData }, selectedGridMaterialTypeId),
-        ...mergedExtraFields,
-        drawings: allDrawings,
-        deletedDrawingIds
+      const mainPayload = {
+        ...toSnake({ ...editFormData }, selectedGridMaterialTypeId),
+        ...mergedExtraFields
       };
-      console.log('Edit Save Payload:', payload);
-      payload.drawings = allDrawings;
-      payload.deletedDrawingIds = deletedDrawingIds;
-      // PUT isteği ile güncelle
-      await axios.put(`/api/order-mail-management/update/${editFormData.ID}`, payload);
+      await axios.put(`/api/order-mail-management/update/${editFormData.ID}`, mainPayload);
+      // 2. Her item için uygun endpointi çağır
+      for (const item of editFormData.items) {
+        let itemId = item.id;
+        if (itemId) {
+          await axios.put(`/api/order-mail-management/items/${itemId}`, {
+            part_code: item.partCode,
+            libal_code: item.libalCode,
+            yearly_quantity: item.quantity,
+            batch_qty: item.batchQty,
+            date: item.date,
+          });
+        } else {
+          const res = await axios.post(`/api/order-mail-management/items`, {
+            order_mail_id: editFormData.ID,
+            part_code: item.partCode,
+            libal_code: item.libalCode,
+            yearly_quantity: item.quantity,
+            batch_qty: item.batchQty,
+            date: item.date,
+          });
+          itemId = res.data.id;
+        }
+        // 3. Çizimler için
+        if (Array.isArray(item.drawings)) {
+          for (const d of item.drawings) {
+            if (!d.id && d.drawing_path) {
+              await axios.post(`/api/order-mail-management/item-drawings`, {
+                order_mail_item_id: itemId,
+                drawing_path: d.drawing_path,
+                drawing_no: d.drawing_no,
+                quantity: d.quantity || 1,
+              });
+            }
+          }
+        }
+      }
       setDeletedDrawingIds([]);
-      toast.success(language === 'tr' ? 'İş emri güncellendi' : 'Work order updated', {
+      toast.success(language === 'tr' ? 'İş emri ve satırlar güncellendi' : 'Work order and items updated', {
         position: 'top-right',
         autoClose: 2000,
         theme: 'colored',
@@ -1249,9 +1216,7 @@ const WorkOrdersManagementPage = () => {
       setEditFormData(null);
       setEditFormStep(1);
       await fetchWorkOrders();
-      // Güncellenen iş emrinin extraFields'ını da güncelle
       setWorkOrders(prev => prev.map(w => w.ID === editFormData.ID ? { ...w, ...editFormData, extraFields: { ...w.extraFields, ...extraFieldsDraft } } : w));
-      // Eğer seçili iş emri buysa, onu da güncelle
       if (selectedWorkOrder && selectedWorkOrder.ID === editFormData.ID) {
         selectedWorkOrder.extraFields = { ...selectedWorkOrder.extraFields, ...extraFieldsDraft };
       }
@@ -1341,12 +1306,6 @@ const WorkOrdersManagementPage = () => {
       revisedDelivery: today,
       companyName: '',
       productName: '',
-      partCode: '',
-      drawingNo: '',
-      libalCode: '',
-      quantity: '',
-      batchQty: '',
-      date: today,
       euroRate: '',
       dollarRate: '',
       poundRate: '',
@@ -1367,13 +1326,12 @@ const WorkOrdersManagementPage = () => {
     { key: 'islem', label: { tr: 'İlave Şartlar / Isıl İşlem', en: 'Additional Conditions / Heat Treatment' }, type: 'text' },
     { key: 'alternatif', label: { tr: 'Alternatif Malzeme', en: 'Alternative Material' }, type: 'text' },
     { key: 'oneri', label: { tr: 'Önerilen Malzemedeki Ek Şartlar', en: 'Additional Conditions in Recommended Material' }, type: 'text' },
-    { key: 'kesit', label: { tr: 'Kesit', en: 'Section' }, type: 'text' },
     { key: 'cekmeTipi', label: { tr: 'Çekme Tipi', en: 'Draw Type' }, type: 'text' },
     { key: 'agirlik', label: { tr: 'Özgül Ağırlık', en: 'Specific Weight' }, type: 'number' },
     { key: 'parcaAdet', label: { tr: 'Parça Adet', en: 'Piece Qty' }, type: 'number' },
     { key: 'toplamMiktar', label: { tr: 'Top. Miktar', en: 'Total Qty' }, type: 'number' },
-    { key: 'fiyatEuro', label: { tr: 'Fiyat €', en: 'Price €' }, type: 'number' },
     { key: 'fiyatTL', label: { tr: 'Fiyat ₺', en: 'Price ₺' }, type: 'number' },
+    { key: 'fiyatEuro', label: { tr: 'Fiyat €', en: 'Price €' }, type: 'number' },
     { key: 'alisFiyat', label: { tr: 'Alış Fiyatı', en: 'Purchase Price' }, type: 'number' },
     { key: 'teklifLink', label: { tr: 'Teklif Link', en: 'Quote Link' }, type: 'text' },
     { key: 'hacim', label: { tr: 'Hacim', en: 'Volume' }, type: 'number' },
@@ -1732,6 +1690,44 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
     transition: 'border 0.2s',
     boxShadow: '0 1px 4px rgba(30,41,59,0.04)'
   };
+
+  // 3. handleItemChange, handleAddItem, handleRemoveItem fonksiyonlarını ekle:
+  const handleItemChange = (idx, field, value) => {
+    setEditFormData(prev => ({
+      ...prev,
+      items: prev.items.map((item, i) => i === idx ? { ...item, [field]: value } : item)
+    }));
+  };
+  const handleAddItem = () => {
+    setEditFormData(prev => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [] }
+      ]
+    }));
+  };
+  const handleRemoveItem = async (idx) => {
+    const item = editFormData.items[idx];
+    // Eğer item'ın id'si varsa backend'den de sil
+    if (item.id) {
+      try {
+        await axios.delete(`/api/order-mail-management/items/${item.id}`);
+        toast.success('Satır veritabanından silindi!', { position: 'top-right', autoClose: 1500, theme: 'colored' });
+      } catch (err) {
+        toast.error('Satır silinirken hata oluştu!', { position: 'top-right', autoClose: 2000, theme: 'colored' });
+        return;
+      }
+    }
+    // Frontend'den kaldır
+    setEditFormData(prev => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== idx)
+    }));
+  };
+
+  // State ekle:
+  const [openDrawingsModalItemIndex, setOpenDrawingsModalItemIndex] = useState(null);
 
   return (
     <div className={styles.customerManagement}>
@@ -2619,7 +2615,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                         </th>
                       )
                     )}
-                    <th>Resimler</th>
                   </tr>
                   {Object.values(visibleFilters).some(isVisible => isVisible) && (
                     <tr className={styles.filterRow}>
@@ -2700,16 +2695,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                             </td>
                           )
                         )}
-                        <td>
-                          {workOrder.drawings && workOrder.drawings.length > 0 ? (
-                            <button onClick={e => { e.stopPropagation(); handleOpenDrawingsModal(workOrder.ID); }} style={{padding:4, border:'none', background:'none', cursor:'pointer'}}>
-                              <img src={`http://localhost:5000${workOrder.drawings[0].drawing_path}`} alt="thumbnail" style={{width:32, height:32, objectFit:'cover', borderRadius:4, border:'1px solid #ccc'}} />
-                              {workOrder.drawings.length > 1 && <span style={{marginLeft:6, fontSize:12, color:'#64748b'}}>+{workOrder.drawings.length-1}</span>}
-                            </button>
-                          ) : (
-                            <span style={{color:'#aaa', fontSize:13}}>Yok</span>
-                          )}
-                        </td>
                       </tr>
                     ))
                   ) : (
@@ -2956,7 +2941,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       {/* Edit Modal */}
       {isEditMode && (
         <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 600, maxWidth: 900, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+          <div className={styles.modalContent} style={{ minWidth: 600, maxWidth: 1100, width: '99%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
               <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{t.editWorkOrder}</h2>
               <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
@@ -2982,7 +2967,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
               >
                 {editFormStep === 1 && (
                   <>
-                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '18px 24px', width:'100%'}}>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: '18px 24px', width:'100%'}}>
                       {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'projectNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName', 'productName', 'euroRate', 'dollarRate', 'poundRate'].map(col => (
                         <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                           <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}</label>
@@ -3030,82 +3015,32 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     <div
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(6, 1fr)',
+                        gridTemplateColumns: 'repeat(7, 1fr)',
                         border: '1.5px solid #dbeafe',
                         borderRadius: 12,
                         background: '#f8fafc',
                         marginBottom: 18,
-                        overflow: 'hidden'
+                        overflow: 'hidden',
                       }}
                     >
                       {/* Başlıklar */}
-                      <div style={{
-                        fontWeight: 600,
-                        color: '#334155',
-                        fontSize: 15,
-                        textAlign: 'center',
-                        borderBottom: '1px solid #dbeafe',
-                        borderRight: '1px solid #dbeafe',
-                        padding: '14px 0',
-                        background: '#f1f5f9'
-                      }}>Part Code</div>
-                      <div style={{
-                        fontWeight: 600,
-                        color: '#334155',
-                        fontSize: 15,
-                        textAlign: 'center',
-                        borderBottom: '1px solid #dbeafe',
-                        borderRight: '1px solid #dbeafe',
-                        padding: '14px 0',
-                        background: '#f1f5f9'
-                      }}>Libal Code</div>
-                      <div style={{
-                        fontWeight: 600,
-                        color: '#334155',
-                        fontSize: 15,
-                        textAlign: 'center',
-                        borderBottom: '1px solid #dbeafe',
-                        borderRight: '1px solid #dbeafe',
-                        padding: '14px 0',
-                        background: '#f1f5f9'
-                      }}>Yearly Quantity</div>
-                      <div style={{
-                        fontWeight: 600,
-                        color: '#334155',
-                        fontSize: 15,
-                        textAlign: 'center',
-                        borderBottom: '1px solid #dbeafe',
-                        borderRight: '1px solid #dbeafe',
-                        padding: '14px 0',
-                        background: '#f1f5f9'
-                      }}>Batch Qty</div>
-                      <div style={{
-                        fontWeight: 600,
-                        color: '#334155',
-                        fontSize: 15,
-                        textAlign: 'center',
-                        borderBottom: '1px solid #dbeafe',
-                        borderRight: '1px solid #dbeafe',
-                        padding: '14px 0',
-                        background: '#f1f5f9'
-                      }}>Date</div>
-                      <div style={{
-                        fontWeight: 600,
-                        color: '#334155',
-                        fontSize: 15,
-                        textAlign: 'center',
-                        borderBottom: '1px solid #dbeafe',
-                        borderRight: '1px solid #dbeafe',
-                        padding: '14px 0',
-                        background: '#f1f5f9'
-                      }}>Çizimler</div>
-                      {/* Veri satırı */}
-                      <input name="partCode" value={editFormData.partCode || ''} onChange={handleEditFormChange} style={inputStyle} />
-                      <input name="libalCode" value={editFormData.libalCode || ''} onChange={handleEditFormChange} style={inputStyle} />
-                      <input name="quantity" type="number" value={editFormData.quantity || ''} onChange={handleEditFormChange} style={inputStyle} />
-                      <input name="batchQty" type="number" value={editFormData.batchQty || ''} onChange={handleEditFormChange} style={inputStyle} />
-                      <input name="date" type="date" value={editFormData.date || ''} onChange={handleEditFormChange} style={{...inputStyle, minWidth:0, width:'100%', fontSize:15, padding:'8px 4px'}} />
-                      <div style={{
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Part Code</div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Libal Code</div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Yearly Quantity</div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Batch Qty</div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Date</div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Çizimler</div>
+                      <div style={{ borderBottom: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}></div>
+                      {/* Satırları map ile render et */}
+                      {editFormData.items.map((item, idx) => (
+                        <React.Fragment key={idx}>
+                          <input name="partCode" value={item.partCode} onChange={e => handleItemChange(idx, 'partCode', e.target.value)} style={inputStyle} />
+                          <input name="libalCode" value={item.libalCode} onChange={e => handleItemChange(idx, 'libalCode', e.target.value)} style={inputStyle} />
+                          <input name="quantity" type="number" value={item.quantity} onChange={e => handleItemChange(idx, 'quantity', e.target.value)} style={inputStyle} />
+                          <input name="batchQty" type="number" value={item.batchQty} onChange={e => handleItemChange(idx, 'batchQty', e.target.value)} style={inputStyle} />
+                          <input name="date" type="date" value={item.date} onChange={e => handleItemChange(idx, 'date', e.target.value)} style={{...inputStyle, minWidth:0, width:'100%', fontSize:15, padding:'8px 4px'}} />
+                          <div
+                            style={{
                         borderRight: '1px solid #dbeafe',
                         textAlign: 'center',
                         display: 'flex',
@@ -3113,27 +3048,55 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                         justifyContent: 'center',
                         gap: 6,
                         minHeight: 40,
-                        cursor: 'pointer'
-                      }} onClick={() => setOpenDrawingsModalId('editForm')}>
-                        {editFormData.drawings && editFormData.drawings.length > 0 ? (
+                              cursor: 'pointer',
+                              background: '#f8fafc',
+                              padding: '4px 0'
+                            }}
+                            onClick={() => setOpenDrawingsModalItemIndex(idx)}
+                          >
+                            {item.drawings && item.drawings.length > 0 ? (
                           <>
                             <img
-                              src={editFormData.drawings[0].drawing_path ? `http://localhost:5000${editFormData.drawings[0].drawing_path}` : ''}
-                              alt={editFormData.drawings[0].drawing_no || 'Çizim'}
-                              style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1px solid #dbeafe', cursor: 'pointer' }}
-                            />
-                            {editFormData.drawings.length > 1 && (
-                              <span
-                                style={{ background: '#2563eb', color: '#fff', borderRadius: 8, fontSize: 13, padding: '2px 8px', cursor: 'pointer' }}
-                              >
-                                +{editFormData.drawings.length - 1}
+                                  src={item.drawings[0].drawing_path ? `http://localhost:5000${item.drawings[0].drawing_path}` : ''}
+                                  alt={item.drawings[0].drawing_no || 'Çizim'}
+                                  style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', cursor: 'pointer' }}
+                                />
+                                {item.drawings.length > 1 && (
+                                  <span style={{ marginLeft: 6, fontSize: 13, color: '#2563eb', background: '#e0e7ef', borderRadius: 8, padding: '2px 8px', fontWeight: 600 }}>
+                                    +{item.drawings.length - 1}
                               </span>
                             )}
                           </>
                         ) : (
-                          <span style={{ color: '#2563eb', fontWeight: 600, fontSize: 22, userSelect: 'none' }}>+</span>
+                              <span style={{ color: '#aaa', fontSize: 13 }}>Yok</span>
                         )}
                       </div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveItem(idx)}
+                          style={{
+                            background: '#ef4444',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: 6,
+                            padding: '4px 10px',
+                            fontWeight: 700,
+                            fontSize: 15,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Sil
+                        </button>
+                      </div>
+                    </React.Fragment>
+                  ))}
+                    </div>
+                    {/* Satır ekle butonu */}
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+                      <button type="button" className={styles.saveButton} style={{ background: '#22c55e', color: '#fff', fontWeight: 700, fontSize: 16, padding: '8px 24px', borderRadius: 10 }} onClick={handleAddItem}>
+                        + Satır Ekle
+                      </button>
                     </div>
                     <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(1)}>
@@ -3209,24 +3172,24 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
           </div>
         </div>
       )}
-      {openDrawingsModalId === 'editForm' && (
-        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenDrawingsModalId(null)}>
+      {openDrawingsModalItemIndex !== null && (
+        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenDrawingsModalItemIndex(null)}>
           <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
-            {/* Çıkış butonu */}
-            <button onClick={()=>setOpenDrawingsModalId(null)} style={{position:'absolute', top:18, right:18, width:40, height:40, background:'#f1f5f9', border:'none', borderRadius:'50%', fontSize:28, color:'#334155', cursor:'pointer', boxShadow:'0 2px 8px rgba(30,41,59,0.08)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:2}} aria-label="Kapat">×</button>
+            <button onClick={()=>setOpenDrawingsModalItemIndex(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
             <h3 style={{marginBottom:18}}>Çizimler</h3>
             <div>
-              {editFormData.drawings && editFormData.drawings.length > 0 ? (
-                editFormData.drawings.map((d, i) => (
+              {editFormData.items[openDrawingsModalItemIndex].drawings && editFormData.items[openDrawingsModalItemIndex].drawings.length > 0 ? (
+                editFormData.items[openDrawingsModalItemIndex].drawings.map((d, i) => (
                   <div key={i} style={{display:'flex', flexDirection:'column', alignItems:'center', gap:8, marginBottom:18, position:'relative'}}>
                     <img src={d.drawing_path ? `http://localhost:5000${d.drawing_path}` : ''} alt={d.drawing_no || `Çizim ${i+1}`} style={{width:180, height:180, objectFit:'contain', border:'1px solid #ddd', borderRadius:8}} />
                     <div style={{fontSize:13, color:'#64748b', marginTop:8}}>{d.drawing_no || `Çizim ${i+1}`}</div>
                     <div style={{fontSize:12, color:'#94a3b8'}}>Adet: {d.quantity}</div>
                     <button onClick={() => {
-                      setEditFormData(prev => ({
-                        ...prev,
-                        drawings: prev.drawings.filter((_, idx) => idx !== i)
-                      }));
+                      setEditFormData(prev => {
+                        const newItems = [...prev.items];
+                        newItems[openDrawingsModalItemIndex].drawings = newItems[openDrawingsModalItemIndex].drawings.filter((_, idx) => idx !== i);
+                        return { ...prev, items: newItems };
+                      });
                     }} style={{marginTop:6, background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'4px 16px', cursor:'pointer', fontSize:14, alignSelf:'center'}}>Sil</button>
                   </div>
                 ))
@@ -3236,24 +3199,28 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
             </div>
             {/* Ekleme alanı */}
             <div style={{display:'flex', alignItems:'center', gap:12, marginTop:18}}>
-              <input type="file" accept="image/*" onChange={e => setEditFormData(prev => ({...prev, newDrawingFile: e.target.files[0] || null}))} />
-              <button type="button" onClick={async () => {
-                if (!editFormData.newDrawingFile) return;
+              <input type="file" accept="image/*" onChange={async e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                // Upload
                 const uploadData = new FormData();
-                uploadData.append('drawing', editFormData.newDrawingFile);
+                uploadData.append('drawing', file);
                 const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, { headers: { 'Content-Type': 'multipart/form-data' } });
                 if (uploadRes.data && uploadRes.data.filePath) {
-                  setEditFormData(prev => ({
-                    ...prev,
-                    drawings: [...(prev.drawings || []), {
-                      drawing_no: editFormData.newDrawingFile.name,
+                  setEditFormData(prev => {
+                    const newItems = [...prev.items];
+                    newItems[openDrawingsModalItemIndex].drawings = [
+                      ...newItems[openDrawingsModalItemIndex].drawings,
+                      {
+                        drawing_no: file.name,
                       drawing_path: uploadRes.data.filePath,
                       quantity: 1
-                    }],
-                    newDrawingFile: null
-                  }));
+                      }
+                    ];
+                    return { ...prev, items: newItems };
+                  });
                 }
-              }} style={{background:'#2563eb', color:'#fff', border:'none', borderRadius:6, padding:'6px 18px', cursor:'pointer'}}>Ekle</button>
+              }} />
             </div>
           </div>
         </div>
