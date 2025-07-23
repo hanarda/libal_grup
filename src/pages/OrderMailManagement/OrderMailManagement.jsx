@@ -485,6 +485,7 @@ const WorkOrdersManagementPage = () => {
 
   // Form state
   const [formData, setFormData] = useState({
+    ID: '',
     quoteNo: '',
     quoteDate: '',
     deadline: '',
@@ -495,23 +496,16 @@ const WorkOrdersManagementPage = () => {
     revisedDelivery: '',
     companyName: '',
     productName: '',
+    partCode: '',
+    drawingNo: '',
+    libalCode: '',
+    quantity: '',
+    batchQty: '',
     date: '',
     euroRate: '',
     dollarRate: '',
     poundRate: '',
-    MaterialTypeId: '',
-    items: [
-      {
-        part_code: '',
-        libal_code: '',
-        yearly_quantity: '',
-        batch_qty: '',
-        date: '',
-        drawings: [
-          // { drawing_path: '', drawing_no: '', quantity: 1 }
-        ]
-      }
-    ]
+    status: '0',
   });
 
   // Form adımı için state
@@ -1739,33 +1733,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
     boxShadow: '0 1px 4px rgba(30,41,59,0.04)'
   };
 
-  // State: Hangi item'ın çizim modalı açık?
-  const [openDrawingsItemIdx, setOpenDrawingsItemIdx] = useState(null);
-
-  // Modal açma fonksiyonu (item bazlı)
-  const handleOpenItemDrawingsModal = (itemIdx) => {
-    setOpenDrawingsItemIdx(itemIdx);
-  };
-
-  // Modal kapama fonksiyonu
-  const handleCloseDrawingsModal = () => {
-    setOpenDrawingsItemIdx(null);
-  };
-
-  // Çizim ekleme fonksiyonu
-  const handleAddDrawingToItem = (itemIdx, drawing) => {
-    const newItems = Array.isArray(formData.items) ? [...formData.items] : [];
-    newItems[itemIdx].drawings = [...(newItems[itemIdx].drawings || []), drawing];
-    setFormData({ ...formData, items: newItems });
-  };
-
-  // Çizim silme fonksiyonu
-  const handleRemoveDrawingFromItem = (itemIdx, drawingIdx) => {
-    const newItems = Array.isArray(formData.items) ? [...formData.items] : [];
-    newItems[itemIdx].drawings = newItems[itemIdx].drawings.filter((_, i) => i !== drawingIdx);
-    setFormData({ ...formData, items: newItems });
-  };
-
   return (
     <div className={styles.customerManagement}>
       <div className={styles.unprocessedMailsSection}>
@@ -2883,6 +2850,41 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
                   />
                 </div>
+                
+                {/* Çoklu resim ve adet alanı GİZLENDİ */}
+                {/*
+                <div style={{gridColumn:'1 / -1', marginTop: 12}}>
+                  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.drawingNo} + {t.quantity}</label>
+                  {drawings.map((d, idx) => (
+                    <div key={idx} style={{display:'flex', alignItems:'center', gap:10, marginBottom:8}}>
+                      <input
+                        type="file"
+                        accept="image/png, image/jpeg, image/jpg"
+                        onChange={e => {
+                          const file = e.target.files[0];
+                          handleDrawingChange(idx, 'file', file);
+                        }}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', minWidth: 180 }}
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        value={d.quantity}
+                        onChange={e => handleDrawingChange(idx, 'quantity', e.target.value)}
+                        placeholder={t.quantity}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, width: 80, background:'#f1f5f9', color:'#1e293b', outline:'none' }}
+                      />
+                      {drawings.length > 1 && (
+                        <button type="button" onClick={() => handleRemoveDrawing(idx)} style={{ background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'6px 10px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Sil</button>
+                      )}
+                      {d.file && typeof d.file === 'object' && (
+                        <img src={URL.createObjectURL(d.file)} alt="Preview" style={{ maxWidth: 40, maxHeight: 40, borderRadius: 6, border: '1.5px solid #dbeafe', objectFit: 'cover', marginLeft: 8 }} />
+                      )}
+                    </div>
+                  ))}
+                  <button type="button" onClick={handleAddDrawing} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer', marginTop:4 }}>{language === 'tr' ? 'Yeni Resim Ekle' : 'Add Drawing'}</button>
+                </div>
+                */}
                 <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                   <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
                     {language === 'tr' ? 'Vazgeç' : 'Cancel'}
@@ -2894,6 +2896,62 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
           </div>
         </div>,
         document.body
+      )}
+      {deleteModalOpen && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent} style={{ minWidth: 340, maxWidth: 400, padding: 32, borderRadius: 18, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', boxShadow: '0 8px 40px rgba(30,41,59,0.18)' }}>
+            <h3 style={{ fontWeight: 700, fontSize: 20, marginBottom: 18 }}>{language === 'tr' ? 'İş Emrini Sil' : 'Delete Work Order'}</h3>
+            <p style={{ color: '#475569', fontSize: 16, marginBottom: 24 }}>{language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}</p>
+            <div style={{ display: 'flex', gap: 18, justifyContent: 'center', width: '100%' }}>
+              <button className={styles.saveButton} style={{ background: '#aaa', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={cancelDeleteWorkOrder}>{language === 'tr' ? 'Vazgeç' : 'Cancel'}</button>
+              <button className={styles.saveButton} style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={confirmDeleteWorkOrder}>{language === 'tr' ? 'Sil' : 'Delete'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {overlayImageUrl && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100vw',
+          height: '100vh',
+          background: 'rgba(30,41,59,0.75)',
+          zIndex: 4000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }} onClick={() => setOverlayImageUrl(null)}>
+          <div style={{
+            background: '#fff',
+            borderRadius: 24,
+            boxShadow: '0 16px 64px rgba(30,41,59,0.28)',
+            padding: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'relative',
+            minWidth: 340,
+            minHeight: 220,
+            maxWidth: '62vw',
+            maxHeight: '62vh',
+          }} onClick={e => e.stopPropagation()}>
+            <img
+              src={overlayImageUrl}
+              alt="Preview"
+              style={{
+                minWidth: 320,
+                minHeight: 180,
+                maxWidth: '60vw',
+                maxHeight: '60vh',
+                borderRadius: 16,
+                display: 'block',
+                objectFit: 'contain',
+                margin: 0,
+              }}
+            />
+          </div>
+        </div>
       )}
       {/* Edit Modal */}
       {isEditMode && (
@@ -3197,35 +3255,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 }
               }} style={{background:'#2563eb', color:'#fff', border:'none', borderRadius:6, padding:'6px 18px', cursor:'pointer'}}>Ekle</button>
             </div>
-          </div>
-        </div>
-      )}
-      {openDrawingsItemIdx !== null && (
-        <div className="modal-overlay" onClick={handleCloseDrawingsModal}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <h3>Çizimler</h3>
-            {((formData.items?.[openDrawingsItemIdx]?.drawings ?? [])).map((d, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <span>{d.drawing_no}</span>
-                <span>Adet: {d.quantity}</span>
-                <button type="button" onClick={() => handleRemoveDrawingFromItem(openDrawingsItemIdx, i)} style={{ color: 'red', border: 'none', background: 'none', cursor: 'pointer' }}>Sil</button>
-              </div>
-            ))}
-            {/* Çizim ekleme alanı */}
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <input type="text" placeholder="Çizim No" id="newDrawingNo" />
-              <input type="number" placeholder="Adet" id="newDrawingQty" defaultValue={1} />
-              <button type="button" onClick={() => {
-                const drawingNo = document.getElementById('newDrawingNo').value;
-                const qty = parseInt(document.getElementById('newDrawingQty').value, 10) || 1;
-                if (drawingNo) {
-                  handleAddDrawingToItem(openDrawingsItemIdx, { drawing_no: drawingNo, quantity: qty });
-                  document.getElementById('newDrawingNo').value = '';
-                  document.getElementById('newDrawingQty').value = 1;
-                }
-              }} style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, padding: '6px 14px', fontWeight: 600, cursor: 'pointer' }}>Ekle</button>
-            </div>
-            <button onClick={handleCloseDrawingsModal} style={{ marginTop: 18, background: '#aaa', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 18px', fontWeight: 600, cursor: 'pointer' }}>Kapat</button>
           </div>
         </div>
       )}
