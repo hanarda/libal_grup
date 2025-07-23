@@ -7,6 +7,10 @@ import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-brows
 import axios from "axios";
 import ReactDOM from 'react-dom';
 import { toast } from 'react-toastify';
+import MailDetailModal from './MailDetailModal';
+import EditOrderModal from './EditOrderModal';
+import ExtraMaterialModal from './ExtraMaterialModal';
+import DrawingsModal from './DrawingsModal';
 
 // Translations object
 const translations = {
@@ -45,7 +49,6 @@ const translations = {
     euroRate: "Euro Rate",
     dollarRate: "Dollar Rate",
     poundRate: "Pound Rate",
-    status: "Status",
     // Filter placeholders
     quoteNoFilter: "Quote No...",
     quoteDateFilter: "Quote Date...",
@@ -66,14 +69,9 @@ const translations = {
     euroRateFilter: "Euro Rate...",
     dollarRateFilter: "Dollar Rate...",
     poundRateFilter: "Pound Rate...",
-    statusFilter: "Status...",
     // Column visibility
     showHideColumns: "Show/Hide Columns",
     clearColumnFilters: "Clear Column Filters",
-    // Status mappings
-    statusNotApproved: "Not Approved",
-    statusApproved: "Approved", 
-    statusCompleted: "Work Order Completed",
     // Table title
     workOrdersTableTitle: "Orders Table",
     editWorkOrder: "Edit Order",
@@ -113,7 +111,6 @@ const translations = {
     euroRate: "Euro Kuru",
     dollarRate: "Dolar Kuru",
     poundRate: "Pound Kuru",
-    status: "Durum",
     // Filter placeholders
     quoteNoFilter: "Teklif No...",
     quoteDateFilter: "Teklif Geliş Tarihi...",
@@ -134,14 +131,9 @@ const translations = {
     euroRateFilter: "Euro Kuru...",
     dollarRateFilter: "Dolar Kuru...",
     poundRateFilter: "Pound Kuru...",
-    statusFilter: "Durum...",
     // Column visibility
     showHideColumns: "Sütunları Göster/Gizle",
     clearColumnFilters: "Sütun Filtrelerini Temizle",
-    // Status mappings
-    statusNotApproved: "Onaylanmamış",
-    statusApproved: "Onaylanmış",
-    statusCompleted: "İş Emri Tamamlanmış",
     // Table title
     workOrdersTableTitle: "Siparişler Tablosu",
     editWorkOrder: "Sipariş Düzenle",
@@ -312,7 +304,6 @@ const toSnake = (obj, selectedMaterialTypeId) => {
     euroRate: 'euro_rate',
     dollarRate: 'dollar_rate',
     poundRate: 'pound_rate',
-    status: 'status',
     materialTypeId: 'MaterialTypeId',
   };
   const dateFields = [
@@ -363,7 +354,6 @@ const WorkOrdersManagementPage = () => {
     CustomerRevision: false,
     OrderDate: false,
     Deadline: false,
-    Status: false
   });
   const [columnWidths, setColumnWidths] = useState({
     ID: 80,
@@ -373,7 +363,6 @@ const WorkOrdersManagementPage = () => {
     CustomerRevision: 150,
     OrderDate: 120,
     Deadline: 120,
-    Status: 120
   });
   const [emails, setEmails] = useState([]);
   const [showEmails, setShowEmails] = useState(false);
@@ -418,19 +407,16 @@ const WorkOrdersManagementPage = () => {
       libal_code: 'libalCode',
       quantity: 'quantity',
       batch_qty: 'batchQty',
-      shortcut: 'shortcut',
       date: 'date',
       euro_rate: 'euroRate',
       dollar_rate: 'dollarRate',
       pound_rate: 'poundRate',
-      status: 'status',
       id: 'ID',
       // --- EKSTRA MALZEME ALANLARI ---
       OrigMat: 'orjMalz',
       Process: 'islem',
       Alternative: 'alternatif',
       Suggestion: 'oneri',
-      Section: 'kesit',
       DrawType: 'cekmeTipi',
       WallThick: 'etKal',
       Weight: 'agirlik',
@@ -490,7 +476,6 @@ const WorkOrdersManagementPage = () => {
     euroRate: '',
     dollarRate: '',
     poundRate: '',
-    status: '0',
   });
 
   // Form adımı için state
@@ -535,7 +520,6 @@ const WorkOrdersManagementPage = () => {
         euroRate: '',
         dollarRate: '',
         poundRate: '',
-        status: '',
       });
       setDrawings([{ file: null, quantity: 1 }]);
     }
@@ -556,7 +540,6 @@ const WorkOrdersManagementPage = () => {
       // 2. Form verisini backend'e gönder
       const payload = toSnake({
         ...formData,
-        status: null,
         revisedDelivery: null,
         euroRate: null,
         dollarRate: null,
@@ -675,15 +658,6 @@ const WorkOrdersManagementPage = () => {
   // Close work order details
   const handleCloseDetails = () => {
     setSelectedWorkOrderId(null);
-  };
-
-  // Get status color based on Status field
-  const getStatusColor = (status) => {
-    if (!status) return styles.statusDefault;
-    if (status === "0") return styles.statusPending;
-    if (status === "1") return styles.statusActive;
-    if (status === "2") return styles.statusCompleted;
-    return styles.statusDefault;
   };
 
   // Helper function to get display text for values
@@ -1309,7 +1283,6 @@ const WorkOrdersManagementPage = () => {
       euroRate: '',
       dollarRate: '',
       poundRate: '',
-      status: '0',
     });
   };
 
@@ -1423,12 +1396,10 @@ const WorkOrdersManagementPage = () => {
       libalCode: 'libal_code',
       quantity: 'quantity',
       batchQty: 'batch_qty',
-      shortcut: 'shortcut',
       date: 'date',
       euroRate: 'euro_rate',
       dollarRate: 'dollar_rate',
       poundRate: 'pound_rate',
-      status: 'status',
     };
     const payload = { ID: id };
     // Mail alanlarını ekle
@@ -2745,142 +2716,95 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       </>
 
       {/* İşle Modalı */}
-      {showProcessForm && ReactDOM.createPortal(
-        <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 600, maxWidth: 900, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
-              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{processingMail ? 'Mail Detayı' : t.addButton}</h2>
-              <button className={styles.closeButton} onClick={handleCloseForm} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
-                <FiX />
-              </button>
-            </div>
-            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
-              <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
-              {processingMail ? (
-                <>
-                  <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 6 }}>{processingMail.subject}</div>
-                  <div style={{ fontSize: 15, color: '#475569', marginBottom: 2 }}><strong>Kimden:</strong> {processingMail.sender}</div>
-                  <div style={{ color: '#64748b', fontSize: 14, marginBottom: 8 }}><strong>Tarih:</strong> {processingMail.date}</div>
-                  {processingMail.body && (
-                    <div style={{
-                      color: '#334155',
-                      fontSize: 16,
-                      marginTop: 8,
-                      background: '#e0e7ef',
-                      borderRadius: 10,
-                      padding: 16,
-                      fontStyle: 'italic',
-                      maxHeight: '50vh',
-                      overflowY: 'auto',
-                      overflowX: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'pre-line',
-                      scrollbarWidth: 'thin',
-                      scrollbarColor: '#3b82f6 #e0e7ef'
-                    }}>
-                      {stripHtmlAndFooter(removeCidImages(processingMail.body))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 12, textAlign: 'center' }}>{t.addButton}</div>
-              )}
-              <form onSubmit={handleFormSubmit} className={styles.processMailForm} 
-                style={{ 
-                  marginTop: 28, 
-                  background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
-                  borderRadius: 18, 
-                  padding: '32px 32px 28px 32px', 
-                  width: '100%', 
-                  boxShadow: '0 4px 32px rgba(30,41,59,0.10)',
-                  border: '1.5px solid #e0e7ef',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 18,
-                  alignItems: 'stretch',
-                  minWidth: 0
-                }}
-              >
-                <div style={{
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    padding: '24px',
-                    background: '#fff',
-                    boxShadow: '0 2px 8px rgba(30,41,59,0.05)'
-                }}>
-                  <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '24px', width:'100%'}}>
-                    {[
-                      "quoteNo", "quoteDate", "deadline", "customerProjectNo", "firstDeliveryDate", "companyName"
-                    ].map(col => {
-                      return (
-                        <div key={col} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <label style={{fontWeight: 600, color: '#334155', fontSize: '14px'}}>{t[col]}</label>
-                          <span style={{color: '#475569', fontSize: '14px'}}>
-                            {col.toLowerCase().includes('date') ? formatDateInputValue(formData[col]) : (formData[col] || '-')}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div key="projectNo" style={{display:'flex', flexDirection:'column', gap:6}}>
-                  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t['projectNo']}</label>
-                  <input
-                      name="projectNo"
-                      value={formData['projectNo'] || ''}
-                      onChange={handleFormChange}
-                      placeholder={t['projectNo']}
-                      type='text'
-                      style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                  />
-                </div>
-                
-                {/* Çoklu resim ve adet alanı GİZLENDİ */}
-                {/*
-                <div style={{gridColumn:'1 / -1', marginTop: 12}}>
-                  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.drawingNo} + {t.quantity}</label>
-                  {drawings.map((d, idx) => (
-                    <div key={idx} style={{display:'flex', alignItems:'center', gap:10, marginBottom:8}}>
-                      <input
-                        type="file"
-                        accept="image/png, image/jpeg, image/jpg"
-                        onChange={e => {
-                          const file = e.target.files[0];
-                          handleDrawingChange(idx, 'file', file);
-                        }}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', minWidth: 180 }}
-                      />
-                      <input
-                        type="number"
-                        min={1}
-                        value={d.quantity}
-                        onChange={e => handleDrawingChange(idx, 'quantity', e.target.value)}
-                        placeholder={t.quantity}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, width: 80, background:'#f1f5f9', color:'#1e293b', outline:'none' }}
-                      />
-                      {drawings.length > 1 && (
-                        <button type="button" onClick={() => handleRemoveDrawing(idx)} style={{ background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'6px 10px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Sil</button>
-                      )}
-                      {d.file && typeof d.file === 'object' && (
-                        <img src={URL.createObjectURL(d.file)} alt="Preview" style={{ maxWidth: 40, maxHeight: 40, borderRadius: 6, border: '1.5px solid #dbeafe', objectFit: 'cover', marginLeft: 8 }} />
-                      )}
-                    </div>
-                  ))}
-                  <button type="button" onClick={handleAddDrawing} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer', marginTop:4 }}>{language === 'tr' ? 'Yeni Resim Ekle' : 'Add Drawing'}</button>
-                </div>
-                */}
-                <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
-                  <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
-                    {language === 'tr' ? 'Vazgeç' : 'Cancel'}
-                  </button>
-                  <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>,
-        document.body
+      <MailDetailModal
+        open={showProcessForm && !!processingMail}
+        mail={processingMail}
+        onClose={handleCloseForm}
+        language={language}
+        stripHtmlAndFooter={stripHtmlAndFooter}
+        removeCidImages={removeCidImages}
+        t={t}
+        formData={formData}
+        handleFormChange={handleFormChange}
+        handleFormSubmit={handleFormSubmit}
+        isSubmitting={isSubmitting}
+        formatDateInputValue={formatDateInputValue}
+        drawings={drawings}
+        handleDrawingChange={handleDrawingChange}
+        handleAddDrawing={handleAddDrawing}
+        handleRemoveDrawing={handleRemoveDrawing}
+      />
+      {/* Edit Modal */}
+      <EditOrderModal
+        open={isEditMode}
+        formData={editFormData}
+                              onChange={handleEditFormChange}
+        onSubmit={handleEditSave}
+        onCancel={handleEditCancel}
+        step={editFormStep}
+        setStep={setEditFormStep}
+        t={t}
+        isSubmitting={isSubmitting}
+        handleItemChange={handleItemChange}
+        handleAddItem={handleAddItem}
+        handleRemoveItem={handleRemoveItem}
+        editFormData={editFormData}
+        inputStyle={inputStyle}
+        openDrawingsModalItemIndex={openDrawingsModalItemIndex}
+        setOpenDrawingsModalItemIndex={setOpenDrawingsModalItemIndex}
+        language={language}
+      />
+      {/* Ekstra Malzeme Modalı */}
+      <ExtraMaterialModal
+        open={showExtraFieldsModal}
+        onClose={() => setShowExtraFieldsModal(false)}
+        language={language}
+        extraFieldsEditMode={extraFieldsEditMode}
+        extraFieldsDraft={extraFieldsDraft}
+        setExtraFieldsDraft={setExtraFieldsDraft}
+        extraFieldColumns={extraFieldColumns}
+        dynamicProperties={dynamicProperties}
+        setDynamicProperties={setDynamicProperties}
+        newPropertyName={newPropertyName}
+        setNewPropertyName={setNewPropertyName}
+        selectedGridMaterialTypeId={selectedGridMaterialTypeId}
+        setSelectedGridMaterialTypeId={setSelectedGridMaterialTypeId}
+        materialTypes={materialTypes}
+        showAddMaterialType={showAddMaterialType}
+        setShowAddMaterialType={setShowAddMaterialType}
+        newMaterialTypeName={newMaterialTypeName}
+        setNewMaterialTypeName={setNewMaterialTypeName}
+        handleAddMaterialType={handleAddMaterialType}
+        allExtraFields={allExtraFields}
+        extraFieldsPage={extraFieldsPage}
+        setExtraFieldsPage={setExtraFieldsPage}
+        handleExtraFieldsEdit={handleExtraFieldsEdit}
+        handleExtraFieldsSave={handleExtraFieldsSave}
+        currentEuroRate={currentEuroRate}
+      />
+      {/* Çizim Modalı */}
+      {openDrawingsModalItemIndex !== null && (
+        <DrawingsModal
+          open={openDrawingsModalItemIndex !== null}
+          onClose={() => setOpenDrawingsModalItemIndex(null)}
+          drawings={editFormData.items[openDrawingsModalItemIndex]?.drawings || []}
+          onDeleteDrawing={i => setEditFormData(prev => {
+                        const newItems = [...prev.items];
+                        newItems[openDrawingsModalItemIndex].drawings = newItems[openDrawingsModalItemIndex].drawings.filter((_, idx) => idx !== i);
+                        return { ...prev, items: newItems };
+          })}
+          onAddDrawing={drawing => setEditFormData(prev => {
+                    const newItems = [...prev.items];
+                    newItems[openDrawingsModalItemIndex].drawings = [
+                      ...newItems[openDrawingsModalItemIndex].drawings,
+              drawing
+                    ];
+                    return { ...prev, items: newItems };
+          })}
+          itemIndex={openDrawingsModalItemIndex}
+          setEditFormData={setEditFormData}
+          editFormData={editFormData}
+        />
       )}
       {deleteModalOpen && (
         <div className={styles.modalOverlay}>
@@ -2890,337 +2814,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
             <div style={{ display: 'flex', gap: 18, justifyContent: 'center', width: '100%' }}>
               <button className={styles.saveButton} style={{ background: '#aaa', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={cancelDeleteWorkOrder}>{language === 'tr' ? 'Vazgeç' : 'Cancel'}</button>
               <button className={styles.saveButton} style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={confirmDeleteWorkOrder}>{language === 'tr' ? 'Sil' : 'Delete'}</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {overlayImageUrl && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          background: 'rgba(30,41,59,0.75)',
-          zIndex: 4000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }} onClick={() => setOverlayImageUrl(null)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 24,
-            boxShadow: '0 16px 64px rgba(30,41,59,0.28)',
-            padding: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            position: 'relative',
-            minWidth: 340,
-            minHeight: 220,
-            maxWidth: '62vw',
-            maxHeight: '62vh',
-          }} onClick={e => e.stopPropagation()}>
-            <img
-              src={overlayImageUrl}
-              alt="Preview"
-              style={{
-                minWidth: 320,
-                minHeight: 180,
-                maxWidth: '60vw',
-                maxHeight: '60vh',
-                borderRadius: 16,
-                display: 'block',
-                objectFit: 'contain',
-                margin: 0,
-              }}
-            />
-          </div>
-        </div>
-      )}
-      {/* Edit Modal */}
-      {isEditMode && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 600, maxWidth: 1100, width: '99%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
-              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{t.editWorkOrder}</h2>
-              <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
-                <FiX />
-              </button>
-            </div>
-            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
-              <form onSubmit={handleEditSave} className={styles.processMailForm} 
-                style={{ 
-                  marginTop: 8, 
-                  background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
-                  borderRadius: 18, 
-                  padding: '32px 32px 28px 32px', 
-                  width: '100%', 
-                  boxShadow: '0 4px 32px rgba(30,41,59,0.10)',
-                  border: '1.5px solid #e0e7ef',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 18,
-                  alignItems: 'stretch',
-                  minWidth: 0
-                }}
-              >
-                {editFormStep === 1 && (
-                  <>
-                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'projectNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName', 'productName', 'euroRate', 'dollarRate', 'poundRate'].map(col => (
-                        <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}</label>
-                          {col === "quoteNo" ? (
-                            <input
-                              name="quoteNo"
-                              value={editFormData.quoteNo}
-                              readOnly
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
-                            />
-                          ) : col === 'revisedDelivery' ? (
-                            <input
-                              name="revisedDelivery"
-                              value={editFormData.revisedDelivery || ''}
-                              onChange={handleEditFormChange}
-                              placeholder={t.revisedDelivery}
-                              type="date"
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                            />
-                          ) : (
-                            <input
-                              name={col}
-                              value={editFormData[col] || ''}
-                              onChange={handleEditFormChange}
-                              placeholder={t[col]}
-                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                            />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
-                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={handleEditCancel}>
-                        {language === 'tr' ? 'Vazgeç' : 'Cancel'}
-                      </button>
-                      <button type="button" className={styles.saveButton} style={{ background:'#2563eb', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(2)}>
-                        {language === 'tr' ? 'İlerle' : 'Next'}
-                      </button>
-                    </div>
-                  </>
-                )}
-                {editFormStep === 2 && (
-                  <>
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(7, 1fr)',
-                        border: '1.5px solid #dbeafe',
-                        borderRadius: 12,
-                        background: '#f8fafc',
-                        marginBottom: 18,
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {/* Başlıklar */}
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Part Code</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Libal Code</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Yearly Quantity</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Batch Qty</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Date</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Çizimler</div>
-                      <div style={{ borderBottom: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}></div>
-                      {/* Satırları map ile render et */}
-                      {editFormData.items.map((item, idx) => (
-                        <React.Fragment key={idx}>
-                          <input name="partCode" value={item.partCode} onChange={e => handleItemChange(idx, 'partCode', e.target.value)} style={inputStyle} />
-                          <input name="libalCode" value={item.libalCode} onChange={e => handleItemChange(idx, 'libalCode', e.target.value)} style={inputStyle} />
-                          <input name="quantity" type="number" value={item.quantity} onChange={e => handleItemChange(idx, 'quantity', e.target.value)} style={inputStyle} />
-                          <input name="batchQty" type="number" value={item.batchQty} onChange={e => handleItemChange(idx, 'batchQty', e.target.value)} style={inputStyle} />
-                          <input name="date" type="date" value={item.date} onChange={e => handleItemChange(idx, 'date', e.target.value)} style={{...inputStyle, minWidth:0, width:'100%', fontSize:15, padding:'8px 4px'}} />
-                          <div
-                            style={{
-                        borderRight: '1px solid #dbeafe',
-                        textAlign: 'center',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        minHeight: 40,
-                              cursor: 'pointer',
-                              background: '#f8fafc',
-                              padding: '4px 0'
-                            }}
-                            onClick={() => setOpenDrawingsModalItemIndex(idx)}
-                          >
-                            {item.drawings && item.drawings.length > 0 ? (
-                          <>
-                            <img
-                                  src={item.drawings[0].drawing_path ? `http://localhost:5000${item.drawings[0].drawing_path}` : ''}
-                                  alt={item.drawings[0].drawing_no || 'Çizim'}
-                                  style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', cursor: 'pointer' }}
-                                />
-                                {item.drawings.length > 1 && (
-                                  <span style={{ marginLeft: 6, fontSize: 13, color: '#2563eb', background: '#e0e7ef', borderRadius: 8, padding: '2px 8px', fontWeight: 600 }}>
-                                    +{item.drawings.length - 1}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                              <span style={{ color: '#aaa', fontSize: 13 }}>Yok</span>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveItem(idx)}
-                          style={{
-                            background: '#ef4444',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: 6,
-                            padding: '4px 10px',
-                            fontWeight: 700,
-                            fontSize: 15,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          Sil
-                        </button>
-                      </div>
-                    </React.Fragment>
-                  ))}
-                    </div>
-                    {/* Satır ekle butonu */}
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
-                      <button type="button" className={styles.saveButton} style={{ background: '#22c55e', color: '#fff', fontWeight: 700, fontSize: 16, padding: '8px 24px', borderRadius: 10 }} onClick={handleAddItem}>
-                        + Satır Ekle
-                      </button>
-                    </div>
-                    <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
-                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(1)}>
-                        {language === 'tr' ? 'Geri' : 'Back'}
-                      </button>
-                      <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
-                    </div>
-                  </>
-                )}
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-      {openDrawingsModalId && (
-        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenDrawingsModalId(null)}>
-          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
-            <button onClick={()=>setOpenDrawingsModalId(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
-            <h3 style={{marginBottom:18}}>Çizimler</h3>
-            {(() => {
-              const workOrder = currentItems.find(w => w.ID === openDrawingsModalId);
-              if (!workOrder || !workOrder.drawings || workOrder.drawings.length === 0) return <div>Çizim yok</div>;
-              const d = workOrder.drawings[currentDrawingIndex];
-              return (
-                <div style={{display:'flex', flexDirection:'column', alignItems:'center', gap:18}}>
-                  <img src={`http://localhost:5000${d.drawing_path}`} alt={d.drawing_no || `Çizim ${currentDrawingIndex+1}`} style={{width:260, height:260, objectFit:'contain', border:'1px solid #ddd', borderRadius:8}} />
-                  <div style={{fontSize:13, color:'#64748b', marginTop:8}}>{d.drawing_no || `Çizim ${currentDrawingIndex+1}`}</div>
-                  <div style={{fontSize:12, color:'#94a3b8'}}>Adet: {d.quantity}</div>
-                  <div style={{display:'flex', alignItems:'center', gap:16, marginTop:16}}>
-                    <button
-                      disabled={currentDrawingIndex===0}
-                      onClick={()=>setCurrentDrawingIndex(i=>i-1)}
-                      style={{
-                        fontSize: 22,
-                        padding: '6px 18px',
-                        borderRadius: 8,
-                        border: `2px solid ${currentDrawingIndex===0 ? '#d1d5db' : '#2563eb'}`,
-                        background: currentDrawingIndex===0 ? '#e5e7eb' : '#2563eb',
-                        color: currentDrawingIndex===0 ? '#a1a1aa' : '#fff',
-                        cursor: currentDrawingIndex===0 ? 'not-allowed' : 'pointer',
-                        transition: 'background 0.2s, color 0.2s, border 0.2s',
-                        outline: 'none',
-                      }}
-                      onMouseOver={e => { if(currentDrawingIndex!==0) e.currentTarget.style.background='#1d4ed8'; }}
-                      onMouseOut={e => { if(currentDrawingIndex!==0) e.currentTarget.style.background='#2563eb'; }}
-                    >
-                      ←
-                    </button>
-                    <span style={{fontSize:14}}>{currentDrawingIndex+1} / {workOrder.drawings.length}</span>
-                    <button
-                      disabled={currentDrawingIndex===workOrder.drawings.length-1}
-                      onClick={()=>setCurrentDrawingIndex(i=>i+1)}
-                      style={{
-                        fontSize: 22,
-                        padding: '6px 18px',
-                        borderRadius: 8,
-                        border: `2px solid ${currentDrawingIndex===workOrder.drawings.length-1 ? '#d1d5db' : '#2563eb'}`,
-                        background: currentDrawingIndex===workOrder.drawings.length-1 ? '#e5e7eb' : '#2563eb',
-                        color: currentDrawingIndex===workOrder.drawings.length-1 ? '#a1a1aa' : '#fff',
-                        cursor: currentDrawingIndex===workOrder.drawings.length-1 ? 'not-allowed' : 'pointer',
-                        transition: 'background 0.2s, color 0.2s, border 0.2s',
-                        outline: 'none',
-                      }}
-                      onMouseOver={e => { if(currentDrawingIndex!==workOrder.drawings.length-1) e.currentTarget.style.background='#1d4ed8'; }}
-                      onMouseOut={e => { if(currentDrawingIndex!==workOrder.drawings.length-1) e.currentTarget.style.background='#2563eb'; }}
-                    >
-                      →
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
-      )}
-      {openDrawingsModalItemIndex !== null && (
-        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenDrawingsModalItemIndex(null)}>
-          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
-            <button onClick={()=>setOpenDrawingsModalItemIndex(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
-            <h3 style={{marginBottom:18}}>Çizimler</h3>
-            <div>
-              {editFormData.items[openDrawingsModalItemIndex].drawings && editFormData.items[openDrawingsModalItemIndex].drawings.length > 0 ? (
-                editFormData.items[openDrawingsModalItemIndex].drawings.map((d, i) => (
-                  <div key={i} style={{display:'flex', flexDirection:'column', alignItems:'center', gap:8, marginBottom:18, position:'relative'}}>
-                    <img src={d.drawing_path ? `http://localhost:5000${d.drawing_path}` : ''} alt={d.drawing_no || `Çizim ${i+1}`} style={{width:180, height:180, objectFit:'contain', border:'1px solid #ddd', borderRadius:8}} />
-                    <div style={{fontSize:13, color:'#64748b', marginTop:8}}>{d.drawing_no || `Çizim ${i+1}`}</div>
-                    <div style={{fontSize:12, color:'#94a3b8'}}>Adet: {d.quantity}</div>
-                    <button onClick={() => {
-                      setEditFormData(prev => {
-                        const newItems = [...prev.items];
-                        newItems[openDrawingsModalItemIndex].drawings = newItems[openDrawingsModalItemIndex].drawings.filter((_, idx) => idx !== i);
-                        return { ...prev, items: newItems };
-                      });
-                    }} style={{marginTop:6, background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'4px 16px', cursor:'pointer', fontSize:14, alignSelf:'center'}}>Sil</button>
-                  </div>
-                ))
-              ) : (
-                <div>Çizim yok</div>
-              )}
-            </div>
-            {/* Ekleme alanı */}
-            <div style={{display:'flex', alignItems:'center', gap:12, marginTop:18}}>
-              <input type="file" accept="image/*" onChange={async e => {
-                const file = e.target.files[0];
-                if (!file) return;
-                // Upload
-                const uploadData = new FormData();
-                uploadData.append('drawing', file);
-                const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, { headers: { 'Content-Type': 'multipart/form-data' } });
-                if (uploadRes.data && uploadRes.data.filePath) {
-                  setEditFormData(prev => {
-                    const newItems = [...prev.items];
-                    newItems[openDrawingsModalItemIndex].drawings = [
-                      ...newItems[openDrawingsModalItemIndex].drawings,
-                      {
-                        drawing_no: file.name,
-                      drawing_path: uploadRes.data.filePath,
-                      quantity: 1
-                      }
-                    ];
-                    return { ...prev, items: newItems };
-                  });
-                }
-              }} />
             </div>
           </div>
         </div>
