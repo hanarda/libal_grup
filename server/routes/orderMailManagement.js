@@ -315,4 +315,58 @@ router.delete('/item-drawings/:id', async (req, res) => {
   }
 });
 
+// --- OrderMailsOperations CRUD ---
+// GET /api/order-mail-management/item-operations/:itemId
+router.get('/item-operations/:itemId', async (req, res) => {
+  try {
+    const { itemId } = req.params;
+    const result = await executeQuery('SELECT * FROM OrderMailsOperations WHERE order_mail_item_id = @order_mail_item_id', { order_mail_item_id: itemId });
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailsOperations get error', details: error.message });
+  }
+});
+
+// POST /api/order-mail-management/item-operations
+router.post('/item-operations', async (req, res) => {
+  try {
+    const { order_mail_item_id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar } = req.body;
+    const result = await executeQuery(
+      `INSERT INTO OrderMailsOperations (order_mail_item_id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar)
+       OUTPUT INSERTED.*
+       VALUES (@order_mail_item_id, @operation_name, @adet_var, @kayipli_surec, @isleme_suresi, @verim, @ayar_suresi, @birim_fiyat, @tutar)`,
+      { order_mail_item_id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar }
+    );
+    res.status(201).json(result.recordset[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailsOperations add error', details: error.message });
+  }
+});
+
+// PUT /api/order-mail-management/item-operations/:id
+router.put('/item-operations/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar } = req.body;
+    await executeQuery(
+      `UPDATE OrderMailsOperations SET operation_name=@operation_name, adet_var=@adet_var, kayipli_surec=@kayipli_surec, isleme_suresi=@isleme_suresi, verim=@verim, ayar_suresi=@ayar_suresi, birim_fiyat=@birim_fiyat, tutar=@tutar WHERE id=@id`,
+      { id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar }
+    );
+    res.json({ message: 'OrderMailsOperation updated' });
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailsOperations update error', details: error.message });
+  }
+});
+
+// DELETE /api/order-mail-management/item-operations/:id
+router.delete('/item-operations/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await executeQuery('DELETE FROM OrderMailsOperations WHERE id=@id', { id });
+    res.json({ message: 'OrderMailsOperation deleted' });
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailsOperations delete error', details: error.message });
+  }
+});
+
 export default router;
