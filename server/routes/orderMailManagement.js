@@ -240,12 +240,12 @@ router.get('/items/:orderMailId', async (req, res) => {
 
 router.post('/items', async (req, res) => {
   try {
-    const { order_mail_id, part_code, libal_code, yearly_quantity, batch_qty, date } = req.body;
+    const { order_mail_id, part_code, old_part_code, libal_code, yearly_quantity, batch_qty, date } = req.body;
     const result = await executeQuery(
-      `INSERT INTO OrderMailItems (order_mail_id, part_code, libal_code, yearly_quantity, batch_qty, date)
+      `INSERT INTO OrderMailItems (order_mail_id, part_code, old_part_code, libal_code, yearly_quantity, batch_qty, date)
        OUTPUT INSERTED.*
-       VALUES (@order_mail_id, @part_code, @libal_code, @yearly_quantity, @batch_qty, @date)`,
-      { order_mail_id, part_code, libal_code, yearly_quantity, batch_qty, date }
+       VALUES (@order_mail_id, @part_code, @old_part_code, @libal_code, @yearly_quantity, @batch_qty, @date)`,
+      { order_mail_id, part_code, old_part_code, libal_code, yearly_quantity, batch_qty, date }
     );
     res.status(201).json(result.recordset[0]);
   } catch (error) {
@@ -256,10 +256,10 @@ router.post('/items', async (req, res) => {
 router.put('/items/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { part_code, libal_code, yearly_quantity, batch_qty, date } = req.body;
+    const { part_code, old_part_code, libal_code, yearly_quantity, batch_qty, date } = req.body;
     await executeQuery(
-      `UPDATE OrderMailItems SET part_code=@part_code, libal_code=@libal_code, yearly_quantity=@yearly_quantity, batch_qty=@batch_qty, date=@date WHERE id=@id`,
-      { id, part_code, libal_code, yearly_quantity, batch_qty, date }
+      `UPDATE OrderMailItems SET part_code=@part_code, old_part_code=@old_part_code, libal_code=@libal_code, yearly_quantity=@yearly_quantity, batch_qty=@batch_qty, date=@date WHERE id=@id`,
+      { id, part_code, old_part_code, libal_code, yearly_quantity, batch_qty, date }
     );
     res.json({ message: 'OrderMailItem updated' });
   } catch (error) {

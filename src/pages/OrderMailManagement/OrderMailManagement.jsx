@@ -130,7 +130,7 @@ const translations = {
 
 // Tablo ve formda kullanılacak kolonlar
 const columns = [
-  "quoteNo", "quoteDate", "deadline", "documentNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "euroRate", "dollarRate", "poundRate"
+  "quoteNo", "quoteDate", "deadline", "documentNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName"
 ];
 
 // Helper function to generate pagination items
@@ -1055,11 +1055,15 @@ const WorkOrdersManagementPage = () => {
       try {
         const itemsRes = await axios.get(`/api/order-mail-management/items/${selectedWorkOrder.ID}`);
         items = itemsRes.data || [];
-        // Her item için çizimleri çek
+        // Her item için çizimleri ve operasyonları çek
         for (let i = 0; i < items.length; i++) {
           const item = items[i];
+          // Drawings
           const drawingsRes = await axios.get(`/api/order-mail-management/item-drawings/${item.id}`);
           items[i].drawings = drawingsRes.data || [];
+          // Operations
+          const operationsRes = await axios.get(`/api/order-mail-management/item-operations/${item.id}`);
+          items[i].operations = (operationsRes.data || []).map(mapOperationFromBackend);
         }
       } catch (err) {
         items = [];
@@ -1077,6 +1081,7 @@ const WorkOrdersManagementPage = () => {
         items: items.length > 0 ? items.map(item => ({
           id: item.id,
           partCode: item.part_code,
+          oldPartCode: item.old_part_code || '',
           libalCode: item.libal_code,
           quantity: item.yearly_quantity,
           batchQty: item.batch_qty,
@@ -1084,13 +1089,13 @@ const WorkOrdersManagementPage = () => {
           drawings: item.drawings || [],
           operations: item.operations || [],
         })) : [
-          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
+          { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
         ]
       });
     } else {
       setEditFormData({
         items: [
-          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
+          { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
         ]
       });
       setCurrentEuroRate('');
@@ -1138,6 +1143,7 @@ const WorkOrdersManagementPage = () => {
         if (itemId) {
           await axios.put(`/api/order-mail-management/items/${itemId}`, {
             part_code: item.partCode,
+            old_part_code: item.oldPartCode,
             libal_code: item.libalCode,
             yearly_quantity: item.quantity,
             batch_qty: item.batchQty,
@@ -1147,6 +1153,7 @@ const WorkOrdersManagementPage = () => {
           const res = await axios.post(`/api/order-mail-management/items`, {
             order_mail_id: editFormData.ID,
             part_code: item.partCode,
+            old_part_code: item.oldPartCode,
             libal_code: item.libalCode,
             yearly_quantity: item.quantity,
             batch_qty: item.batchQty,
@@ -1660,6 +1667,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       const res = await axios.post('/api/order-mail-management/items', {
         order_mail_id: editFormData.ID, // make sure this is set
         part_code: '',
+        old_part_code: '',
         libal_code: '',
         yearly_quantity: '',
         batch_qty: '',
@@ -1672,6 +1680,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
           {
             id: res.data.id,
             partCode: '',
+            oldPartCode: '',
             libalCode: '',
             quantity: '',
             batchQty: '',
@@ -3178,7 +3187,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     <div
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(8, 1fr)', // 7 columns + 1 for Sil
+                        gridTemplateColumns: 'repeat(9, 1fr)', // 8 columns + 1 for Sil
                         border: '1.5px solid #dbeafe',
                         borderRadius: 12,
                         background: '#f8fafc',
@@ -3188,21 +3197,23 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     >
                       {/* Başlıklar */}
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Part Code</div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Old Part Code</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Libal Code</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Yearly Quantity</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Batch Qty</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Date</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Çizimler</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Operasyonlar</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}></div>
+                      <div style={{ fontWeight: 300, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9', minWidth: 60, width: 100 }}></div>
                       {/* Satırları map ile render et */}
                       {editFormData.items.map((item, idx) => (
                         <React.Fragment key={idx}>
                           <input name="partCode" value={item.partCode} onChange={e => handleItemChange(idx, 'partCode', e.target.value)} style={inputStyle} />
+                          <input name="oldPartCode" value={item.oldPartCode || ''} onChange={e => handleItemChange(idx, 'oldPartCode', e.target.value)} style={inputStyle} />
                           <input name="libalCode" value={item.libalCode} onChange={e => handleItemChange(idx, 'libalCode', e.target.value)} style={inputStyle} />
                           <input name="quantity" type="number" value={item.quantity} onChange={e => handleItemChange(idx, 'quantity', e.target.value)} style={inputStyle} />
                           <input name="batchQty" type="number" value={item.batchQty} onChange={e => handleItemChange(idx, 'batchQty', e.target.value)} style={inputStyle} />
-                          <input name="date" type="date" value={item.date} onChange={e => handleItemChange(idx, 'date', e.target.value)} style={{...inputStyle, minWidth:0, width:'100%', fontSize:15, padding:'8px 4px'}} />
+                          <input name="date" type="date" value={item.date} onChange={e => handleItemChange(idx, 'date', e.target.value)} style={{...inputStyle, minWidth:140, width:'150px', fontSize:15, padding:'8px 4px'}} />
                           <div
                             style={{
                         borderRight: '1px solid #dbeafe',
@@ -3258,7 +3269,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                           <span style={{ color: '#aaa', fontSize: 13 }}>Yok</span>
                         )}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 60, width: 70 }}>
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(idx)}
@@ -3429,7 +3440,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     {operationColumns.map(col => (
                       <th key={col.key} style={{background:'#347ab7', color:'#fff', fontWeight:700, fontSize:15, padding:'8px 6px', border:'1px solid #e0e7ef', textAlign:'center'}}>{col.label}</th>
                     ))}
-                    <th style={{background:'#347ab7', color:'#fff', fontWeight:700, fontSize:15, padding:'8px 6px', border:'1px solid #e0e7ef', textAlign:'center'}}>Sil</th>
+                    <th style={{background:'#347ab7', color:'#fff', fontWeight:700, fontSize:15, padding:'8px 6px', border:'1px solid #e0e7ef', textAlign:'center'}}></th>
                   </tr>
                 </thead>
                 <tbody>
