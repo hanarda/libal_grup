@@ -1654,14 +1654,36 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       items: prev.items.map((item, i) => i === idx ? { ...item, [field]: value } : item)
     }));
   };
-  const handleAddItem = () => {
-    setEditFormData(prev => ({
-      ...prev,
-      items: [
-        ...prev.items,
-        { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
-      ]
-    }));
+  const handleAddItem = async () => {
+    try {
+      // Optionally, you can set a loading state here
+      const res = await axios.post('/api/order-mail-management/items', {
+        order_mail_id: editFormData.ID, // make sure this is set
+        part_code: '',
+        libal_code: '',
+        yearly_quantity: '',
+        batch_qty: '',
+        date: ''
+      });
+      setEditFormData(prev => ({
+        ...prev,
+        items: [
+          ...prev.items,
+          {
+            id: res.data.id,
+            partCode: '',
+            libalCode: '',
+            quantity: '',
+            batchQty: '',
+            date: '',
+            drawings: [],
+            operations: []
+          }
+        ]
+      }));
+    } catch (err) {
+      toast.error('Satır eklenemedi!');
+    }
   };
   const handleRemoveItem = async (idx) => {
     const item = editFormData.items[idx];
@@ -1687,6 +1709,190 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // 1. Add state for operations modal
   const [openOperationsModalItemIndex, setOpenOperationsModalItemIndex] = useState(null);
+
+  // Define the columns for operations as per user request
+  const operationColumns = [
+    { key: 'operationName', label: 'OPERASYON TANIMI 1' },
+    { key: 'adetVar', label: 'OP1 ADET/VAR' },
+    { key: 'kayipliSurec', label: '1 NCI OP. KAYIPLI ISLEME SURECI' },
+    { key: 'islemeSuresi', label: '1 NCI OP. ISLEM SURESI' },
+    { key: 'verim', label: '1 NCI OP. VERIM %' },
+    { key: 'ayarSuresi', label: '1 NCI OP. AYAR SURESI SAAT' },
+    { key: 'birimFiyat', label: '1 NCI OP. BIRIM FIYAT' },
+    { key: 'tutar', label: '1 NCI OP. TUTAR' },
+  ];
+  const emptyOperation = {
+    operationName: '',
+    adetVar: '',
+    kayipliSurec: '',
+    islemeSuresi: '',
+    verim: '',
+    ayarSuresi: '',
+    birimFiyat: '',
+    tutar: '',
+  };
+
+  // --- Operations Modal Backend Integration ---
+  const [operationsLoading, setOperationsLoading] = useState(false);
+  const [operationsError, setOperationsError] = useState(null);
+
+  // Mapping function for backend -> frontend operation fields
+  const mapOperationFromBackend = (op) => ({
+    id: op.id,
+    operationName: op.operation_name,
+    adetVar: op.adet_var,
+    kayipliSurec: op.kayipli_surec,
+    islemeSuresi: op.isleme_suresi,
+    verim: op.verim,
+    ayarSuresi: op.ayar_suresi,
+    birimFiyat: op.birim_fiyat,
+    tutar: op.tutar,
+  });
+
+  // Fetch operations when modal opens
+  useEffect(() => {
+    if (openOperationsModalItemIndex !== null && editFormData.items[openOperationsModalItemIndex]?.id) {
+      setOperationsLoading(true);
+      setOperationsError(null);
+      axios.get(`/api/order-mail-management/item-operations/${editFormData.items[openOperationsModalItemIndex].id}`)
+        .then(res => {
+          setEditFormData(prev => {
+            const newItems = [...prev.items];
+            newItems[openOperationsModalItemIndex].operations = (res.data || []).map(mapOperationFromBackend);
+            return { ...prev, items: newItems };
+          });
+        })
+        .catch(err => {
+          setOperationsError('Operasyonlar yüklenemedi');
+          toast.error('Operasyonlar yüklenemedi');
+        })
+        .finally(() => setOperationsLoading(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openOperationsModalItemIndex]);
+
+  // Add operation
+  const handleAddOperation = () => {
+    setEditFormData(prev => {
+      const newItems = [...prev.items];
+      newItems[openOperationsModalItemIndex].operations = [
+        ...(newItems[openOperationsModalItemIndex].operations || []),
+        { ...emptyOperation } // id yok!
+      ];
+      return { ...prev, items: newItems };
+    });
+  };
+
+  // Update operation
+  const handleUpdateOperation = async (opId, field, value) => {
+    try {
+      await axios.put(`/api/order-mail-management/item-operations/${opId}`, {
+        [field]: value
+      });
+    } catch (err) {
+      toast.error('Operasyon güncellenemedi');
+    }
+  };
+
+  // Delete operation
+  const handleDeleteOperation = async (opId) => {
+    try {
+      await axios.delete(`/api/order-mail-management/item-operations/${opId}`);
+      setEditFormData(prev => {
+        const newItems = [...prev.items];
+        newItems[openOperationsModalItemIndex].operations = newItems[openOperationsModalItemIndex].operations.filter(op => op.id !== opId);
+        return { ...prev, items: newItems };
+      });
+    } catch (err) {
+      toast.error('Operasyon silinemedi');
+    }
+  };
+
+  // 2. Sil butonu: id'si olanlarda _deleted:true işaretle, id'sizlerde state'ten çıkar
+  const handleMarkDeleteOperation = (op, i) => {
+    if (op.id) {
+      setEditFormData(prev => {
+        const newItems = [...prev.items];
+        const newOps = [...newItems[openOperationsModalItemIndex].operations];
+        newOps[i] = { ...newOps[i], _deleted: true };
+        newItems[openOperationsModalItemIndex].operations = newOps;
+        return { ...prev, items: newItems };
+      });
+    } else {
+      setEditFormData(prev => {
+        const newItems = [...prev.items];
+        newItems[openOperationsModalItemIndex].operations = newItems[openOperationsModalItemIndex].operations.filter((_, idx) => idx !== i);
+        return { ...prev, items: newItems };
+      });
+    }
+  };
+
+  // 4. Modal kapatılırken toplu kaydetme
+  const handleCloseOperationsModal = async () => {
+    const item = editFormData.items[openOperationsModalItemIndex];
+    if (!item?.id) {
+      setOpenOperationsModalItemIndex(null);
+      return;
+    }
+    const ops = item.operations || [];
+    setOperationsLoading(true);
+    try {
+      // 1. Silinecekler
+      for (const op of ops) {
+        if (op._deleted && op.id) {
+          await axios.delete(`/api/order-mail-management/item-operations/${op.id}`);
+        }
+      }
+      // 2. Eklenecekler
+      for (const op of ops) {
+        if (!op.id && !op._deleted) {
+          await axios.post('/api/order-mail-management/item-operations', {
+            order_mail_item_id: item.id,
+            operation_name: op.operationName,
+            adet_var: op.adetVar,
+            kayipli_surec: op.kayipliSurec,
+            isleme_suresi: op.islemeSuresi,
+            verim: op.verim,
+            ayar_suresi: op.ayarSuresi,
+            birim_fiyat: op.birimFiyat,
+            tutar: op.tutar
+          });
+        }
+      }
+      // 3. Güncellenecekler
+      for (const op of ops) {
+        if (op.id && !op._deleted && op._dirty) {
+          await axios.put(`/api/order-mail-management/item-operations/${op.id}`, {
+            operation_name: op.operationName,
+            adet_var: op.adetVar,
+            kayipli_surec: op.kayipliSurec,
+            isleme_suresi: op.islemeSuresi,
+            verim: op.verim,
+            ayar_suresi: op.ayarSuresi,
+            birim_fiyat: op.birimFiyat,
+            tutar: op.tutar
+          });
+        }
+      }
+      toast.success('Operasyonlar kaydedildi!');
+      setOpenOperationsModalItemIndex(null);
+    } catch (err) {
+      toast.error('Operasyonlar kaydedilemedi!');
+    } finally {
+      setOperationsLoading(false);
+    }
+  };
+
+  // 5. input değişikliğinde _dirty işaretle
+  const handleOperationInputChange = (i, col, value) => {
+    setEditFormData(prev => {
+      const newItems = [...prev.items];
+      const newOps = [...newItems[openOperationsModalItemIndex].operations];
+      newOps[i] = { ...newOps[i], [col]: value, _dirty: true };
+      newItems[openOperationsModalItemIndex].operations = newOps;
+      return { ...prev, items: newItems };
+    });
+  };
 
   return (
     <div className={styles.customerManagement}>
@@ -3207,56 +3413,54 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
         </div>
       )}
       {openOperationsModalItemIndex !== null && (
-        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenOperationsModalItemIndex(null)}>
-          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
-            <button onClick={()=>setOpenOperationsModalItemIndex(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
+        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={handleCloseOperationsModal}>
+          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:900, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
+            <button onClick={handleCloseOperationsModal} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
             <h3 style={{marginBottom:18}}>Operasyonlar</h3>
-            <div>
-              {editFormData.items[openOperationsModalItemIndex].operations && editFormData.items[openOperationsModalItemIndex].operations.length > 0 ? (
-                editFormData.items[openOperationsModalItemIndex].operations.map((op, i) => (
-                  <div key={i} style={{display:'flex', alignItems:'center', gap:8, marginBottom:10}}>
-                    <input
-                      type="text"
-                      value={op}
-                      onChange={e => {
-                        setEditFormData(prev => {
-                          const newItems = [...prev.items];
-                          newItems[openOperationsModalItemIndex].operations[i] = e.target.value;
-                          return { ...prev, items: newItems };
-                        });
-                      }}
-                      style={{ borderRadius: 6, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, minWidth: 180 }}
-                    />
-                    <button onClick={() => {
-                      setEditFormData(prev => {
-                        const newItems = [...prev.items];
-                        newItems[openOperationsModalItemIndex].operations = newItems[openOperationsModalItemIndex].operations.filter((_, idx) => idx !== i);
-                        return { ...prev, items: newItems };
-                      });
-                    }} style={{ background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'6px 10px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Sil</button>
-                  </div>
-                ))
-              ) : (
-                <div>Operasyon yok</div>
-              )}
-            </div>
-            {/* Ekleme alanı */}
-            <div style={{display:'flex', alignItems:'center', gap:12, marginTop:18}}>
-              <input type="text" placeholder="Yeni operasyon" id="newOperationInput" style={{ borderRadius: 6, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, minWidth: 180 }} />
-              <button onClick={() => {
-                const input = document.getElementById('newOperationInput');
-                if (!input.value.trim()) return;
-                setEditFormData(prev => {
-                  const newItems = [...prev.items];
-                  newItems[openOperationsModalItemIndex].operations = [
-                    ...newItems[openOperationsModalItemIndex].operations,
-                    input.value.trim()
-                  ];
-                  return { ...prev, items: newItems };
-                });
-                input.value = '';
-              }} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Ekle</button>
-            </div>
+            {operationsLoading ? (
+              <div style={{textAlign:'center', color:'#2563eb', fontWeight:600, fontSize:16, margin:'24px 0'}}>Yükleniyor...</div>
+            ) : operationsError ? (
+              <div style={{textAlign:'center', color:'#ef4444', fontWeight:600, fontSize:16, margin:'24px 0'}}>{operationsError}</div>
+            ) : (
+            <form className={styles.processMailForm} style={{width:'100%', background:'none', boxShadow:'none', border:'none', padding:0, margin:0, display:'block'}} onSubmit={e=>e.preventDefault()}>
+              <table style={{width:'100%', borderCollapse:'collapse', marginBottom:18}}>
+                <thead>
+                  <tr>
+                    {operationColumns.map(col => (
+                      <th key={col.key} style={{background:'#347ab7', color:'#fff', fontWeight:700, fontSize:15, padding:'8px 6px', border:'1px solid #e0e7ef', textAlign:'center'}}>{col.label}</th>
+                    ))}
+                    <th style={{background:'#347ab7', color:'#fff', fontWeight:700, fontSize:15, padding:'8px 6px', border:'1px solid #e0e7ef', textAlign:'center'}}>Sil</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {editFormData.items[openOperationsModalItemIndex].operations && editFormData.items[openOperationsModalItemIndex].operations.filter(op => !op._deleted).length > 0 ? (
+                    editFormData.items[openOperationsModalItemIndex].operations.map((op, i) => !op._deleted && (
+                      <tr key={op.id || i}>
+                        {operationColumns.map(col => (
+                          <td key={col.key} style={{padding:'4px 4px', border:'1px solid #e0e7ef', background:'#f8fafc'}}>
+                            <input
+                              type="text"
+                              value={op[col.key] || ''}
+                              onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
+                              style={{ borderRadius: 6, border: '1.5px solid #dbeafe', padding: '7px 6px', fontSize: 14, minWidth: 80, width:'100%' }}
+                            />
+                          </td>
+                        ))}
+                        <td style={{textAlign:'center', border:'1px solid #e0e7ef', background:'#f8fafc'}}>
+                          <button type="button" onClick={() => handleMarkDeleteOperation(op, i)} style={{ background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'4px 10px', fontWeight:700, fontSize:14, cursor:'pointer' }}>Sil</button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr><td colSpan={operationColumns.length+1} style={{textAlign:'center', color:'#888', padding:'12px'}}>Operasyon yok</td></tr>
+                  )}
+                </tbody>
+              </table>
+              <div style={{display:'flex', alignItems:'center', gap:12, marginTop:8}}>
+                <button type="button" onClick={handleAddOperation} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer' }}>+ Operasyon Ekle</button>
+              </div>
+            </form>
+            )}
           </div>
         </div>
       )}
