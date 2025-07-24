@@ -1121,14 +1121,15 @@ const WorkOrdersManagementPage = () => {
           batchQty: item.batch_qty,
           date: formatDate(item.date),
           drawings: item.drawings || [],
+          operations: item.operations || [],
         })) : [
-          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [] }
+          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
         ]
       });
     } else {
       setEditFormData({
         items: [
-          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [] }
+          { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
         ]
       });
       setCurrentEuroRate('');
@@ -1703,7 +1704,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       ...prev,
       items: [
         ...prev.items,
-        { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [] }
+        { partCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
       ]
     }));
   };
@@ -1728,6 +1729,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // State ekle:
   const [openDrawingsModalItemIndex, setOpenDrawingsModalItemIndex] = useState(null);
+
+  // 1. Add state for operations modal
+  const [openOperationsModalItemIndex, setOpenOperationsModalItemIndex] = useState(null);
 
   return (
     <div className={styles.customerManagement}>
@@ -3015,7 +3019,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     <div
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(7, 1fr)',
+                        gridTemplateColumns: 'repeat(8, 1fr)', // 7 columns + 1 for Sil
                         border: '1.5px solid #dbeafe',
                         borderRadius: 12,
                         background: '#f8fafc',
@@ -3030,7 +3034,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Batch Qty</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Date</div>
                       <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Çizimler</div>
-                      <div style={{ borderBottom: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}></div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Operasyonlar</div>
+                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}></div>
                       {/* Satırları map ile render et */}
                       {editFormData.items.map((item, idx) => (
                         <React.Fragment key={idx}>
@@ -3069,6 +3074,29 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                           </>
                         ) : (
                               <span style={{ color: '#aaa', fontSize: 13 }}>Yok</span>
+                        )}
+                      </div>
+                      <div
+                        style={{
+                          borderRight: '1px solid #dbeafe',
+                          textAlign: 'center',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          minHeight: 40,
+                          cursor: 'pointer',
+                          background: '#f8fafc',
+                          padding: '4px 0'
+                        }}
+                        onClick={() => setOpenOperationsModalItemIndex(idx)}
+                      >
+                        {item.operations && item.operations.length > 0 ? (
+                          <>
+                            <span style={{ color: '#2563eb', fontWeight: 600 }}>{item.operations.length} Operasyon</span>
+                          </>
+                        ) : (
+                          <span style={{ color: '#aaa', fontSize: 13 }}>Yok</span>
                         )}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
@@ -3221,6 +3249,60 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                   });
                 }
               }} />
+            </div>
+          </div>
+        </div>
+      )}
+      {openOperationsModalItemIndex !== null && (
+        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenOperationsModalItemIndex(null)}>
+          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
+            <button onClick={()=>setOpenOperationsModalItemIndex(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
+            <h3 style={{marginBottom:18}}>Operasyonlar</h3>
+            <div>
+              {editFormData.items[openOperationsModalItemIndex].operations && editFormData.items[openOperationsModalItemIndex].operations.length > 0 ? (
+                editFormData.items[openOperationsModalItemIndex].operations.map((op, i) => (
+                  <div key={i} style={{display:'flex', alignItems:'center', gap:8, marginBottom:10}}>
+                    <input
+                      type="text"
+                      value={op}
+                      onChange={e => {
+                        setEditFormData(prev => {
+                          const newItems = [...prev.items];
+                          newItems[openOperationsModalItemIndex].operations[i] = e.target.value;
+                          return { ...prev, items: newItems };
+                        });
+                      }}
+                      style={{ borderRadius: 6, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, minWidth: 180 }}
+                    />
+                    <button onClick={() => {
+                      setEditFormData(prev => {
+                        const newItems = [...prev.items];
+                        newItems[openOperationsModalItemIndex].operations = newItems[openOperationsModalItemIndex].operations.filter((_, idx) => idx !== i);
+                        return { ...prev, items: newItems };
+                      });
+                    }} style={{ background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'6px 10px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Sil</button>
+                  </div>
+                ))
+              ) : (
+                <div>Operasyon yok</div>
+              )}
+            </div>
+            {/* Ekleme alanı */}
+            <div style={{display:'flex', alignItems:'center', gap:12, marginTop:18}}>
+              <input type="text" placeholder="Yeni operasyon" id="newOperationInput" style={{ borderRadius: 6, border: '1.5px solid #dbeafe', padding: '7px 10px', fontSize: 15, minWidth: 180 }} />
+              <button onClick={() => {
+                const input = document.getElementById('newOperationInput');
+                if (!input.value.trim()) return;
+                setEditFormData(prev => {
+                  const newItems = [...prev.items];
+                  newItems[openOperationsModalItemIndex].operations = [
+                    ...newItems[openOperationsModalItemIndex].operations,
+                    input.value.trim()
+                  ];
+                  return { ...prev, items: newItems };
+                });
+                input.value = '';
+              }} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer' }}>Ekle</button>
             </div>
           </div>
         </div>
