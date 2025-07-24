@@ -30,12 +30,10 @@ const translations = {
     quoteDate: "Quote Date",
     deadline: "Deadline",
     documentNo: "Document No",
-    projectNo: "Project No",
     customerProjectNo: "Customer Project No",
     firstDeliveryDate: "First Delivery Date",
     revisedDelivery: "Revised Delivery",
     companyName: "Company Name",
-    productName: "Product Name",
     partCode: "Part Code",
     drawingNo: "Drawing No",
     libalCode: "Libal Code",
@@ -45,18 +43,15 @@ const translations = {
     euroRate: "Euro Rate",
     dollarRate: "Dollar Rate",
     poundRate: "Pound Rate",
-    status: "Status",
     // Filter placeholders
     quoteNoFilter: "Quote No...",
     quoteDateFilter: "Quote Date...",
     deadlineFilter: "Deadline...",
     documentNoFilter: "Document No...",
-    projectNoFilter: "Project No...",
     customerProjectNoFilter: "Customer Project No...",
     firstDeliveryDateFilter: "First Delivery Date...",
     revisedDeliveryFilter: "Revised Delivery...",
     companyNameFilter: "Company Name...",
-    productNameFilter: "Product Name...",
     partCodeFilter: "Part Code...",
     drawingNoFilter: "Drawing No...",
     libalCodeFilter: "Libal Code...",
@@ -66,14 +61,9 @@ const translations = {
     euroRateFilter: "Euro Rate...",
     dollarRateFilter: "Dollar Rate...",
     poundRateFilter: "Pound Rate...",
-    statusFilter: "Status...",
     // Column visibility
     showHideColumns: "Show/Hide Columns",
     clearColumnFilters: "Clear Column Filters",
-    // Status mappings
-    statusNotApproved: "Not Approved",
-    statusApproved: "Approved", 
-    statusCompleted: "Work Order Completed",
     // Table title
     workOrdersTableTitle: "Orders Table",
     editWorkOrder: "Edit Order",
@@ -98,12 +88,10 @@ const translations = {
     quoteDate: "Teklif Geliş Tarihi",
     deadline: "Teslim Tarihi",
     documentNo: "Evrak No",
-    projectNo: "Proje No",
     customerProjectNo: "Müşteri Proje No",
     firstDeliveryDate: "İlk Teslim Tarihi",
     revisedDelivery: "Revize Teslim",
     companyName: "Firma Adı",
-    productName: "Mamul Adı",
     partCode: "Parça Kodu",
     drawingNo: "Resim No",
     libalCode: "Libal Kodu",
@@ -113,18 +101,15 @@ const translations = {
     euroRate: "Euro Kuru",
     dollarRate: "Dolar Kuru",
     poundRate: "Pound Kuru",
-    status: "Durum",
     // Filter placeholders
     quoteNoFilter: "Teklif No...",
     quoteDateFilter: "Teklif Geliş Tarihi...",
     deadlineFilter: "Teslim Tarihi...",
     documentNoFilter: "Evrak No...",
-    projectNoFilter: "Proje No...",
     customerProjectNoFilter: "Müşteri Proje No...",
     firstDeliveryDateFilter: "İlk Teslim Tarihi...",
     revisedDeliveryFilter: "Revize Teslim...",
     companyNameFilter: "Firma Adı...",
-    productNameFilter: "Mamul Adı...",
     partCodeFilter: "Parça Kodu...",
     drawingNoFilter: "Resim No...",
     libalCodeFilter: "Libal Kodu...",
@@ -134,14 +119,9 @@ const translations = {
     euroRateFilter: "Euro Kuru...",
     dollarRateFilter: "Dolar Kuru...",
     poundRateFilter: "Pound Kuru...",
-    statusFilter: "Durum...",
     // Column visibility
     showHideColumns: "Sütunları Göster/Gizle",
     clearColumnFilters: "Sütun Filtrelerini Temizle",
-    // Status mappings
-    statusNotApproved: "Onaylanmamış",
-    statusApproved: "Onaylanmış",
-    statusCompleted: "İş Emri Tamamlanmış",
     // Table title
     workOrdersTableTitle: "Siparişler Tablosu",
     editWorkOrder: "Sipariş Düzenle",
@@ -150,7 +130,7 @@ const translations = {
 
 // Tablo ve formda kullanılacak kolonlar
 const columns = [
-  "quoteNo", "quoteDate", "deadline", "documentNo", "projectNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "productName", "euroRate", "dollarRate", "poundRate"
+  "quoteNo", "quoteDate", "deadline", "documentNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "euroRate", "dollarRate", "poundRate"
 ];
 
 // Helper function to generate pagination items
@@ -243,10 +223,8 @@ function parseMailBody(body) {
   const patterns = [
     { key: 'quoteNo', regex: /(?:Teklif No|Quote No)\s*[:\-–]?\s*([\w\-\/]+)/i },
     { key: 'companyName', regex: /(?:Firma|Company)\s*[:\-–]?\s*([\w\s\.\-\'\"]+)/i },
-    { key: 'productName', regex: /(?:Ürün|Product)\s*[:\-–]?\s*([\w\s\.\-\'\"]+)/i },
     { key: 'quantity', regex: /(?:Miktar|Adet|Quantity)\s*[:\-–]?\s*(\d+)/i },
     { key: 'deadline', regex: /(?:Son Tarih|Deadline)\s*[:\-\u2013]?\s*([\d\-\.\/]+)/i },
-    { key: 'projectNo', regex: /(?:Proje No|Project No)\s*[:\-–]?\s*([\w\-\/]+)/i },
     { key: 'customerProjectNo', regex: /(?:Müşteri Proje No|Customer Project No)\s*[:\-–]?\s*([\w\-\/]+)/i },
     { key: 'partCode', regex: /(?:Parça Kodu|Part Code)\s*[:\-–]?\s*([\w\-\/]+)/i },
     { key: 'drawingNo', regex: /(?:Resim No|Drawing No)\s*[:\-–]?\s*([\w\-\/]+)/i },
@@ -303,16 +281,19 @@ const toSnake = (obj, selectedMaterialTypeId) => {
     quoteDate: 'quote_date',
     deadline: 'deadline',
     documentNo: 'document_no',
-    projectNo: 'project_no',
     customerProjectNo: 'customer_project_no',
     firstDeliveryDate: 'first_delivery_date',
     revisedDelivery: 'revised_delivery',
     companyName: 'company_name',
-    productName: 'product_name',
+    partCode: 'part_code',
+    drawingNo: 'drawing_no',
+    libalCode: 'libal_code',
+    quantity: 'quantity',
+    batchQty: 'batch_qty',
+    date: 'date',
     euroRate: 'euro_rate',
     dollarRate: 'dollar_rate',
     poundRate: 'pound_rate',
-    status: 'status',
     materialTypeId: 'MaterialTypeId',
   };
   const dateFields = [
@@ -363,7 +344,6 @@ const WorkOrdersManagementPage = () => {
     CustomerRevision: false,
     OrderDate: false,
     Deadline: false,
-    Status: false
   });
   const [columnWidths, setColumnWidths] = useState({
     ID: 80,
@@ -373,7 +353,6 @@ const WorkOrdersManagementPage = () => {
     CustomerRevision: 150,
     OrderDate: 120,
     Deadline: 120,
-    Status: 120
   });
   const [emails, setEmails] = useState([]);
   const [showEmails, setShowEmails] = useState(false);
@@ -407,12 +386,10 @@ const WorkOrdersManagementPage = () => {
       quote_date: 'quoteDate',
       deadline: 'deadline',
       document_no: 'documentNo',
-      project_no: 'projectNo',
       customer_project_no: 'customerProjectNo',
       first_delivery_date: 'firstDeliveryDate',
       revised_delivery: 'revisedDelivery',
       company_name: 'companyName',
-      product_name: 'productName',
       part_code: 'partCode',
       drawing_no: 'drawingNo',
       libal_code: 'libalCode',
@@ -423,7 +400,6 @@ const WorkOrdersManagementPage = () => {
       euro_rate: 'euroRate',
       dollar_rate: 'dollarRate',
       pound_rate: 'poundRate',
-      status: 'status',
       id: 'ID',
       // --- EKSTRA MALZEME ALANLARI ---
       OrigMat: 'orjMalz',
@@ -481,16 +457,14 @@ const WorkOrdersManagementPage = () => {
     quoteDate: '',
     deadline: '',
     documentNo: '',
-    projectNo: '',
     customerProjectNo: '',
     firstDeliveryDate: '',
     revisedDelivery: '',
     companyName: '',
-    productName: '',
+    partCode: '',
     euroRate: '',
     dollarRate: '',
     poundRate: '',
-    status: '0',
   });
 
   // Form adımı için state
@@ -526,16 +500,14 @@ const WorkOrdersManagementPage = () => {
         quoteDate: processingMail.date ? processingMail.date.slice(0, 10) : today,
         deadline: parsed.deadline || (processingMail.date ? processingMail.date.slice(0, 10) : today),
         documentNo: '',
-        projectNo: parsed.projectNo || '',
         customerProjectNo: subject || '',
         firstDeliveryDate: today,
         revisedDelivery: '',
         companyName,
-        productName: '',
+        partCode: '',
         euroRate: '',
         dollarRate: '',
         poundRate: '',
-        status: '',
       });
       setDrawings([{ file: null, quantity: 1 }]);
     }
@@ -556,12 +528,10 @@ const WorkOrdersManagementPage = () => {
       // 2. Form verisini backend'e gönder
       const payload = toSnake({
         ...formData,
-        status: null,
         revisedDelivery: null,
         euroRate: null,
         dollarRate: null,
         poundRate: null,
-        productName: null,
       }, selectedMaterialTypeId);
       // Backend'e gönder
       await axios.post('/api/order-mail-management/add', payload);
@@ -675,15 +645,6 @@ const WorkOrdersManagementPage = () => {
   // Close work order details
   const handleCloseDetails = () => {
     setSelectedWorkOrderId(null);
-  };
-
-  // Get status color based on Status field
-  const getStatusColor = (status) => {
-    if (!status) return styles.statusDefault;
-    if (status === "0") return styles.statusPending;
-    if (status === "1") return styles.statusActive;
-    if (status === "2") return styles.statusCompleted;
-    return styles.statusDefault;
   };
 
   // Helper function to get display text for values
@@ -1301,16 +1262,13 @@ const WorkOrdersManagementPage = () => {
       quoteDate: today,
       deadline: today,
       documentNo: '',
-      projectNo: '',
       customerProjectNo: '',
       firstDeliveryDate: today,
       revisedDelivery: today,
       companyName: '',
-      productName: '',
       euroRate: '',
       dollarRate: '',
       poundRate: '',
-      status: '0',
     });
   };
 
@@ -1413,12 +1371,10 @@ const WorkOrdersManagementPage = () => {
       quoteDate: 'quote_date',
       deadline: 'deadline',
       documentNo: 'document_no',
-      projectNo: 'project_no',
       customerProjectNo: 'customer_project_no',
       firstDeliveryDate: 'first_delivery_date',
       revisedDelivery: 'revised_delivery',
       companyName: 'company_name',
-      productName: 'product_name',
       partCode: 'part_code',
       drawingNo: 'drawing_no',
       libalCode: 'libal_code',
@@ -1429,7 +1385,6 @@ const WorkOrdersManagementPage = () => {
       euroRate: 'euro_rate',
       dollarRate: 'dollar_rate',
       poundRate: 'pound_rate',
-      status: 'status',
     };
     const payload = { ID: id };
     // Mail alanlarını ekle
@@ -2814,7 +2769,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 }}>
                   <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap: '24px', width:'100%'}}>
                     {[
-                      "quoteNo", "quoteDate", "deadline", "customerProjectNo", "firstDeliveryDate", "companyName"
+                      "quoteNo", "quoteDate",  "customerProjectNo", "firstDeliveryDate", "companyName"
                     ].map(col => {
                       return (
                         <div key={col} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -2827,19 +2782,17 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     })}
                   </div>
                 </div>
-
-                <div key="projectNo" style={{display:'flex', flexDirection:'column', gap:6}}>
-                  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t['projectNo']}</label>
-                  <input
-                      name="projectNo"
-                      value={formData['projectNo'] || ''}
-                      onChange={handleFormChange}
-                      placeholder={t['projectNo']}
-                      type='text'
-                      style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                  />
-                </div>
-                
+                <div style={{display:'flex', flexDirection:'column', gap:6, marginTop:12}}>
+  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.deadline}</label>
+  <input
+    name="deadline"
+    value={formData.deadline || ''}
+    onChange={handleFormChange}
+    placeholder={t.deadline}
+    type="date"
+    style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+  />
+</div>
                 {/* Çoklu resim ve adet alanı GİZLENDİ */}
                 {/*
                 <div style={{gridColumn:'1 / -1', marginTop: 12}}>
@@ -2972,7 +2925,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 {editFormStep === 1 && (
                   <>
                     <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'projectNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName', 'productName', 'euroRate', 'dollarRate', 'poundRate'].map(col => (
+                      {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName','euroRate', 'dollarRate', 'poundRate'].map(col => (
                         <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                           <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}</label>
                           {col === "quoteNo" ? (

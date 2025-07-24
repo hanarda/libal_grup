@@ -74,19 +74,19 @@ router.post('/add', async (req, res) => {
     const orderMailRequest = new sql.Request(transaction);
     const insertOrderMailQuery = `
       INSERT INTO OrderMails (
-        quote_no, quote_date, deadline, document_no, project_no, customer_project_no,
-        first_delivery_date, revised_delivery, company_name, product_name, euro_rate,
+        quote_no, quote_date, deadline, document_no, customer_project_no,
+        first_delivery_date, revised_delivery, company_name, euro_rate,
         dollar_rate, pound_rate, MaterialTypeId
       ) VALUES (
-        @quote_no, @quote_date, @deadline, @document_no, @project_no, @customer_project_no,
-        @first_delivery_date, @revised_delivery, @company_name, @product_name, @euro_rate,
+        @quote_no, @quote_date, @deadline, @document_no, @customer_project_no,
+        @first_delivery_date, @revised_delivery, @company_name, @euro_rate,
         @dollar_rate, @pound_rate, @MaterialTypeId
       );
       SELECT SCOPE_IDENTITY() AS id;
     `;
     const allowedFields = [
-      'quote_no', 'quote_date', 'deadline', 'document_no', 'project_no', 'customer_project_no',
-      'first_delivery_date', 'revised_delivery', 'company_name', 'product_name', 'euro_rate',
+      'quote_no', 'quote_date', 'deadline', 'document_no', 'customer_project_no',
+      'first_delivery_date', 'revised_delivery', 'company_name', 'euro_rate',
       'dollar_rate', 'pound_rate', 'MaterialTypeId'
     ];
     allowedFields.forEach(field => {
@@ -124,8 +124,8 @@ router.put('/update/:id', async (req, res) => {
   const drawings = body.drawings || [];
   // Sadece izin verilen alanları parametre olarak ekle
   const allowedFields = [
-    'quote_no', 'quote_date', 'deadline', 'document_no', 'project_no', 'customer_project_no',
-    'first_delivery_date', 'revised_delivery', 'company_name', 'product_name', 'euro_rate',
+    'quote_no', 'quote_date', 'deadline', 'document_no', 'customer_project_no',
+    'first_delivery_date', 'revised_delivery', 'company_name', 'euro_rate',
     'dollar_rate', 'pound_rate', 'MaterialTypeId',
     'OrigMat', 'Process', 'Alternative', 'Suggestion', 'DrawType', 'Weight',
     'PieceQty', 'TotalQty', 'PriceEuro', 'PriceTRY', 'PurchasePrice', 'QuoteLink', 'Volume',
@@ -143,12 +143,10 @@ router.put('/update/:id', async (req, res) => {
         quote_date = @quote_date,
         deadline = @deadline,
         document_no = @document_no,
-        project_no = @project_no,
         customer_project_no = @customer_project_no,
         first_delivery_date = @first_delivery_date,
         revised_delivery = @revised_delivery,
         company_name = @company_name,
-        product_name = @product_name,
         euro_rate = @euro_rate,
         dollar_rate = @dollar_rate,
         pound_rate = @pound_rate,
