@@ -7,6 +7,7 @@ import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-brows
 import axios from "axios";
 import ReactDOM from 'react-dom';
 import { toast } from 'react-toastify';
+import Modal from './Modal';
 
 // Translations object
 const translations = {
@@ -35,6 +36,7 @@ const translations = {
     revisedDelivery: "Revised Delivery",
     companyName: "Company Name",
     partCode: "Part Code",
+    oldPartCode: "Old Part Code",
     drawingNo: "Drawing No",
     libalCode: "Libal Code",
     quantity: "Quantity",
@@ -67,6 +69,10 @@ const translations = {
     // Table title
     workOrdersTableTitle: "Orders Table",
     editWorkOrder: "Edit Order",
+    // Table column headers
+    drawings: "Drawings",
+    operations: "Operations", 
+    materials: "Materials",
   },
   tr: {
     pageTitle: "Sipariş Mail Yönetimi",
@@ -93,6 +99,7 @@ const translations = {
     revisedDelivery: "Revize Teslim",
     companyName: "Firma Adı",
     partCode: "Parça Kodu",
+    oldPartCode: "Eski Parça Kodu",
     drawingNo: "Resim No",
     libalCode: "Libal Kodu",
     quantity: "Adet",
@@ -125,6 +132,10 @@ const translations = {
     // Table title
     workOrdersTableTitle: "Siparişler Tablosu",
     editWorkOrder: "Sipariş Düzenle",
+    // Table column headers
+    drawings: "Çizimler",
+    operations: "Operasyonlar",
+    materials: "Malzemeler",
   }
 };
 
@@ -1004,6 +1015,81 @@ const WorkOrdersManagementPage = () => {
     ],
   });
   const [editFormStep, setEditFormStep] = useState(1);
+  
+  // Form validation state'leri
+  const [editFormErrors, setEditFormErrors] = useState({});
+  const [showValidationErrors, setShowValidationErrors] = useState(false);
+
+  // Form validation fonksiyonu
+  const validateEditForm = () => {
+    const errors = {};
+    
+    // Step 1 için gerekli alanlar
+    if (editFormStep === 1) {
+      const requiredFields = [
+        'quoteDate', 'deadline', 'documentNo', 'customerProjectNo', 
+        'firstDeliveryDate', 'companyName', 'euroRate', 'dollarRate', 'poundRate'
+      ];
+      
+      requiredFields.forEach(field => {
+        if (!editFormData[field] || editFormData[field].toString().trim() === '') {
+          errors[field] = language === 'tr' ? 'Bu alan zorunludur' : 'This field is required';
+        }
+      });
+      
+      // Tarih alanları için özel kontrol
+      const dateFields = ['quoteDate', 'deadline', 'firstDeliveryDate'];
+      dateFields.forEach(field => {
+        if (!editFormData[field] || editFormData[field].toString().trim() === '') {
+          errors[field] = language === 'tr' ? 'Tarih seçiniz' : 'Please select a date';
+        }
+      });
+      
+      // Sayısal alanlar için kontrol
+      const numericFields = ['euroRate', 'dollarRate', 'poundRate'];
+      numericFields.forEach(field => {
+        if (!editFormData[field] || isNaN(parseFloat(editFormData[field]))) {
+          errors[field] = language === 'tr' ? 'Geçerli bir sayı giriniz' : 'Please enter a valid number';
+        }
+      });
+    }
+    
+    // Step 2 için gerekli alanlar (items)
+    if (editFormStep === 2) {
+      if (!editFormData.items || editFormData.items.length === 0) {
+        errors.items = language === 'tr' ? 'En az bir ürün eklemelisiniz' : 'You must add at least one item';
+      } else {
+        editFormData.items.forEach((item, index) => {
+          if (!item.partCode || item.partCode.trim() === '') {
+            errors[`item_${index}_partCode`] = language === 'tr' ? 'Parça kodu zorunludur' : 'Part code is required';
+          }
+          // Eski parça kodu zorunlu değil - atlanıyor
+          if (!item.libalCode || item.libalCode.trim() === '') {
+            errors[`item_${index}_libalCode`] = language === 'tr' ? 'Libal kodu zorunludur' : 'Libal code is required';
+          }
+          if (!item.quantity || isNaN(parseInt(item.quantity))) {
+            errors[`item_${index}_quantity`] = language === 'tr' ? 'Miktar zorunludur' : 'Quantity is required';
+          }
+          if (!item.batchQty || isNaN(parseInt(item.batchQty))) {
+            errors[`item_${index}_batchQty`] = language === 'tr' ? 'Parti miktarı zorunludur' : 'Batch quantity is required';
+          }
+          if (!item.date || item.date.trim() === '') {
+            errors[`item_${index}_date`] = language === 'tr' ? 'Tarih zorunludur' : 'Date is required';
+          }
+          // Çizimler kontrolü
+          if (!item.drawings || item.drawings.length === 0) {
+            errors[`item_${index}_drawings`] = language === 'tr' ? 'En az bir çizim eklemelisiniz' : 'You must add at least one drawing';
+          }
+          // Operasyonlar kontrolü
+          if (!item.operations || item.operations.length === 0) {
+            errors[`item_${index}_operations`] = language === 'tr' ? 'En az bir operasyon eklemelisiniz' : 'You must add at least one operation';
+          }
+        });
+      }
+    }
+    
+    return errors;
+  };
 
   // TCMB'den döviz kurlarını çeken fonksiyon (backend proxy üzerinden)
   async function fetchTCMBRates() {
@@ -1118,6 +1204,15 @@ const WorkOrdersManagementPage = () => {
       return;
     }
     setEditFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Validasyon hatasını temizle
+    if (editFormErrors[name]) {
+      setEditFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
+    }
   };
   // Edit kaydet
   const handleEditSave = async (e) => {
@@ -1174,21 +1269,63 @@ const WorkOrdersManagementPage = () => {
             }
           }
         }
+        // 4. Operasyonlar için
+        if (Array.isArray(item.operations)) {
+          const ops = item.operations || [];
+          // Silinecekler
+          for (const op of ops) {
+            if (op._deleted && op.id) {
+              await axios.delete(`/api/order-mail-management/item-operations/${op.id}`);
+            }
+          }
+          // Eklenecekler
+          for (const op of ops) {
+            if (!op.id && !op._deleted) {
+              await axios.post('/api/order-mail-management/item-operations', {
+                order_mail_item_id: itemId,
+                operation_name: op.operationName,
+                adet_var: op.adetVar,
+                kayipli_surec: op.kayipliSurec,
+                isleme_suresi: op.islemeSuresi,
+                verim: op.verim,
+                ayar_suresi: op.ayarSuresi,
+                birim_fiyat: op.birimFiyat,
+                tutar: op.tutar
+              });
+            }
+          }
+          // Güncellenecekler
+          for (const op of ops) {
+            if (op.id && !op._deleted && op._dirty) {
+              await axios.put(`/api/order-mail-management/item-operations/${op.id}`, {
+                operation_name: op.operationName,
+                adet_var: op.adetVar,
+                kayipli_surec: op.kayipliSurec,
+                isleme_suresi: op.islemeSuresi,
+                verim: op.verim,
+                ayar_suresi: op.ayarSuresi,
+                birim_fiyat: op.birimFiyat,
+                tutar: op.tutar
+              });
+            }
+          }
+        }
       }
       setDeletedDrawingIds([]);
-      toast.success(language === 'tr' ? 'İş emri ve satırlar güncellendi' : 'Work order and items updated', {
+      toast.success(language === 'tr' ? 'İş emri, satırlar ve operasyonlar güncellendi' : 'Work order, items and operations updated', {
         position: 'top-right',
         autoClose: 2000,
         theme: 'colored',
       });
-      setIsEditMode(false);
-      setEditFormData(null);
-      setEditFormStep(1);
       await fetchWorkOrders();
       setWorkOrders(prev => prev.map(w => w.ID === editFormData.ID ? { ...w, ...editFormData, extraFields: { ...w.extraFields, ...extraFieldsDraft } } : w));
       if (selectedWorkOrder && selectedWorkOrder.ID === editFormData.ID) {
         selectedWorkOrder.extraFields = { ...selectedWorkOrder.extraFields, ...extraFieldsDraft };
       }
+      // Kaydetme işlemi başarılı olduğunda formu kapat
+      setIsEditMode(false);
+      setEditFormData(null);
+      setEditFormStep(1);
     } catch (err) {
       toast.error(language === 'tr' ? 'Güncelleme sırasında hata oluştu!' : 'Error while updating!', {
         position: 'top-right',
@@ -1205,6 +1342,8 @@ const WorkOrdersManagementPage = () => {
     setIsEditMode(false);
     setEditFormData(null);
     setEditFormStep(1);
+    setEditFormErrors({});
+    setShowValidationErrors(false);
   };
 
   // Add this handler inside the WorkOrdersManagementPage component
@@ -1337,10 +1476,10 @@ const WorkOrdersManagementPage = () => {
 
   // Add state for page navigation
   const [extraFieldsPage, setExtraFieldsPage] = useState(1);
-  // Kartları iki sayfaya eşit böl
-  const half = Math.ceil(extraFieldColumns.length / 2);
-  const page1Fields = extraFieldColumns.slice(0, half);
-  const page2Fields = extraFieldColumns.slice(half);
+  // Kartları 3 sayfaya böl
+  const page1Fields = extraFieldColumns.slice(0, 4); // İlk 4 input
+  const page2Fields = extraFieldColumns.slice(4, 8); // 4-8 arası (property özellikleri)
+  const page3Fields = extraFieldColumns.slice(8); // 8'den sonrası
 
   // Ek malzeme alanlarını SQL'e kaydet (sadece ek malzeme alanları)
   const handleExtraFieldsSave = async () => {
@@ -1508,9 +1647,21 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   }, [selectedGridMaterialTypeId]);
 
   // Grid'de gösterilecek kartları sıralamak için:
-  const baseFields = extraFieldsPage === 1 ? page1Fields : page2Fields;
+  let baseFields;
+  if (extraFieldsPage === 1) {
+    baseFields = page1Fields;
+  } else if (extraFieldsPage === 2) {
+    baseFields = page2Fields;
+  } else {
+    baseFields = page3Fields;
+  }
+  
   let allExtraFields;
   if (extraFieldsPage === 1) {
+    // Sayfa 1: Sadece ilk 4 input
+    allExtraFields = [...baseFields];
+  } else if (extraFieldsPage === 2) {
+    // Sayfa 2: Property özellikleri + dinamik kartlar
     const kesitIdx = baseFields.findIndex(f => f.key === 'kesit');
     allExtraFields = [
       ...baseFields.slice(0, kesitIdx + 1),
@@ -1528,7 +1679,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       { key: 'add_dynamic', isAddDynamic: true }
     ];
   } else {
-    // 2. sayfada dinamik kartlar ve ekleme kartı hiç olmasın
+    // Sayfa 3: Kalan kartlar
     allExtraFields = [...baseFields];
   }
 
@@ -1643,16 +1794,26 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // 1. Grid input style değişkeni ekle (bileşenin başına, return'dan önce):
   const inputStyle = {
-    borderRadius: 8,
-    border: '1.5px solid #dbeafe',
-    padding: '10px 14px',
-    fontSize: 15,
+    borderRadius: 6,
+    border: '1px solid #dbeafe',
+    padding: '8px 10px',
+    fontSize: 14,
     background: '#f1f5f9',
     color: '#1e293b',
     outline: 'none',
     transition: 'border 0.2s',
-    boxShadow: '0 1px 4px rgba(30,41,59,0.04)'
+    boxShadow: '0 1px 2px rgba(30,41,59,0.04)',
+    width: '100%',
+    minWidth: 0
   };
+
+  // Hata durumunda input style'ı
+  const getInputStyle = (hasError) => ({
+    ...inputStyle,
+    border: hasError ? '2px solid #ef4444' : '1px solid #dbeafe',
+    background: hasError ? '#fef2f2' : '#f1f5f9',
+    boxShadow: hasError ? '0 1px 4px rgba(239,68,68,0.2)' : '0 1px 2px rgba(30,41,59,0.04)'
+  });
 
   // 3. handleItemChange, handleAddItem, handleRemoveItem fonksiyonlarını ekle:
   const handleItemChange = (idx, field, value) => {
@@ -1660,6 +1821,16 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       ...prev,
       items: prev.items.map((item, i) => i === idx ? { ...item, [field]: value } : item)
     }));
+    
+    // Validasyon hatasını temizle
+    const errorKey = `item_${idx}_${field}`;
+    if (editFormErrors[errorKey]) {
+      setEditFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[errorKey];
+        return newErrors;
+      });
+    }
   };
   const handleAddItem = async () => {
     try {
@@ -1838,58 +2009,65 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // 4. Modal kapatılırken toplu kaydetme
   const handleCloseOperationsModal = async () => {
-    const item = editFormData.items[openOperationsModalItemIndex];
-    if (!item?.id) {
-      setOpenOperationsModalItemIndex(null);
-      return;
+    setOpenOperationsModalItemIndex(null);
+  };
+
+  // Çizimler modal'ını kapatırken hata mesajını temizle
+  const handleCloseDrawingsModal = () => {
+    const currentIndex = openDrawingsModalItemIndex;
+    setOpenDrawingsModalItemIndex(null);
+    // Çizimler hatası varsa temizle
+    if (currentIndex !== null && editFormErrors[`item_${currentIndex}_drawings`]) {
+      setEditFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[`item_${currentIndex}_drawings`];
+        return newErrors;
+      });
     }
-    const ops = item.operations || [];
-    setOperationsLoading(true);
-    try {
-      // 1. Silinecekler
-      for (const op of ops) {
-        if (op._deleted && op.id) {
-          await axios.delete(`/api/order-mail-management/item-operations/${op.id}`);
-        }
-      }
-      // 2. Eklenecekler
-      for (const op of ops) {
-        if (!op.id && !op._deleted) {
-          await axios.post('/api/order-mail-management/item-operations', {
-            order_mail_item_id: item.id,
-            operation_name: op.operationName,
-            adet_var: op.adetVar,
-            kayipli_surec: op.kayipliSurec,
-            isleme_suresi: op.islemeSuresi,
-            verim: op.verim,
-            ayar_suresi: op.ayarSuresi,
-            birim_fiyat: op.birimFiyat,
-            tutar: op.tutar
+  };
+
+  // Operasyonlar modal'ını kapatırken hata mesajını temizle
+  const handleCloseOperationsModalWithErrorClear = () => {
+    const currentIndex = openOperationsModalItemIndex;
+    setOpenOperationsModalItemIndex(null);
+    // Operasyonlar hatası varsa temizle
+    if (currentIndex !== null && editFormErrors[`item_${currentIndex}_operations`]) {
+      setEditFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[`item_${currentIndex}_operations`];
+        return newErrors;
+      });
+    }
+  };
+
+  // Çizimler ve operasyonlar değiştiğinde hata mesajlarını temizle
+  useEffect(() => {
+    if (editFormData && editFormData.items) {
+      editFormData.items.forEach((item, index) => {
+        // Çizimler eklendiğinde hata mesajını temizle
+        if (item.drawings && item.drawings.length > 0 && editFormErrors[`item_${index}_drawings`]) {
+          setEditFormErrors(prev => {
+            const newErrors = { ...prev };
+            delete newErrors[`item_${index}_drawings`];
+            return newErrors;
           });
         }
-      }
-      // 3. Güncellenecekler
-      for (const op of ops) {
-        if (op.id && !op._deleted && op._dirty) {
-          await axios.put(`/api/order-mail-management/item-operations/${op.id}`, {
-            operation_name: op.operationName,
-            adet_var: op.adetVar,
-            kayipli_surec: op.kayipliSurec,
-            isleme_suresi: op.islemeSuresi,
-            verim: op.verim,
-            ayar_suresi: op.ayarSuresi,
-            birim_fiyat: op.birimFiyat,
-            tutar: op.tutar
+        // Operasyonlar eklendiğinde hata mesajını temizle
+        if (item.operations && item.operations.length > 0 && editFormErrors[`item_${index}_operations`]) {
+          setEditFormErrors(prev => {
+            const newErrors = { ...prev };
+            delete newErrors[`item_${index}_operations`];
+            return newErrors;
           });
         }
-      }
-      toast.success('Operasyonlar kaydedildi!');
-      setOpenOperationsModalItemIndex(null);
-    } catch (err) {
-      toast.error('Operasyonlar kaydedilemedi!');
-    } finally {
-      setOperationsLoading(false);
+      });
     }
+  }, [editFormData?.items]);
+
+  const handleSaveOperations = async () => {
+    // Artık sadece modalı kapat, SQL kaydetme işlemi yapma
+    // Operasyonlar ana form kaydetme işleminde kaydedilecek
+      setOpenOperationsModalItemIndex(null);
   };
 
   // 5. input değişikliğinde _dirty işaretle
@@ -2236,14 +2414,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
                 {language === 'tr' ? 'Sil' : 'Delete'}
               </button>
-              {/* Ekstra Malzeme Bilgileri butonu */}
-              <button
-                className={styles.saveButton}
-                style={{ background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)', color: '#fff', fontWeight: 800, fontSize: 16, padding: '10px 28px', borderRadius: 10, marginLeft: 8 }}
-                onClick={() => setShowExtraFieldsModal(true)}
-              >
-                {language === 'tr' ? 'Ekstra Malzeme Bilgileri' : 'Extra Material Info'}
-              </button>
+
             </div>
           )}
         </div>
@@ -2251,131 +2422,113 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
       {/* 2. Ek malzeme bilgileri grid'i artık modal olarak gösterilecek */}
       {showExtraFieldsModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          background: 'rgba(30,41,59,0.75)',
-          zIndex: 4000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }} onClick={() => setShowExtraFieldsModal(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 22,
-            boxShadow: '0 8px 40px rgba(37,99,235,0.18)',
-            padding: 0,
-            maxWidth: '100vw',
-            width: '66vw',
-            minWidth: 320,
-            maxHeight: '90vh',
-            overflowY: 'auto',
-            border: '2px solid #dbeafe',
-            position: 'relative',
-          }} onClick={e => e.stopPropagation()}>
-            {/* Header bar */}
-            <div style={{
-              background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)',
-              padding: '22px 38px 18px 38px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 16,
-              borderBottom: '1.5px solid #dbeafe',
-            }}>
-              <FiPlus style={{ color: '#fff', fontSize: 28 }} />
-              <h3 style={{ fontSize: 24, fontWeight: 800, color: '#fff', margin: 0, letterSpacing: 0.5 }}>
-                {language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'}
-              </h3>
-              <button onClick={() => setShowExtraFieldsModal(false)} style={{marginLeft:'auto', background:'none', border:'none', color:'#fff', fontSize:28, cursor:'pointer'}}><FiX /></button>
-            </div>
-            {/* Responsive grid for current page */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                gap: 28,
-                padding: '38px 38px 0 38px',
-                minWidth: 320,
-                maxWidth: '100%',
+        <Modal open={showExtraFieldsModal} onClose={()=>setShowExtraFieldsModal(false)} title={language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'} width={900} zIndex={6000}>
+          <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '12px 24px 0 24px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+            <div 
+              style={{ 
+                marginTop: 6, 
+                background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
+                borderRadius: 16, 
+                padding: '24px 24px 20px 24px', 
+                width: '100%', 
+                boxShadow: '0 4px 24px rgba(30,41,59,0.08)',
+                border: '1.5px solid #e0e7ef',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+                alignItems: 'stretch',
+                minWidth: 0
               }}
             >
-              {/* Ekstra malzeme gridinin hemen başına MaterialType seçimi ekle */}
-              {/* --- MaterialType seçimi ve yeni ekleme --- */}
+              {/* Responsive grid for current page */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                  gap: 20,
+                  minWidth: 320,
+                  maxWidth: '100%',
+                }}
+              >
+              {/* Sayfa 1: İlk 4 input */}
               {extraFieldsPage === 1 && (
                 <>
                   {/* Dört alanı tek bir card/kutu içinde, en üste ve geniş şekilde göster */}
                   <div style={{
                     background: '#f6faff',
-                    borderRadius: 18,
-                    padding: '38px 38px',
-                    marginBottom: 24,
-                    boxShadow: '0 2px 12px rgba(30,41,59,0.07)',
+                    borderRadius: 16,
+                    padding: '24px 24px',
+                    marginBottom: 18,
+                    boxShadow: '0 2px 10px rgba(30,41,59,0.06)',
                     border: '2px solid #dbeafe',
                     width: '100%',
                     maxWidth: '100%',
                     gridColumn: '1 / -1',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 28,
+                    gap: 20,
                   }}>
                     {/* Orj. Malz. */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 15 }}>{extraFieldColumns[0].label[language]}</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[0].label[language]}</label>
                       <input
                         type="text"
                         value={extraFieldsDraft.orjMalz || ''}
                         disabled={!extraFieldsEditMode}
                         placeholder={language === 'tr' ? 'Orijinal malzeme türünü giriniz' : 'Enter original material type'}
                         onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, orjMalz: e.target.value }))}
-                        style={{ borderRadius: 8, border: '2px solid #2563eb', padding: '10px 14px', fontSize: 17, background: '#fff', color: '#1e293b', outline: 'none', fontWeight: 700, width: '100%' }}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
                       />
-                      <span style={{ color: '#64748b', fontSize: 13 }}>{language === 'tr' ? 'Siparişte istenen orijinal malzeme türünü giriniz.' : 'Enter the original material type requested in the order.'}</span>
+                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Siparişte istenen orijinal malzeme türünü giriniz.' : 'Enter the original material type requested in the order.'}</span>
                     </div>
                     {/* İlave Şartlar / Isıl İşlem */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 15 }}>{extraFieldColumns[1].label[language]}</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[1].label[language]}</label>
                       <input
                         type="text"
                         value={extraFieldsDraft.islem || ''}
                         disabled={!extraFieldsEditMode}
                         placeholder={language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem' : 'Special conditions or heat treatment'}
                         onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, islem: e.target.value }))}
-                        style={{ borderRadius: 8, border: '2px solid #2563eb', padding: '10px 14px', fontSize: 17, background: '#fff', color: '#1e293b', outline: 'none', fontWeight: 700, width: '100%' }}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
                       />
-                      <span style={{ color: '#64748b', fontSize: 13 }}>{language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem gereksinimlerini belirtiniz.' : 'Specify special conditions or heat treatment requirements for the material.'}</span>
+                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem gereksinimlerini belirtiniz.' : 'Specify special conditions or heat treatment requirements for the material.'}</span>
                     </div>
                     {/* Alternatif Malzeme */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 15 }}>{extraFieldColumns[2].label[language]}</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[2].label[language]}</label>
                       <input
                         type="text"
                         value={extraFieldsDraft.alternatif || ''}
                         disabled={!extraFieldsEditMode}
                         placeholder={language === 'tr' ? 'Varsa önerilen alternatif malzeme' : 'Recommended alternative material (if any)'}
                         onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, alternatif: e.target.value }))}
-                        style={{ borderRadius: 8, border: '2px solid #2563eb', padding: '10px 14px', fontSize: 17, background: '#fff', color: '#1e293b', outline: 'none', fontWeight: 700, width: '100%' }}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
                       />
-                      <span style={{ color: '#64748b', fontSize: 13 }}>{language === 'tr' ? 'Varsa önerilen alternatif malzeme türünü giriniz.' : 'Enter the recommended alternative material type, if any.'}</span>
+                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Varsa önerilen alternatif malzeme türünü giriniz.' : 'Enter the recommended alternative material type, if any.'}</span>
                     </div>
                     {/* Önerilen Malzemedeki Ek Şartlar */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 15 }}>{extraFieldColumns[3].label[language]}</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[3].label[language]}</label>
                       <input
                         type="text"
                         value={extraFieldsDraft.oneri || ''}
                         disabled={!extraFieldsEditMode || !(extraFieldsDraft.alternatif && extraFieldsDraft.alternatif.trim())}
                         placeholder={language === 'tr' ? 'Alternatif malzeme için ek şartlar' : 'Additional conditions for alternative material'}
                         onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, oneri: e.target.value }))}
-                        style={{ borderRadius: 8, border: '2px solid #2563eb', padding: '10px 14px', fontSize: 17, background: '#fff', color: '#1e293b', outline: 'none', fontWeight: 700, width: '100%' }}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
                       />
-                      <span style={{ color: '#64748b', fontSize: 13 }}>{language === 'tr' ? 'Alternatif malzeme için ek şartları belirtiniz.' : 'Specify additional conditions for the alternative material.'}</span>
+                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Alternatif malzeme için ek şartları belirtiniz.' : 'Specify additional conditions for the alternative material.'}</span>
                     </div>
                   </div>
-                  {/* Hemen altına Kesit Tipi ve devamındaki alanlar gelsin */}
-                  <div style={{ marginBottom: 24 }}>
+                </>
+              )}
+              
+              {/* Sayfa 2: Property özellikleri ve Kesit Tipi */}
+              {extraFieldsPage === 2 && (
+                <>
+                  {/* Kesit Tipi */}
+                  <div style={{ marginBottom: 24, gridColumn: '1 / -1' }}>
                     <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
                       {language === 'tr' ? 'Kesit Tipi' : 'Section Type'}
                     </label>
@@ -2383,7 +2536,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       <select
                         value={selectedGridMaterialTypeId}
                         onChange={e => setSelectedGridMaterialTypeId(e.target.value)}
-                        style={{ borderRadius: 10, border: '2px solid #2563eb', padding: '10px 16px', fontSize: 16, background: '#f3f4f6', color: '#1e293b', outline: 'none', fontWeight: 600 }}
+                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
                       >
                         <option value="">{language === 'tr' ? 'Seçiniz' : 'Select'}</option>
                         {materialTypes.map(mt => (
@@ -2563,6 +2716,33 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
                       transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
                       minWidth: 0,
+                      position: 'relative',
+                      cursor: extraFieldsEditMode ? 'move' : 'default',
+                    }}
+                    draggable={extraFieldsEditMode}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/plain', col.key);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const draggedKey = e.dataTransfer.getData('text/plain');
+                      if (draggedKey !== col.key) {
+                        // Kartları yeniden sırala
+                        const currentIndex = allExtraFields.findIndex(field => field.key === col.key);
+                        const draggedIndex = allExtraFields.findIndex(field => field.key === draggedKey);
+                        
+                        if (currentIndex !== -1 && draggedIndex !== -1) {
+                          const newFields = [...allExtraFields];
+                          const [draggedItem] = newFields.splice(draggedIndex, 1);
+                          newFields.splice(currentIndex, 0, draggedItem);
+                          
+                          // allExtraFields'i güncelle (bu sadece görsel sıralama için)
+                          // Gerçek veri sıralaması için backend'e kaydetme gerekebilir
+                        }
+                      }
                     }}
                   >
                     <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
@@ -2639,6 +2819,23 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
               >
                 {language === 'tr' ? 'Sayfa 2' : 'Page 2'}
               </button>
+              <button
+                onClick={() => setExtraFieldsPage(3)}
+                disabled={extraFieldsPage === 3}
+                style={{
+                  background: extraFieldsPage === 3 ? '#dbeafe' : '#2563eb',
+                  color: extraFieldsPage === 3 ? '#64748b' : '#fff',
+                  fontWeight: 700,
+                  fontSize: 16,
+                  padding: '10px 32px',
+                  borderRadius: 10,
+                  border: 'none',
+                  cursor: extraFieldsPage === 3 ? 'default' : 'pointer',
+                  transition: 'background 0.2s',
+                }}
+              >
+                {language === 'tr' ? 'Sayfa 3' : 'Page 3'}
+              </button>
             </div>
             {/* Button group (edit/save/cancel) remains at the bottom as before */}
             <div style={{ display: 'flex', gap: 20, justifyContent: 'flex-end', marginTop: 32, padding: '0 38px', }}>
@@ -2674,6 +2871,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
             </div>
           </div>
         </div>
+        </Modal>
       )}
 
       {/* 3. Ana tablo */}
@@ -2919,62 +3117,24 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       </>
 
       {/* İşle Modalı */}
-      {showProcessForm && ReactDOM.createPortal(
-        <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 600, maxWidth: 900, width: '98%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
-              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{processingMail ? 'Mail Detayı' : t.addButton}</h2>
-              <button className={styles.closeButton} onClick={handleCloseForm} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
-                <FiX />
-              </button>
-            </div>
-            <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
-              <style>{`::-webkit-scrollbar{width:7px;}::-webkit-scrollbar-thumb{background:#3b82f6;border-radius:6px;}::-webkit-scrollbar-track{background:#e0e7ef;}`}</style>
-              {processingMail ? (
+      {showProcessForm && (
+        <Modal open={showProcessForm} onClose={handleCloseForm} title={processingMail ? 'Mail Detayı' : t.addButton} width={700}>
+          {/* Modal içeriği: eski form ve mail detayları */}
+          <div style={{marginBottom: 18}}>
+            {processingMail && (
                 <>
                   <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 6 }}>{processingMail.subject}</div>
                   <div style={{ fontSize: 15, color: '#475569', marginBottom: 2 }}><strong>Kimden:</strong> {processingMail.sender}</div>
                   <div style={{ color: '#64748b', fontSize: 14, marginBottom: 8 }}><strong>Tarih:</strong> {processingMail.date}</div>
                   {processingMail.body && (
-                    <div style={{
-                      color: '#334155',
-                      fontSize: 16,
-                      marginTop: 8,
-                      background: '#e0e7ef',
-                      borderRadius: 10,
-                      padding: 16,
-                      fontStyle: 'italic',
-                      maxHeight: '50vh',
-                      overflowY: 'auto',
-                      overflowX: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'pre-line',
-                      scrollbarWidth: 'thin',
-                      scrollbarColor: '#3b82f6 #e0e7ef'
-                    }}>
+                  <div style={{ color: '#334155', fontSize: 16, marginTop: 8, background: '#e0e7ef', borderRadius: 10, padding: 16, fontStyle: 'italic', maxHeight: '30vh', overflowY: 'auto', whiteSpace: 'pre-line' }}>
                       {stripHtmlAndFooter(removeCidImages(processingMail.body))}
                     </div>
                   )}
                 </>
-              ) : (
-                <div style={{ fontWeight: 700, fontSize: 18, color: '#1e293b', marginBottom: 12, textAlign: 'center' }}>{t.addButton}</div>
-              )}
-              <form onSubmit={handleFormSubmit} className={styles.processMailForm} 
-                style={{ 
-                  marginTop: 28, 
-                  background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
-                  borderRadius: 18, 
-                  padding: '32px 32px 28px 32px', 
-                  width: '100%', 
-                  boxShadow: '0 4px 32px rgba(30,41,59,0.10)',
-                  border: '1.5px solid #e0e7ef',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 18,
-                  alignItems: 'stretch',
-                  minWidth: 0
-                }}
-              >
+            )}
+          </div>
+          <form onSubmit={handleFormSubmit} className={styles.processMailForm} style={{ marginTop: 8, background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', borderRadius: 18, padding: '32px 32px 28px 32px', width: '100%', boxShadow: '0 4px 32px rgba(30,41,59,0.10)', border: '1.5px solid #e0e7ef', display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'stretch', minWidth: 0 }}>
                 <div style={{
                     border: '1px solid #e2e8f0',
                     borderRadius: '12px',
@@ -2999,14 +3159,45 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 </div>
                 <div style={{display:'flex', flexDirection:'column', gap:6, marginTop:12}}>
   <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.deadline}</label>
+  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
   <input
     name="deadline"
     value={formData.deadline || ''}
     onChange={handleFormChange}
     placeholder={t.deadline}
     type="date"
-    style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-  />
+      style={{ 
+        borderRadius: 8, 
+        border: '1.5px solid #dbeafe', 
+        padding: '10px 14px 10px 40px', 
+        fontSize: 15, 
+        background:'#f1f5f9', 
+        color:'#1e293b', 
+        outline:'none', 
+        transition:'border 0.2s', 
+        boxShadow:'0 1px 4px rgba(30,41,59,0.04)',
+        width: '100%'
+      }}
+    />
+    <FiCalendar 
+      style={{ 
+        position: 'absolute', 
+        left: '12px', 
+        color: '#64748b', 
+        fontSize: '16px',
+        cursor: 'pointer',
+        transition: 'color 0.2s'
+      }} 
+      onClick={() => {
+        const dateInput = document.querySelector('input[name="deadline"]');
+        if (dateInput) {
+          dateInput.showPicker();
+        }
+      }}
+      onMouseEnter={(e) => e.target.style.color = '#2563eb'}
+      onMouseLeave={(e) => e.target.style.color = '#64748b'}
+    />
+  </div>
 </div>
                 {/* Çoklu resim ve adet alanı GİZLENDİ */}
                 {/*
@@ -3049,22 +3240,17 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                   <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
                 </div>
               </form>
-            </div>
-          </div>
-        </div>,
-        document.body
+        </Modal>
       )}
       {deleteModalOpen && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 340, maxWidth: 400, padding: 32, borderRadius: 18, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', boxShadow: '0 8px 40px rgba(30,41,59,0.18)' }}>
+        <Modal open={deleteModalOpen} onClose={cancelDeleteWorkOrder} title={language === 'tr' ? 'İş Emrini Sil' : 'Delete Work Order'} width={400}>
             <h3 style={{ fontWeight: 700, fontSize: 20, marginBottom: 18 }}>{language === 'tr' ? 'İş Emrini Sil' : 'Delete Work Order'}</h3>
             <p style={{ color: '#475569', fontSize: 16, marginBottom: 24 }}>{language === 'tr' ? 'Bu iş emrini silmek istediğinize emin misiniz?' : 'Are you sure you want to delete this work order?'}</p>
             <div style={{ display: 'flex', gap: 18, justifyContent: 'center', width: '100%' }}>
               <button className={styles.saveButton} style={{ background: '#aaa', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={cancelDeleteWorkOrder}>{language === 'tr' ? 'Vazgeç' : 'Cancel'}</button>
               <button className={styles.saveButton} style={{ background: '#ef4444', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} onClick={confirmDeleteWorkOrder}>{language === 'tr' ? 'Sil' : 'Delete'}</button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
       {overlayImageUrl && (
         <div style={{
@@ -3112,14 +3298,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       )}
       {/* Edit Modal */}
       {isEditMode && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modalContent} style={{ minWidth: 600, maxWidth: 1100, width: '99%', borderRadius: 18, boxShadow: '0 12px 48px rgba(30,41,59,0.18)', padding: 0, overflow: 'hidden', background: '#fff', position: 'relative', maxHeight: '90vh', minHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 32px 18px 32px', borderBottom: '1.5px solid #dbeafe', background: 'linear-gradient(90deg,#e0e7ff 0%,#f0f9ff 100%)', borderTopLeftRadius: 18, borderTopRightRadius: 18, minHeight: 56 }}>
-              <h2 style={{ margin: 0, fontWeight: 700, fontSize: 22, color: '#1e293b', letterSpacing: 0.5, textAlign: 'left' }}>{t.editWorkOrder}</h2>
-              <button className={styles.closeButton} onClick={handleEditCancel} type="button" style={{ background: 'transparent', border: 'none', fontSize: 28, cursor: 'pointer', color: '#64748b', zIndex: 2, marginLeft: 16 }} title="Kapat">
-                <FiX />
-              </button>
-            </div>
+        <Modal open={isEditMode} onClose={handleEditCancel} title={t.editWorkOrder} width={900}>
+          {/* Edit form içeriği buraya */}
+          {/* ...eski edit modal içeriği... */}
             <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '18px 32px 0 32px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
               <form onSubmit={handleEditSave} className={styles.processMailForm} 
                 style={{ 
@@ -3142,7 +3323,10 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: '18px 24px', width:'100%'}}>
                       {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName','euroRate', 'dollarRate', 'poundRate'].map(col => (
                         <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
-                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}</label>
+                          <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>
+                            {col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}
+                            <span style={{color: '#ef4444', marginLeft: 4}}>*</span>
+                          </label>
                           {col === "quoteNo" ? (
                             <input
                               name="quoteNo"
@@ -3151,23 +3335,90 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                               style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
                             />
                           ) : col === 'revisedDelivery' ? (
+                            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                             <input
                               name="revisedDelivery"
                               value={editFormData.revisedDelivery || ''}
                               onChange={handleEditFormChange}
                               placeholder={t.revisedDelivery}
                               type="date"
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                            />
+                                style={{ 
+                                  borderRadius: 8, 
+                                  border: showValidationErrors && editFormErrors.revisedDelivery ? '2px solid #ef4444' : '1.5px solid #dbeafe', 
+                                  padding: '10px 14px 10px 40px', 
+                                  fontSize: 15, 
+                                  background: showValidationErrors && editFormErrors.revisedDelivery ? '#fef2f2' : '#f1f5f9', 
+                                  color:'#1e293b', 
+                                  outline:'none', 
+                                  transition:'border 0.2s', 
+                                  boxShadow: showValidationErrors && editFormErrors.revisedDelivery ? '0 1px 4px rgba(239,68,68,0.2)' : '0 1px 4px rgba(30,41,59,0.04)',
+                                  width: '100%'
+                                }}
+                              />
+                              <FiCalendar 
+                                style={{ 
+                                  position: 'absolute', 
+                                  left: '12px', 
+                                  color: '#64748b', 
+                                  fontSize: '16px',
+                                  cursor: 'pointer',
+                                  transition: 'color 0.2s'
+                                }} 
+                                onClick={() => {
+                                  const dateInput = document.querySelector('input[name="revisedDelivery"]');
+                                  if (dateInput) {
+                                    dateInput.showPicker();
+                                  }
+                                }}
+                                onMouseEnter={(e) => e.target.style.color = '#2563eb'}
+                                onMouseLeave={(e) => e.target.style.color = '#64748b'}
+                              />
+                            </div>
                           ) : (
+                            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                             <input
                               name={col}
                               value={editFormData[col] || ''}
                               onChange={handleEditFormChange}
                               placeholder={t[col]}
-                              type={col.toLowerCase().includes('date') ? 'date' : 'text'}
-                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
-                            />
+                                type={col.toLowerCase().includes('date') || col === 'deadline' ? 'date' : 'text'}
+                                style={{ 
+                                  borderRadius: 8, 
+                                  border: showValidationErrors && editFormErrors[col] ? '2px solid #ef4444' : '1.5px solid #dbeafe', 
+                                  padding: (col.toLowerCase().includes('date') || col === 'deadline') ? '10px 14px 10px 40px' : '10px 14px', 
+                                  fontSize: 15, 
+                                  background: showValidationErrors && editFormErrors[col] ? '#fef2f2' : '#f1f5f9', 
+                                  color:'#1e293b', 
+                                  outline:'none', 
+                                  transition:'border 0.2s', 
+                                  boxShadow: showValidationErrors && editFormErrors[col] ? '0 1px 4px rgba(239,68,68,0.2)' : '0 1px 4px rgba(30,41,59,0.04)',
+                                  width: '100%'
+                                }}
+                              />
+                              {(col.toLowerCase().includes('date') || col === 'deadline') && (
+                                <FiCalendar 
+                                  style={{ 
+                                    position: 'absolute', 
+                                    left: '12px', 
+                                    color: '#64748b', 
+                                    fontSize: '16px',
+                                    cursor: 'pointer',
+                                    transition: 'color 0.2s'
+                                  }} 
+                                  onClick={() => {
+                                    const dateInput = document.querySelector(`input[name="${col}"]`);
+                                    if (dateInput) {
+                                      dateInput.showPicker();
+                                    }
+                                  }}
+                                  onMouseEnter={(e) => e.target.style.color = '#2563eb'}
+                                  onMouseLeave={(e) => e.target.style.color = '#64748b'}
+                                />
+                              )}
+                            </div>
+                          )}
+                          {showValidationErrors && editFormErrors[col] && (
+                            <div style={{color: '#ef4444', fontSize: 12, marginTop: 4, fontWeight: 600}}>{editFormErrors[col]}</div>
                           )}
                         </div>
                       ))}
@@ -3176,7 +3427,22 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={handleEditCancel}>
                         {language === 'tr' ? 'Vazgeç' : 'Cancel'}
                       </button>
-                      <button type="button" className={styles.saveButton} style={{ background:'#2563eb', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(2)}>
+                      <button type="button" className={styles.saveButton} style={{ background:'#2563eb', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => {
+                        const errors = validateEditForm();
+                        if (Object.keys(errors).length > 0) {
+                          setEditFormErrors(errors);
+                          setShowValidationErrors(true);
+                          toast.error(language === 'tr' ? 'Lütfen tüm zorunlu alanları doldurunuz!' : 'Please fill all required fields!', {
+                            position: 'top-right',
+                            autoClose: 3000,
+                            theme: 'colored',
+                          });
+                        } else {
+                          setEditFormErrors({});
+                          setShowValidationErrors(false);
+                          setEditFormStep(2);
+                        }
+                      }}>
                         {language === 'tr' ? 'İlerle' : 'Next'}
                       </button>
                     </div>
@@ -3186,292 +3452,950 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                   <>
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(9, 1fr)', // 8 columns + 1 for Sil
-                        border: '1.5px solid #dbeafe',
-                        borderRadius: 12,
+                        overflowX: 'auto',
+                        borderRadius: 18,
                         background: '#f8fafc',
                         marginBottom: 18,
-                        overflow: 'hidden',
+                        boxShadow: '0 1px 6px rgba(30,41,59,0.06)',
+                        padding: 0,
+                        scrollbarWidth: 'thin',
+                        scrollbarColor: '#3b82f6 #e0e7ef',
                       }}
                     >
-                      {/* Başlıklar */}
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Part Code</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Old Part Code</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Libal Code</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Yearly Quantity</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Batch Qty</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Date</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Çizimler</div>
-                      <div style={{ fontWeight: 600, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9' }}>Operasyonlar</div>
-                      <div style={{ fontWeight: 300, color: '#334155', fontSize: 15, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '14px 0', background: '#f1f5f9', minWidth: 60, width: 100 }}></div>
-                      {/* Satırları map ile render et */}
-                      {editFormData.items.map((item, idx) => (
-                        <React.Fragment key={idx}>
-                          <input name="partCode" value={item.partCode} onChange={e => handleItemChange(idx, 'partCode', e.target.value)} style={inputStyle} />
-                          <input name="oldPartCode" value={item.oldPartCode || ''} onChange={e => handleItemChange(idx, 'oldPartCode', e.target.value)} style={inputStyle} />
-                          <input name="libalCode" value={item.libalCode} onChange={e => handleItemChange(idx, 'libalCode', e.target.value)} style={inputStyle} />
-                          <input name="quantity" type="number" value={item.quantity} onChange={e => handleItemChange(idx, 'quantity', e.target.value)} style={inputStyle} />
-                          <input name="batchQty" type="number" value={item.batchQty} onChange={e => handleItemChange(idx, 'batchQty', e.target.value)} style={inputStyle} />
-                          <input name="date" type="date" value={item.date} onChange={e => handleItemChange(idx, 'date', e.target.value)} style={{...inputStyle, minWidth:140, width:'150px', fontSize:15, padding:'8px 4px'}} />
-                          <div
-                            style={{
-                        borderRight: '1px solid #dbeafe',
-                        textAlign: 'center',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        minHeight: 40,
-                              cursor: 'pointer',
-                              background: '#f8fafc',
-                              padding: '4px 0'
-                            }}
-                            onClick={() => setOpenDrawingsModalItemIndex(idx)}
-                          >
-                            {item.drawings && item.drawings.length > 0 ? (
-                          <>
-                            <img
-                                  src={item.drawings[0].drawing_path ? `http://localhost:5000${item.drawings[0].drawing_path}` : ''}
-                                  alt={item.drawings[0].drawing_no || 'Çizim'}
-                                  style={{ width: 32, height: 32, objectFit: 'cover', borderRadius: 4, border: '1.5px solid #dbeafe', cursor: 'pointer' }}
-                                />
-                                {item.drawings.length > 1 && (
-                                  <span style={{ marginLeft: 6, fontSize: 13, color: '#2563eb', background: '#e0e7ef', borderRadius: 8, padding: '2px 8px', fontWeight: 600 }}>
-                                    +{item.drawings.length - 1}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                              <span style={{ color: '#aaa', fontSize: 13 }}>Yok</span>
-                        )}
-                      </div>
                       <div
                         style={{
-                          borderRight: '1px solid #dbeafe',
-                          textAlign: 'center',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 6,
-                          minHeight: 40,
-                          cursor: 'pointer',
+                          display: 'grid',
+                          gridTemplateColumns: '140px 140px 140px 90px 90px 140px 90px 90px 90px 70px', // Biraz daha geniş
+                          border: '1.5px solid #dbeafe',
+                          borderRadius: 12,
                           background: '#f8fafc',
-                          padding: '4px 0'
+                          minWidth: '1040px', // Minimum genişlik
                         }}
-                        onClick={() => setOpenOperationsModalItemIndex(idx)}
                       >
-                        {item.operations && item.operations.length > 0 ? (
-                          <>
-                            <span style={{ color: '#2563eb', fontWeight: 600 }}>{item.operations.length} Operasyon</span>
-                          </>
-                        ) : (
-                          <span style={{ color: '#aaa', fontSize: 13 }}>Yok</span>
-                        )}
+                        {/* Başlıklar */}
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.partCode} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.oldPartCode}</div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.libalCode} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.quantity} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.batchQty} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.date} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.drawings} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.operations} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.materials}</div>
+                        <div style={{ fontWeight: 300, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}></div>
+                        {/* Satırları map ile render et */}
+                        {editFormData.items.map((item, idx) => (
+                          <React.Fragment key={idx}>
+                            <div style={{ position: 'relative' }}>
+                              <input 
+                                name="partCode" 
+                                value={item.partCode} 
+                                onChange={e => handleItemChange(idx, 'partCode', e.target.value)} 
+                                style={getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_partCode`])} 
+                              />
+                              {showValidationErrors && editFormErrors[`item_${idx}_partCode`] && (
+                                <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600}}>{editFormErrors[`item_${idx}_partCode`]}</div>
+                              )}
+                            </div>
+                            <div style={{ position: 'relative' }}>
+                              <input 
+                                name="oldPartCode" 
+                                value={item.oldPartCode || ''} 
+                                onChange={e => handleItemChange(idx, 'oldPartCode', e.target.value)} 
+                                style={inputStyle} 
+                              />
+                            </div>
+                            <div style={{ position: 'relative' }}>
+                              <input 
+                                name="libalCode" 
+                                value={item.libalCode} 
+                                onChange={e => handleItemChange(idx, 'libalCode', e.target.value)} 
+                                style={getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_libalCode`])} 
+                              />
+                              {showValidationErrors && editFormErrors[`item_${idx}_libalCode`] && (
+                                <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600}}>{editFormErrors[`item_${idx}_libalCode`]}</div>
+                              )}
+                            </div>
+                            <div style={{ position: 'relative' }}>
+                              <input 
+                                name="quantity" 
+                                type="number" 
+                                value={item.quantity} 
+                                onChange={e => handleItemChange(idx, 'quantity', e.target.value)} 
+                                style={getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_quantity`])} 
+                              />
+                              {showValidationErrors && editFormErrors[`item_${idx}_quantity`] && (
+                                <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600}}>{editFormErrors[`item_${idx}_quantity`]}</div>
+                              )}
+                            </div>
+                            <div style={{ position: 'relative' }}>
+                              <input 
+                                name="batchQty" 
+                                type="number" 
+                                value={item.batchQty} 
+                                onChange={e => handleItemChange(idx, 'batchQty', e.target.value)} 
+                                style={getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_batchQty`])} 
+                              />
+                              {showValidationErrors && editFormErrors[`item_${idx}_batchQty`] && (
+                                <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600}}>{editFormErrors[`item_${idx}_batchQty`]}</div>
+                              )}
+                            </div>
+                            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                              <input 
+                                name={`date_${idx}`} 
+                                type="date" 
+                                value={item.date} 
+                                onChange={e => handleItemChange(idx, 'date', e.target.value)} 
+                                style={{
+                                  ...getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_date`]), 
+                                  fontSize: 13, 
+                                  padding: '6px 4px 6px 24px'
+                                }} 
+                              />
+                              <FiCalendar 
+                                style={{ 
+                                  position: 'absolute', 
+                                  left: '4px', 
+                                  color: '#64748b', 
+                                  fontSize: '12px',
+                                  cursor: 'pointer',
+                                  transition: 'color 0.2s'
+                                }} 
+                                onClick={() => {
+                                  const dateInput = document.querySelector(`input[name="date_${idx}"]`);
+                                  if (dateInput) {
+                                    dateInput.showPicker();
+                                  }
+                                }}
+                                onMouseEnter={(e) => e.target.style.color = '#2563eb'}
+                                onMouseLeave={(e) => e.target.style.color = '#64748b'}
+                              />
+                              {showValidationErrors && editFormErrors[`item_${idx}_date`] && (
+                                <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600}}>{editFormErrors[`item_${idx}_date`]}</div>
+                              )}
+                            </div>
+                            <div style={{ position: 'relative' }}>
+                              <div
+                                style={{
+                                  borderRight: '1px solid #dbeafe',
+                                  textAlign: 'center',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 4,
+                                  minHeight: 32,
+                                  cursor: 'pointer',
+                                  background: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '#fef2f2' : '#f8fafc',
+                                  padding: '2px 4px',
+                                  border: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '2px solid #ef4444' : 'none',
+                                  borderRadius: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '4px' : '0'
+                                }}
+                                onClick={() => setOpenDrawingsModalItemIndex(idx)}
+                              >
+                                {item.drawings && item.drawings.length > 0 ? (
+                                  <>
+                                    <img
+                                      src={item.drawings[0].drawing_path ? `http://localhost:5000${item.drawings[0].drawing_path}` : ''}
+                                      alt={item.drawings[0].drawing_no || 'Çizim'}
+                                      style={{ width: 24, height: 24, objectFit: 'cover', borderRadius: 3, border: '1px solid #dbeafe', cursor: 'pointer' }}
+                                    />
+                                    {item.drawings.length > 1 && (
+                                      <span style={{ marginLeft: 4, fontSize: 10, color: '#2563eb', background: '#e0e7ef', borderRadius: 6, padding: '1px 4px', fontWeight: 600 }}>
+                                        +{item.drawings.length - 1}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span style={{ color: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '#ef4444' : '#aaa', fontSize: 11, fontWeight: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? 600 : 400 }}>Yok</span>
+                                )}
+                              </div>
+                              {showValidationErrors && editFormErrors[`item_${idx}_drawings`] && (
+                                <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600, textAlign: 'center'}}>{editFormErrors[`item_${idx}_drawings`]}</div>
+                              )}
+                            </div>
+                            <div style={{ position: 'relative' }}>
+                              <div
+                                style={{
+                                  borderRight: '1px solid #dbeafe',
+                                  textAlign: 'center',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 4,
+                                  minHeight: 32,
+                                  cursor: 'pointer',
+                                  background: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '#fef2f2' : '#f8fafc',
+                                  padding: '2px 4px',
+                                  border: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '2px solid #ef4444' : 'none',
+                                  borderRadius: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '4px' : '0'
+                                }}
+                                onClick={() => setOpenOperationsModalItemIndex(idx)}
+                              >
+                                {item.operations && item.operations.length > 0 ? (
+                                  <>
+                                    <span style={{ color: '#2563eb', fontWeight: 600, fontSize: 11 }}>{item.operations.length} Op</span>
+                                  </>
+                                ) : (
+                                  <span style={{ color: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '#ef4444' : '#aaa', fontSize: 11, fontWeight: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? 600 : 400 }}>Yok</span>
+                                )}
+                              </div>
+                              {showValidationErrors && editFormErrors[`item_${idx}_operations`] && (
+                                <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600, textAlign: 'center'}}>{editFormErrors[`item_${idx}_operations`]}</div>
+                              )}
+                            </div>
+                            <div
+                              style={{
+                                borderRight: '1px solid #dbeafe',
+                                textAlign: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 4,
+                                minHeight: 32,
+                                cursor: 'pointer',
+                                background: '#f8fafc',
+                                padding: '2px 4px'
+                              }}
+                              onClick={() => setShowExtraFieldsModal(true)}
+                              title="Malzeme Bilgileri"
+                            >
+                              <span style={{ color: '#22c55e', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 2, fontSize: 11 }}>
+                                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6l4 2" /></svg>
+                                {t.materials}
+                              </span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 60, width: 70 }}>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveItem(idx)}
+                                style={{
+                                  background: '#ef4444',
+                                  color: '#fff',
+                                  border: 'none',
+                                  borderRadius: 4,
+                                  padding: '2px 6px',
+                                  fontWeight: 600,
+                                  fontSize: 11,
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                Sil
+                              </button>
+                            </div>
+                          </React.Fragment>
+                        ))}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 60, width: 70 }}>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveItem(idx)}
-                          style={{
-                            background: '#ef4444',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: 6,
-                            padding: '4px 10px',
-                            fontWeight: 700,
-                            fontSize: 15,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          Sil
-                        </button>
-                      </div>
-                    </React.Fragment>
-                  ))}
                     </div>
                     {/* Satır ekle butonu */}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
                       <button type="button" className={styles.saveButton} style={{ background: '#22c55e', color: '#fff', fontWeight: 700, fontSize: 16, padding: '8px 24px', borderRadius: 10 }} onClick={handleAddItem}>
-                        + Satır Ekle
+                        + Parça Ekle
                       </button>
                     </div>
                     <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(1)}>
                         {language === 'tr' ? 'Geri' : 'Back'}
                       </button>
-                      <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
+                      <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting} onClick={(e) => {
+                        const errors = validateEditForm();
+                        if (Object.keys(errors).length > 0) {
+                          e.preventDefault();
+                          setEditFormErrors(errors);
+                          setShowValidationErrors(true);
+                          toast.error(language === 'tr' ? 'Lütfen tüm zorunlu alanları doldurunuz!' : 'Please fill all required fields!', {
+                            position: 'top-right',
+                            autoClose: 3000,
+                            theme: 'colored',
+                          });
+                        } else {
+                          setEditFormErrors({});
+                          setShowValidationErrors(false);
+                        }
+                      }}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
                     </div>
                   </>
                 )}
               </form>
             </div>
-          </div>
-        </div>
+      </Modal>
       )}
-      {openDrawingsModalId && (
-        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenDrawingsModalId(null)}>
-          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
-            <button onClick={()=>setOpenDrawingsModalId(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
-            <h3 style={{marginBottom:18}}>Çizimler</h3>
-            {(() => {
-              const workOrder = currentItems.find(w => w.ID === openDrawingsModalId);
-              if (!workOrder || !workOrder.drawings || workOrder.drawings.length === 0) return <div>Çizim yok</div>;
-              const d = workOrder.drawings[currentDrawingIndex];
-              return (
-                <div style={{display:'flex', flexDirection:'column', alignItems:'center', gap:18}}>
-                  <img src={`http://localhost:5000${d.drawing_path}`} alt={d.drawing_no || `Çizim ${currentDrawingIndex+1}`} style={{width:260, height:260, objectFit:'contain', border:'1px solid #ddd', borderRadius:8}} />
-                  <div style={{fontSize:13, color:'#64748b', marginTop:8}}>{d.drawing_no || `Çizim ${currentDrawingIndex+1}`}</div>
-                  <div style={{fontSize:12, color:'#94a3b8'}}>Adet: {d.quantity}</div>
-                  <div style={{display:'flex', alignItems:'center', gap:16, marginTop:16}}>
-                    <button
-                      disabled={currentDrawingIndex===0}
-                      onClick={()=>setCurrentDrawingIndex(i=>i-1)}
-                      style={{
-                        fontSize: 22,
-                        padding: '6px 18px',
-                        borderRadius: 8,
-                        border: `2px solid ${currentDrawingIndex===0 ? '#d1d5db' : '#2563eb'}`,
-                        background: currentDrawingIndex===0 ? '#e5e7eb' : '#2563eb',
-                        color: currentDrawingIndex===0 ? '#a1a1aa' : '#fff',
-                        cursor: currentDrawingIndex===0 ? 'not-allowed' : 'pointer',
-                        transition: 'background 0.2s, color 0.2s, border 0.2s',
-                        outline: 'none',
-                      }}
-                      onMouseOver={e => { if(currentDrawingIndex!==0) e.currentTarget.style.background='#1d4ed8'; }}
-                      onMouseOut={e => { if(currentDrawingIndex!==0) e.currentTarget.style.background='#2563eb'; }}
-                    >
-                      ←
-                    </button>
-                    <span style={{fontSize:14}}>{currentDrawingIndex+1} / {workOrder.drawings.length}</span>
-                    <button
-                      disabled={currentDrawingIndex===workOrder.drawings.length-1}
-                      onClick={()=>setCurrentDrawingIndex(i=>i+1)}
-                      style={{
-                        fontSize: 22,
-                        padding: '6px 18px',
-                        borderRadius: 8,
-                        border: `2px solid ${currentDrawingIndex===workOrder.drawings.length-1 ? '#d1d5db' : '#2563eb'}`,
-                        background: currentDrawingIndex===workOrder.drawings.length-1 ? '#e5e7eb' : '#2563eb',
-                        color: currentDrawingIndex===workOrder.drawings.length-1 ? '#a1a1aa' : '#fff',
-                        cursor: currentDrawingIndex===workOrder.drawings.length-1 ? 'not-allowed' : 'pointer',
-                        transition: 'background 0.2s, color 0.2s, border 0.2s',
-                        outline: 'none',
-                      }}
-                      onMouseOver={e => { if(currentDrawingIndex!==workOrder.drawings.length-1) e.currentTarget.style.background='#1d4ed8'; }}
-                      onMouseOut={e => { if(currentDrawingIndex!==workOrder.drawings.length-1) e.currentTarget.style.background='#2563eb'; }}
-                    >
-                      →
-                    </button>
+            {openDrawingsModalId && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(0,0,0,0.5)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }} 
+          onClick={() => setOpenDrawingsModalId(null)}
+        >
+          <div 
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+              minWidth: 400,
+              maxWidth: 700,
+              maxHeight: '80vh',
+              overflowY: 'auto',
+              position: 'relative'
+            }} 
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button 
+              onClick={() => setOpenDrawingsModalId(null)} 
+              style={{
+                position: 'absolute',
+                top: 12,
+                right: 12,
+                background: 'none',
+                border: 'none',
+                fontSize: 20,
+                cursor: 'pointer',
+                color: '#666',
+                padding: 4
+              }}
+            >
+              ×
+            </button>
+            
+            {/* Header */}
+            <div style={{
+              padding: '20px 24px',
+              borderBottom: '1px solid #e2e8f0'
+            }}>
+              <h3 style={{
+                margin: 0,
+                fontSize: '18px',
+                fontWeight: 600,
+                color: '#333'
+              }}>
+                Çizimler
+              </h3>
+            </div>
+            
+            {/* Content */}
+            <div style={{ padding: '24px' }}>
+              {(() => {
+                const workOrder = currentItems.find(w => w.ID === openDrawingsModalId);
+                if (!workOrder || !workOrder.drawings || workOrder.drawings.length === 0) {
+                  return (
+                    <div style={{
+                      textAlign: 'center',
+                      padding: '40px 20px',
+                      color: '#6b7280',
+                      fontSize: '14px'
+                    }}>
+                      Çizim bulunamadı
+                    </div>
+                  );
+                }
+                
+                const d = workOrder.drawings[currentDrawingIndex];
+                return (
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 20
+                  }}>
+                    {/* Image Container */}
+                    <div style={{
+                      background: '#f9fafb',
+                      borderRadius: 8,
+                      padding: 16,
+                      border: '1px solid #e2e8f0'
+                    }}>
+                      <img 
+                        src={`http://localhost:5000${d.drawing_path}`} 
+                        alt={d.drawing_no || `Çizim ${currentDrawingIndex+1}`} 
+                        style={{
+                          width: 280,
+                          height: 280,
+                          objectFit: 'contain',
+                          borderRadius: 6,
+                          display: 'block'
+                        }} 
+                      />
+                    </div>
+                    
+                    {/* File Info */}
+                    <div style={{
+                      textAlign: 'center',
+                      background: '#f9fafb',
+                      borderRadius: 6,
+                      padding: '12px 20px',
+                      border: '1px solid #e2e8f0',
+                      minWidth: 180
+                    }}>
+                      <div style={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: '#2563eb',
+                        marginBottom: 4
+                      }}>
+                        {d.drawing_no || `Çizim ${currentDrawingIndex+1}`}
+                      </div>
+                      <div style={{
+                        fontSize: 12,
+                        color: '#6b7280'
+                      }}>
+                        Adet: {d.quantity}
+                      </div>
+                    </div>
+                    
+                    {/* Navigation */}
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 16,
+                      marginTop: 8
+                    }}>
+                      <button
+                        disabled={currentDrawingIndex === 0}
+                        onClick={() => setCurrentDrawingIndex(i => i - 1)}
+                        style={{
+                          fontSize: 16,
+                          padding: '8px 16px',
+                          borderRadius: 6,
+                          border: '1px solid #d1d5db',
+                          background: currentDrawingIndex === 0 ? '#f3f4f6' : '#2563eb',
+                          color: currentDrawingIndex === 0 ? '#9ca3af' : '#fff',
+                          cursor: currentDrawingIndex === 0 ? 'not-allowed' : 'pointer',
+                          outline: 'none',
+                          fontWeight: 600
+                        }}
+                      >
+                        ←
+                      </button>
+                      
+                      <div style={{
+                        background: '#f9fafb',
+                        padding: '6px 12px',
+                        borderRadius: 4,
+                        border: '1px solid #e2e8f0',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: '#374151',
+                        minWidth: 50,
+                        textAlign: 'center'
+                      }}>
+                        {currentDrawingIndex + 1} / {workOrder.drawings.length}
+                      </div>
+                      
+                      <button
+                        disabled={currentDrawingIndex === workOrder.drawings.length - 1}
+                        onClick={() => setCurrentDrawingIndex(i => i + 1)}
+                        style={{
+                          fontSize: 16,
+                          padding: '8px 16px',
+                          borderRadius: 6,
+                          border: '1px solid #d1d5db',
+                          background: currentDrawingIndex === workOrder.drawings.length - 1 ? '#f3f4f6' : '#2563eb',
+                          color: currentDrawingIndex === workOrder.drawings.length - 1 ? '#9ca3af' : '#fff',
+                          cursor: currentDrawingIndex === workOrder.drawings.length - 1 ? 'not-allowed' : 'pointer',
+                          outline: 'none',
+                          fontWeight: 600
+                        }}
+                      >
+                        →
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })()}
+                );
+              })()}
+            </div>
           </div>
         </div>
       )}
-      {openDrawingsModalItemIndex !== null && (
-        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={()=>setOpenDrawingsModalItemIndex(null)}>
-          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:600, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
-            <button onClick={()=>setOpenDrawingsModalItemIndex(null)} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
-            <h3 style={{marginBottom:18}}>Çizimler</h3>
-            <div>
-              {editFormData.items[openDrawingsModalItemIndex].drawings && editFormData.items[openDrawingsModalItemIndex].drawings.length > 0 ? (
-                editFormData.items[openDrawingsModalItemIndex].drawings.map((d, i) => (
-                  <div key={i} style={{display:'flex', flexDirection:'column', alignItems:'center', gap:8, marginBottom:18, position:'relative'}}>
-                    <img src={d.drawing_path ? `http://localhost:5000${d.drawing_path}` : ''} alt={d.drawing_no || `Çizim ${i+1}`} style={{width:180, height:180, objectFit:'contain', border:'1px solid #ddd', borderRadius:8}} />
-                    <div style={{fontSize:13, color:'#64748b', marginTop:8}}>{d.drawing_no || `Çizim ${i+1}`}</div>
-                    <div style={{fontSize:12, color:'#94a3b8'}}>Adet: {d.quantity}</div>
-                    <button onClick={() => {
+            {openDrawingsModalItemIndex !== null && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(0,0,0,0.5)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }} 
+          onClick={handleCloseDrawingsModal}
+        >
+          <div 
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+              minWidth: 500,
+              maxWidth: 800,
+              maxHeight: '80vh',
+              overflowY: 'auto',
+              position: 'relative'
+            }} 
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button 
+              onClick={handleCloseDrawingsModal} 
+              style={{
+                position: 'absolute',
+                top: 12,
+                right: 12,
+                background: 'none',
+                border: 'none',
+                fontSize: 20,
+                cursor: 'pointer',
+                color: '#666',
+                padding: 4
+              }}
+            >
+              ×
+            </button>
+            
+            {/* Header */}
+            <div style={{
+              padding: '20px 24px',
+              borderBottom: '1px solid #e2e8f0'
+            }}>
+              <h3 style={{
+                margin: 0,
+                fontSize: '18px',
+                fontWeight: 600,
+                color: '#333'
+              }}>
+                Çizimler
+              </h3>
+            </div>
+            
+            {/* Content */}
+            <div style={{ padding: '24px' }}>
+              <div>
+                {editFormData.items[openDrawingsModalItemIndex].drawings && editFormData.items[openDrawingsModalItemIndex].drawings.length > 0 ? (
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                    gap: 16,
+                    marginBottom: 20
+                  }}>
+                    {editFormData.items[openDrawingsModalItemIndex].drawings.map((d, i) => (
+                      <div key={i} style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 10,
+                        position: 'relative',
+                        background: '#f9fafb',
+                        borderRadius: 8,
+                        padding: 16,
+                        border: '1px solid #e2e8f0'
+                      }}>
+                        <img 
+                          src={d.drawing_path ? `http://localhost:5000${d.drawing_path}` : ''} 
+                          alt={d.drawing_no || `Çizim ${i+1}`} 
+                          style={{
+                            width: 140,
+                            height: 140,
+                            objectFit: 'contain',
+                            borderRadius: 6,
+                            border: '1px solid #e2e8f0'
+                          }} 
+                        />
+                        <div style={{
+                          textAlign: 'center',
+                          width: '100%'
+                        }}>
+                          <div style={{
+                            fontSize: 13,
+                            fontWeight: 600,
+                            color: '#2563eb',
+                            marginBottom: 4
+                          }}>
+                            {d.drawing_no || `Çizim ${i+1}`}
+                          </div>
+                          <div style={{
+                            fontSize: 11,
+                            color: '#6b7280'
+                          }}>
+                            Adet: {d.quantity}
+                          </div>
+                        </div>
+                        <button 
+                          onClick={() => {
+                            setEditFormData(prev => {
+                              const newItems = [...prev.items];
+                              newItems[openDrawingsModalItemIndex].drawings = newItems[openDrawingsModalItemIndex].drawings.filter((_, idx) => idx !== i);
+                              return { ...prev, items: newItems };
+                            });
+                          }} 
+                          style={{
+                            background: '#ef4444',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: 6,
+                            padding: '6px 12px',
+                            cursor: 'pointer',
+                            fontSize: 12,
+                            fontWeight: 600
+                          }}
+                        >
+                          Sil
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{
+                    textAlign: 'center',
+                    padding: '40px 20px',
+                    color: '#6b7280',
+                    fontSize: '14px',
+                    background: '#f9fafb',
+                    borderRadius: '8px',
+                    border: '1px dashed #e2e8f0'
+                  }}>
+                    Çizim bulunamadı
+                  </div>
+                )}
+              </div>
+              
+              {/* File Upload Area */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                marginTop: 20,
+                padding: '16px',
+                background: '#f9fafb',
+                borderRadius: 8,
+                border: '1px dashed #e2e8f0'
+              }}>
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={async e => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    // Upload
+                    const uploadData = new FormData();
+                    uploadData.append('drawing', file);
+                    const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, { headers: { 'Content-Type': 'multipart/form-data' } });
+                    if (uploadRes.data && uploadRes.data.filePath) {
                       setEditFormData(prev => {
                         const newItems = [...prev.items];
-                        newItems[openDrawingsModalItemIndex].drawings = newItems[openDrawingsModalItemIndex].drawings.filter((_, idx) => idx !== i);
+                        newItems[openDrawingsModalItemIndex].drawings = [
+                          ...newItems[openDrawingsModalItemIndex].drawings,
+                          {
+                            drawing_no: file.name,
+                            drawing_path: uploadRes.data.filePath,
+                            quantity: 1
+                          }
+                        ];
                         return { ...prev, items: newItems };
                       });
-                    }} style={{marginTop:6, background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'4px 16px', cursor:'pointer', fontSize:14, alignSelf:'center'}}>Sil</button>
-                  </div>
-                ))
-              ) : (
-                <div>Çizim yok</div>
-              )}
-            </div>
-            {/* Ekleme alanı */}
-            <div style={{display:'flex', alignItems:'center', gap:12, marginTop:18}}>
-              <input type="file" accept="image/*" onChange={async e => {
-                const file = e.target.files[0];
-                if (!file) return;
-                // Upload
-                const uploadData = new FormData();
-                uploadData.append('drawing', file);
-                const uploadRes = await axios.post('/api/order-mail-management/upload-drawing', uploadData, { headers: { 'Content-Type': 'multipart/form-data' } });
-                if (uploadRes.data && uploadRes.data.filePath) {
-                  setEditFormData(prev => {
-                    const newItems = [...prev.items];
-                    newItems[openDrawingsModalItemIndex].drawings = [
-                      ...newItems[openDrawingsModalItemIndex].drawings,
-                      {
-                        drawing_no: file.name,
-                      drawing_path: uploadRes.data.filePath,
-                      quantity: 1
-                      }
-                    ];
-                    return { ...prev, items: newItems };
-                  });
-                }
-              }} />
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '10px 12px',
+                    borderRadius: 6,
+                    border: '1px solid #e2e8f0',
+                    background: '#fff',
+                    fontSize: 13,
+                    color: '#374151',
+                    cursor: 'pointer'
+                  }}
+                />
+                <div style={{
+                  fontSize: 13,
+                  color: '#6b7280'
+                }}>
+                  Dosya seçilmedi
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
-      {openOperationsModalItemIndex !== null && (
-        <div style={{position:'fixed', top:0, left:0, width:'100vw', height:'100vh', background:'rgba(0,0,0,0.5)', zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center'}} onClick={handleCloseOperationsModal}>
-          <div style={{background:'#fff', padding:32, borderRadius:12, minWidth:320, minHeight:120, maxWidth:900, maxHeight:'80vh', overflowY:'auto', position:'relative'}} onClick={e=>e.stopPropagation()}>
-            <button onClick={handleCloseOperationsModal} style={{position:'absolute', top:12, right:12, background:'none', border:'none', fontSize:22, cursor:'pointer'}}>×</button>
-            <h3 style={{marginBottom:18}}>Operasyonlar</h3>
-            {operationsLoading ? (
-              <div style={{textAlign:'center', color:'#2563eb', fontWeight:600, fontSize:16, margin:'24px 0'}}>Yükleniyor...</div>
-            ) : operationsError ? (
-              <div style={{textAlign:'center', color:'#ef4444', fontWeight:600, fontSize:16, margin:'24px 0'}}>{operationsError}</div>
-            ) : (
-            <form className={styles.processMailForm} style={{width:'100%', background:'none', boxShadow:'none', border:'none', padding:0, margin:0, display:'block'}} onSubmit={e=>e.preventDefault()}>
-              <table style={{width:'100%', borderCollapse:'collapse', marginBottom:18}}>
-                <thead>
-                  <tr>
-                    {operationColumns.map(col => (
-                      <th key={col.key} style={{background:'#347ab7', color:'#fff', fontWeight:700, fontSize:15, padding:'8px 6px', border:'1px solid #e0e7ef', textAlign:'center'}}>{col.label}</th>
-                    ))}
-                    <th style={{background:'#347ab7', color:'#fff', fontWeight:700, fontSize:15, padding:'8px 6px', border:'1px solid #e0e7ef', textAlign:'center'}}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {editFormData.items[openOperationsModalItemIndex].operations && editFormData.items[openOperationsModalItemIndex].operations.filter(op => !op._deleted).length > 0 ? (
-                    editFormData.items[openOperationsModalItemIndex].operations.map((op, i) => !op._deleted && (
-                      <tr key={op.id || i}>
-                        {operationColumns.map(col => (
-                          <td key={col.key} style={{padding:'4px 4px', border:'1px solid #e0e7ef', background:'#f8fafc'}}>
-                            <input
-                              type="text"
-                              value={op[col.key] || ''}
-                              onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
-                              style={{ borderRadius: 6, border: '1.5px solid #dbeafe', padding: '7px 6px', fontSize: 14, minWidth: 80, width:'100%' }}
-                            />
-                          </td>
-                        ))}
-                        <td style={{textAlign:'center', border:'1px solid #e0e7ef', background:'#f8fafc'}}>
-                          <button type="button" onClick={() => handleMarkDeleteOperation(op, i)} style={{ background:'#ef4444', color:'#fff', border:'none', borderRadius:6, padding:'4px 10px', fontWeight:700, fontSize:14, cursor:'pointer' }}>Sil</button>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr><td colSpan={operationColumns.length+1} style={{textAlign:'center', color:'#888', padding:'12px'}}>Operasyon yok</td></tr>
-                  )}
-                </tbody>
-              </table>
-              <div style={{display:'flex', alignItems:'center', gap:12, marginTop:8}}>
-                <button type="button" onClick={handleAddOperation} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer' }}>+ Operasyon Ekle</button>
-              </div>
-            </form>
-            )}
+            {openOperationsModalItemIndex !== null && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(0,0,0,0.5)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }} 
+          onClick={handleCloseOperationsModalWithErrorClear}
+        >
+          <div 
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
+              minWidth: 600,
+              maxWidth: 1200,
+              maxHeight: '80vh',
+              overflowY: 'auto',
+              position: 'relative'
+            }} 
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button 
+              onClick={handleCloseOperationsModalWithErrorClear} 
+              style={{
+                position: 'absolute',
+                top: 12,
+                right: 12,
+                background: 'none',
+                border: 'none',
+                fontSize: 20,
+                cursor: 'pointer',
+                color: '#666',
+                padding: 4
+              }}
+            >
+              ×
+            </button>
+            
+            {/* Header */}
+            <div style={{
+              padding: '20px 24px',
+              borderBottom: '1px solid #e2e8f0'
+            }}>
+              <h3 style={{
+                margin: 0,
+                fontSize: '18px',
+                fontWeight: 600,
+                color: '#333'
+              }}>
+                Operasyonlar
+              </h3>
+            </div>
+            
+            {/* Content */}
+            <div style={{ padding: '24px' }}>
+              {operationsLoading ? (
+                <div style={{
+                  textAlign: 'center',
+                  color: '#2563eb',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  margin: '20px 0'
+                }}>
+                  Yükleniyor...
+                </div>
+              ) : operationsError ? (
+                <div style={{
+                  textAlign: 'center',
+                  color: '#ef4444',
+                  fontWeight: 600,
+                  fontSize: 14,
+                  margin: '20px 0'
+                }}>
+                  {operationsError}
+                </div>
+              ) : (
+                <form className={styles.processMailForm} style={{width:'100%', background:'none', boxShadow:'none', border:'none', padding:0, margin:0, display:'block'}} onSubmit={e=>e.preventDefault()}>
+                  {/* Table */}
+                  <div style={{
+                    background: '#fff',
+                    borderRadius: 8,
+                    border: '1px solid #e2e8f0',
+                    overflow: 'hidden',
+                    marginBottom: 20
+                  }}>
+                    <table style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      background: '#fff'
+                    }}>
+                      <thead>
+                        <tr>
+                          {operationColumns.map(col => (
+                            <th key={col.key} style={{
+                              background: '#2563eb',
+                              color: '#fff',
+                              fontWeight: 600,
+                              fontSize: 13,
+                              padding: '12px 8px',
+                              border: 'none',
+                              textAlign: 'center'
+                            }}>
+                              {col.label}
+                            </th>
+                          ))}
+                          <th style={{
+                            background: '#2563eb',
+                            color: '#fff',
+                            fontWeight: 600,
+                            fontSize: 13,
+                            padding: '12px 8px',
+                            border: 'none',
+                            textAlign: 'center',
+                            minWidth: 80
+                          }}>
+                            İşlem
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {editFormData.items[openOperationsModalItemIndex].operations && editFormData.items[openOperationsModalItemIndex].operations.filter(op => !op._deleted).length > 0 ? (
+                          editFormData.items[openOperationsModalItemIndex].operations.map((op, i) => !op._deleted && (
+                            <tr key={op.id || i}>
+                              {operationColumns.map(col => (
+                                <td key={col.key} style={{
+                                  padding: '8px',
+                                  border: '1px solid #e2e8f0',
+                                  background: '#fff'
+                                }}>
+                                  <input
+                                    type="text"
+                                    value={op[col.key] || ''}
+                                    onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
+                                    style={{
+                                      borderRadius: 6,
+                                      border: '1px solid #d1d5db',
+                                      padding: '8px 10px',
+                                      fontSize: 13,
+                                      minWidth: 80,
+                                      width: '100%',
+                                      background: '#f9fafb',
+                                      color: '#374151',
+                                      outline: 'none'
+                                    }}
+                                    onFocus={(e) => {
+                                      e.target.style.border = '1px solid #2563eb';
+                                    }}
+                                    onBlur={(e) => {
+                                      e.target.style.border = '1px solid #d1d5db';
+                                    }}
+                                  />
+                                </td>
+                              ))}
+                              <td style={{
+                                textAlign: 'center',
+                                border: '1px solid #e2e8f0',
+                                background: '#fff',
+                                padding: '8px'
+                              }}>
+                                <button 
+                                  type="button" 
+                                  onClick={() => handleMarkDeleteOperation(op, i)} 
+                                  style={{
+                                    background: '#ef4444',
+                                    color: '#fff',
+                                    border: 'none',
+                                    borderRadius: 6,
+                                    padding: '6px 12px',
+                                    fontWeight: 600,
+                                    fontSize: 13,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Sil
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={operationColumns.length+1} style={{
+                              textAlign: 'center',
+                              color: '#6b7280',
+                              padding: '20px',
+                              background: '#f9fafb',
+                              fontSize: 14
+                            }}>
+                              Operasyon bulunamadı
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  {/* Action Buttons */}
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    marginTop: 20,
+                    justifyContent: 'space-between'
+                  }}>
+                    <button 
+                      type="button" 
+                      onClick={handleAddOperation} 
+                      style={{
+                        background: '#2563eb',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: 8,
+                        padding: '10px 20px',
+                        fontWeight: 600,
+                        fontSize: 14,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      + Operasyon Ekle
+                    </button>
+                    <div style={{
+                      display: 'flex',
+                      gap: 10
+                    }}>
+                      <button 
+                        type="button" 
+                        onClick={handleCloseOperationsModal} 
+                        style={{
+                          background: '#6b7280',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: 8,
+                          padding: '10px 20px',
+                          fontWeight: 600,
+                          fontSize: 14,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Vazgeç
+                      </button>
+                      <button 
+                        type="button" 
+                        onClick={handleSaveOperations} 
+                        disabled={operationsLoading} 
+                        style={{
+                          background: operationsLoading ? '#9ca3af' : '#22c55e',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: 8,
+                          padding: '10px 20px',
+                          fontWeight: 600,
+                          fontSize: 14,
+                          cursor: operationsLoading ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        {operationsLoading ? 'Kaydediliyor...' : 'Kaydet'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       )}
