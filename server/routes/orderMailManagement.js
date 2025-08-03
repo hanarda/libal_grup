@@ -75,19 +75,16 @@ router.post('/add', async (req, res) => {
     const insertOrderMailQuery = `
       INSERT INTO OrderMails (
         quote_no, quote_date, deadline, document_no, customer_project_no,
-        first_delivery_date, revised_delivery, company_name, euro_rate,
-        dollar_rate, pound_rate, MaterialTypeId
+        first_delivery_date, revised_delivery, company_name
       ) VALUES (
         @quote_no, @quote_date, @deadline, @document_no, @customer_project_no,
-        @first_delivery_date, @revised_delivery, @company_name, @euro_rate,
-        @dollar_rate, @pound_rate, @MaterialTypeId
+        @first_delivery_date, @revised_delivery, @company_name
       );
       SELECT SCOPE_IDENTITY() AS id;
     `;
     const allowedFields = [
       'quote_no', 'quote_date', 'deadline', 'document_no', 'customer_project_no',
-      'first_delivery_date', 'revised_delivery', 'company_name', 'euro_rate',
-      'dollar_rate', 'pound_rate', 'MaterialTypeId'
+      'first_delivery_date', 'revised_delivery', 'company_name'
     ];
     allowedFields.forEach(field => {
       orderMailRequest.input(field, body[field] ?? null);
@@ -125,13 +122,9 @@ router.put('/update/:id', async (req, res) => {
   // Sadece izin verilen alanları parametre olarak ekle
   const allowedFields = [
     'quote_no', 'quote_date', 'deadline', 'document_no', 'customer_project_no',
-    'first_delivery_date', 'revised_delivery', 'company_name', 'euro_rate',
-    'dollar_rate', 'pound_rate', 'MaterialTypeId',
-    'OrigMat', 'Process', 'Alternative', 'Suggestion', 'DrawType', 'Weight',
-    'PieceQty', 'TotalQty', 'PriceEuro', 'PriceTRY', 'PurchasePrice', 'QuoteLink', 'Volume',
-    'ProcWeight', 'ChipWeight', 'GrossAmount', 'NetAmount'
+    'first_delivery_date', 'revised_delivery', 'company_name'
   ];
-  const updateParams = { id, MaterialTypeId };
+  const updateParams = { id };
   allowedFields.forEach(field => {
     updateParams[field] = body[field] ?? null;
   });
@@ -146,28 +139,7 @@ router.put('/update/:id', async (req, res) => {
         customer_project_no = @customer_project_no,
         first_delivery_date = @first_delivery_date,
         revised_delivery = @revised_delivery,
-        company_name = @company_name,
-        euro_rate = @euro_rate,
-        dollar_rate = @dollar_rate,
-        pound_rate = @pound_rate,
-        OrigMat = @OrigMat,
-        Process = @Process,
-        Alternative = @Alternative,
-        Suggestion = @Suggestion,
-        DrawType = @DrawType,
-        Weight = @Weight,
-        PieceQty = @PieceQty,
-        TotalQty = @TotalQty,
-        PriceEuro = @PriceEuro,
-        PriceTRY = @PriceTRY,
-        PurchasePrice = @PurchasePrice,
-        QuoteLink = @QuoteLink,
-        Volume = @Volume,
-        ProcWeight = @ProcWeight,
-        ChipWeight = @ChipWeight,
-        GrossAmount = @GrossAmount,
-        NetAmount = @NetAmount,
-        MaterialTypeId = @MaterialTypeId
+        company_name = @company_name
       WHERE id = @id`,
       updateParams,
       'OrderMailManagement - Update order mail'
@@ -209,13 +181,25 @@ router.delete('/delete/:id', async (req, res) => {
       { id },
       'OrderMailManagement - Delete related drawings'
     );
-    // 2. MaterialPropertyValues tablosundan sil
+    // 2. Önce MaterialPropertyValues tablosundan sil
     await executeQuery(
-      `DELETE FROM MaterialPropertyValues WHERE quoteId = @id`,
+      `DELETE mpv FROM MaterialPropertyValues mpv
+       INNER JOIN OrderMailItemMaterials omim ON mpv.orderMailItemMaterialId = omim.id
+       INNER JOIN OrderMailItems omi ON omim.orderMailItemId = omi.id
+       WHERE omi.order_mail_id = @id`,
       { id },
       'OrderMailManagement - Delete related material property values'
     );
-    // 3. OrderMails tablosundan sil
+    
+    // 3. Sonra OrderMailItemMaterials tablosundan sil
+    await executeQuery(
+      `DELETE omim FROM OrderMailItemMaterials omim
+       INNER JOIN OrderMailItems omi ON omim.orderMailItemId = omi.id
+       WHERE omi.order_mail_id = @id`,
+      { id },
+      'OrderMailManagement - Delete related material records'
+    );
+    // 4. OrderMails tablosundan sil
     await executeQuery(
       `DELETE FROM OrderMails WHERE id = @id`,
       { id },
@@ -364,6 +348,142 @@ router.delete('/item-operations/:id', async (req, res) => {
     res.json({ message: 'OrderMailsOperation deleted' });
   } catch (error) {
     res.status(500).json({ error: 'OrderMailsOperations delete error', details: error.message });
+  }
+});
+
+// --- OrderMailItemMaterials CRUD ---
+// GET /api/order-mail-management/item-materials/:orderMailItemId
+router.get('/item-materials/:orderMailItemId', async (req, res) => {
+  try {
+    const { orderMailItemId } = req.params;
+    const result = await executeQuery(`
+      SELECT omim.*, mt.Name as materialTypeName 
+      FROM OrderMailItemMaterials omim
+      LEFT JOIN MaterialTypes mt ON omim.materialTypeId = mt.Id
+      WHERE omim.orderMailItemId = @orderMailItemId
+    `, { orderMailItemId });
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItemMaterials get error', details: error.message });
+  }
+});
+
+// POST /api/order-mail-management/item-materials
+router.post('/item-materials', async (req, res) => {
+  try {
+    const {
+      orderMailItemId,
+      materialTypeId,
+      originalMaterial,
+      process,
+      alternative,
+      suggestion,
+      drawType,
+      weight,
+      pieceQty,
+      totalQty,
+      priceEuro,
+      priceTRY,
+      purchasePrice,
+      quoteLink,
+      volume,
+      processedWeight,
+      chipWeight,
+      grossAmount,
+      netAmount
+    } = req.body;
+
+    const result = await executeQuery(
+      `INSERT INTO OrderMailItemMaterials (
+        orderMailItemId, materialTypeId, originalMaterial, process, alternative, suggestion,
+        drawType, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
+        quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
+      )
+      OUTPUT INSERTED.*
+      VALUES (
+        @orderMailItemId, @materialTypeId, @originalMaterial, @process, @alternative, @suggestion,
+        @drawType, @weight, @pieceQty, @totalQty, @priceEuro, @priceTRY, @purchasePrice,
+        @quoteLink, @volume, @processedWeight, @chipWeight, @grossAmount, @netAmount
+      )`,
+      {
+        orderMailItemId, materialTypeId, originalMaterial, process, alternative, suggestion,
+        drawType, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
+        quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
+      }
+    );
+    res.status(201).json(result.recordset[0]);
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItemMaterials add error', details: error.message });
+  }
+});
+
+// PUT /api/order-mail-management/item-materials/:id
+router.put('/item-materials/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      materialTypeId,
+      originalMaterial,
+      process,
+      alternative,
+      suggestion,
+      drawType,
+      weight,
+      pieceQty,
+      totalQty,
+      priceEuro,
+      priceTRY,
+      purchasePrice,
+      quoteLink,
+      volume,
+      processedWeight,
+      chipWeight,
+      grossAmount,
+      netAmount
+    } = req.body;
+
+    await executeQuery(
+      `UPDATE OrderMailItemMaterials SET 
+        materialTypeId = @materialTypeId,
+        originalMaterial = @originalMaterial,
+        process = @process,
+        alternative = @alternative,
+        suggestion = @suggestion,
+        drawType = @drawType,
+        weight = @weight,
+        pieceQty = @pieceQty,
+        totalQty = @totalQty,
+        priceEuro = @priceEuro,
+        priceTRY = @priceTRY,
+        purchasePrice = @purchasePrice,
+        quoteLink = @quoteLink,
+        volume = @volume,
+        processedWeight = @processedWeight,
+        chipWeight = @chipWeight,
+        grossAmount = @grossAmount,
+        netAmount = @netAmount,
+        updated_at = GETDATE()
+      WHERE id = @id`,
+      {
+        id, materialTypeId, originalMaterial, process, alternative, suggestion,
+        drawType, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
+        quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
+      }
+    );
+    res.json({ message: 'OrderMailItemMaterial updated' });
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItemMaterials update error', details: error.message });
+  }
+});
+
+// DELETE /api/order-mail-management/item-materials/:id
+router.delete('/item-materials/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await executeQuery('DELETE FROM OrderMailItemMaterials WHERE id = @id', { id });
+    res.json({ message: 'OrderMailItemMaterial deleted' });
+  } catch (error) {
+    res.status(500).json({ error: 'OrderMailItemMaterials delete error', details: error.message });
   }
 });
 

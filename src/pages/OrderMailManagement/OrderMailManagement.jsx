@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit, FiSave } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
 import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
@@ -42,9 +42,7 @@ const translations = {
     quantity: "Quantity",
     batchQty: "Batch Qty",
     date: "Date",
-    euroRate: "Euro Rate",
-    dollarRate: "Dollar Rate",
-    poundRate: "Pound Rate",
+
     // Filter placeholders
     quoteNoFilter: "Quote No...",
     quoteDateFilter: "Quote Date...",
@@ -60,9 +58,7 @@ const translations = {
     quantityFilter: "Quantity...",
     batchQtyFilter: "Batch Qty...",
     dateFilter: "Date...",
-    euroRateFilter: "Euro Rate...",
-    dollarRateFilter: "Dollar Rate...",
-    poundRateFilter: "Pound Rate...",
+
     // Column visibility
     showHideColumns: "Show/Hide Columns",
     clearColumnFilters: "Clear Column Filters",
@@ -105,9 +101,7 @@ const translations = {
     quantity: "Adet",
     batchQty: "Parti Miktarı",
     date: "Tarih",
-    euroRate: "Euro Kuru",
-    dollarRate: "Dolar Kuru",
-    poundRate: "Pound Kuru",
+
     // Filter placeholders
     quoteNoFilter: "Teklif No...",
     quoteDateFilter: "Teklif Geliş Tarihi...",
@@ -123,9 +117,7 @@ const translations = {
     quantityFilter: "Adet...",
     batchQtyFilter: "Parti Miktarı...",
     dateFilter: "Tarih...",
-    euroRateFilter: "Euro Kuru...",
-    dollarRateFilter: "Dolar Kuru...",
-    poundRateFilter: "Pound Kuru...",
+
     // Column visibility
     showHideColumns: "Sütunları Göster/Gizle",
     clearColumnFilters: "Sütun Filtrelerini Temizle",
@@ -242,9 +234,7 @@ function parseMailBody(body) {
     { key: 'libalCode', regex: /(?:Libal Kodu|Libal Code)\s*[:\-–]?\s*([\w\-\/]+)/i },
     { key: 'batchQty', regex: /(?:Parti Miktarı|Batch Qty)\s*[:\-–]?\s*(\d+)/i },
     { key: 'date', regex: /(?:Tarih|Date)\s*[:\-–]?\s*([\d\-\.\/]+)/i },
-    { key: 'euroRate', regex: /(?:Euro Kuru|Euro Rate)\s*[:\-–]?\s*([\d\.,]+)/i },
-    { key: 'dollarRate', regex: /(?:Dolar Kuru|Dollar Rate)\s*[:\-–]?\s*([\d\.,]+)/i },
-    { key: 'poundRate', regex: /(?:Pound Kuru|Pound Rate)\s*[:\-–]?\s*([\d\.,]+)/i },
+
   ];
   const result = {};
   for (const { key, regex } of patterns) {
@@ -302,9 +292,7 @@ const toSnake = (obj, selectedMaterialTypeId) => {
     quantity: 'quantity',
     batchQty: 'batch_qty',
     date: 'date',
-    euroRate: 'euro_rate',
-    dollarRate: 'dollar_rate',
-    poundRate: 'pound_rate',
+
     materialTypeId: 'MaterialTypeId',
   };
   const dateFields = [
@@ -336,6 +324,7 @@ const WorkOrdersManagementPage = () => {
 
   // State for UI
   const [selectedWorkOrderId, setSelectedWorkOrderId] = useState(null);
+  const [selectedItemId, setSelectedItemId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -408,16 +397,14 @@ const WorkOrdersManagementPage = () => {
       batch_qty: 'batchQty',
       shortcut: 'shortcut',
       date: 'date',
-      euro_rate: 'euroRate',
-      dollar_rate: 'dollarRate',
-      pound_rate: 'poundRate',
+      
       id: 'ID',
       // --- EKSTRA MALZEME ALANLARI ---
       OrigMat: 'orjMalz',
       Process: 'islem',
       Alternative: 'alternatif',
       Suggestion: 'oneri',
-      Section: 'kesit',
+
       DrawType: 'cekmeTipi',
       WallThick: 'etKal',
       Weight: 'agirlik',
@@ -461,6 +448,8 @@ const WorkOrdersManagementPage = () => {
     fetchWorkOrders();
   }, [language]);
 
+
+
   // Form state
   const [formData, setFormData] = useState({
     ID: '',
@@ -473,9 +462,7 @@ const WorkOrdersManagementPage = () => {
     revisedDelivery: '',
     companyName: '',
     partCode: '',
-    euroRate: '',
-    dollarRate: '',
-    poundRate: '',
+
   });
 
   // Form adımı için state
@@ -516,9 +503,6 @@ const WorkOrdersManagementPage = () => {
         revisedDelivery: '',
         companyName,
         partCode: '',
-        euroRate: '',
-        dollarRate: '',
-        poundRate: '',
       });
       setDrawings([{ file: null, quantity: 1 }]);
     }
@@ -540,9 +524,6 @@ const WorkOrdersManagementPage = () => {
       const payload = toSnake({
         ...formData,
         revisedDelivery: null,
-        euroRate: null,
-        dollarRate: null,
-        poundRate: null,
       }, selectedMaterialTypeId);
       // Backend'e gönder
       await axios.post('/api/order-mail-management/add', payload);
@@ -553,6 +534,12 @@ const WorkOrdersManagementPage = () => {
       setProcessingMail(null);
       setShowProcessForm(false);
       setFormStep(1);
+      // Malzeme state'lerini temizle
+      setSelectedItemId(null);
+      setSelectedGridMaterialTypeId('');
+      setExtraFieldsDraft({});
+      setDynamicProperties([]);
+      setTempMaterialData(null);
       toast.success(language === 'tr' ? 'Kayıt başarıyla tamamlandı!' : 'Saved successfully!', {
         position: 'top-right',
         autoClose: 2500,
@@ -578,6 +565,12 @@ const WorkOrdersManagementPage = () => {
   const handleCloseForm = () => {
     setProcessingMail(null);
     setShowProcessForm(false);
+    // Malzeme state'lerini temizle
+    setSelectedItemId(null);
+    setSelectedGridMaterialTypeId('');
+    setExtraFieldsDraft({});
+    setDynamicProperties([]);
+    setTempMaterialData(null);
   };
 
   // Find selected work order (workOrders üzerinden)
@@ -1028,7 +1021,7 @@ const WorkOrdersManagementPage = () => {
     if (editFormStep === 1) {
       const requiredFields = [
         'quoteDate', 'deadline', 'documentNo', 'customerProjectNo', 
-        'firstDeliveryDate', 'companyName', 'euroRate', 'dollarRate', 'poundRate'
+        'firstDeliveryDate', 'revisedDelivery', 'companyName'
       ];
       
       requiredFields.forEach(field => {
@@ -1038,7 +1031,7 @@ const WorkOrdersManagementPage = () => {
       });
       
       // Tarih alanları için özel kontrol
-      const dateFields = ['quoteDate', 'deadline', 'firstDeliveryDate'];
+      const dateFields = ['quoteDate', 'deadline', 'firstDeliveryDate', 'revisedDelivery'];
       dateFields.forEach(field => {
         if (!editFormData[field] || editFormData[field].toString().trim() === '') {
           errors[field] = language === 'tr' ? 'Tarih seçiniz' : 'Please select a date';
@@ -1046,7 +1039,7 @@ const WorkOrdersManagementPage = () => {
       });
       
       // Sayısal alanlar için kontrol
-      const numericFields = ['euroRate', 'dollarRate', 'poundRate'];
+      const numericFields = [];
       numericFields.forEach(field => {
         if (!editFormData[field] || isNaN(parseFloat(editFormData[field]))) {
           errors[field] = language === 'tr' ? 'Geçerli bir sayı giriniz' : 'Please enter a valid number';
@@ -1103,7 +1096,7 @@ const WorkOrdersManagementPage = () => {
   }
 
   // Euro Rate state'i (Extra Material Info için)
-  const [currentEuroRate, setCurrentEuroRate] = useState('');
+
 
   // Yardımcı fonksiyon: Eski tek satırdan items dizisine dönüştür
   const convertToItemsArray = (data) => {
@@ -1135,7 +1128,7 @@ const WorkOrdersManagementPage = () => {
       };
       // Döviz kurlarını çek
       const rates = await fetchTCMBRates();
-      setCurrentEuroRate(rates.EUR);
+      
       // 1. OrderMailItems'ı çek
       let items = [];
       try {
@@ -1161,9 +1154,7 @@ const WorkOrdersManagementPage = () => {
         firstDeliveryDate: formatDate(selectedWorkOrder.firstDeliveryDate),
         date: formatDate(selectedWorkOrder.date),
         revisedDelivery: formatDate(selectedWorkOrder.revisedDelivery),
-        euroRate: rates.EUR,
-        dollarRate: rates.USD,
-        poundRate: rates.GBP,
+
         items: items.length > 0 ? items.map(item => ({
           id: item.id,
           partCode: item.part_code,
@@ -1184,7 +1175,7 @@ const WorkOrdersManagementPage = () => {
           { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
         ]
       });
-      setCurrentEuroRate('');
+      
     }
     setEditFormStep(1);
     setIsEditMode(true);
@@ -1412,9 +1403,6 @@ const WorkOrdersManagementPage = () => {
       firstDeliveryDate: today,
       revisedDelivery: today,
       companyName: '',
-      euroRate: '',
-      dollarRate: '',
-      poundRate: '',
     });
   };
 
@@ -1456,107 +1444,281 @@ const WorkOrdersManagementPage = () => {
   const filledSectionKey = sectionKeys.find(key => extraFieldsDraft[key] && String(extraFieldsDraft[key]).trim() !== '' && !isNaN(Number(extraFieldsDraft[key])) && Number(extraFieldsDraft[key]) !== 0);
   // --- Bitiş: Yuvarlak, Kare, Lama, Boru exclusive gösterim ---
 
-  // 3. When a work order is selected, ensure extraFields exists:
+  // 3. When a work order is selected, load material data from new table:
   useEffect(() => {
-    if (selectedWorkOrder) {
-      // Eğer extraFields yoksa, OrderMails'den gelen alanları otomatik doldur
-      const allKeys = [
-        'orjMalz','islem','alternatif','oneri','kesit','cekmeTipi','agirlik','parcaAdet','toplamMiktar','fiyatEuro','fiyatTL','alisFiyat','teklifLink','hacim','islenmisAgirlik','talasAgirlik','hamTutar','netTutar'
-      ];
-      const initialDraft = {};
-      allKeys.forEach(key => {
-        initialDraft[key] = (selectedWorkOrder.extraFields && selectedWorkOrder.extraFields[key] !== undefined)
-          ? selectedWorkOrder.extraFields[key]
-          : (selectedWorkOrder[key] ?? '');
-      });
+    if (selectedWorkOrder && selectedItemId) {
+      const loadMaterialData = async () => {
+        try {
+          const response = await axios.get(`/api/order-mail-management/item-materials/${selectedItemId}`);
+          if (response.data && response.data.length > 0) {
+            const materialData = response.data[0];
+            const initialDraft = {
+              orjMalz: materialData.originalMaterial || '',
+              islem: materialData.process || '',
+              alternatif: materialData.alternative || '',
+              oneri: materialData.suggestion || '',
+              kesit: materialData.section || '',
+              cekmeTipi: materialData.drawType || '',
+              agirlik: materialData.weight || '',
+              parcaAdet: materialData.pieceQty || '',
+              toplamMiktar: materialData.totalQty || '',
+              fiyatEuro: materialData.priceEuro || '',
+              fiyatTL: materialData.priceTRY || '',
+              alisFiyat: materialData.purchasePrice || '',
+              teklifLink: materialData.quoteLink || '',
+              hacim: materialData.volume || '',
+              islenmisAgirlik: materialData.processedWeight || '',
+              talasAgirlik: materialData.chipWeight || '',
+              hamTutar: materialData.grossAmount || '',
+              netTutar: materialData.netAmount || ''
+            };
+            setExtraFieldsDraft(initialDraft);
+            setSelectedGridMaterialTypeId(materialData.materialTypeId);
+          } else {
+            // Yeni parça için boş form
+            const initialDraft = {
+              orjMalz: '',
+              islem: '',
+              alternatif: '',
+              oneri: '',
+              kesit: '',
+              cekmeTipi: '',
+              agirlik: '',
+              parcaAdet: '',
+              toplamMiktar: '',
+              fiyatEuro: '',
+              fiyatTL: '',
+              alisFiyat: '',
+              teklifLink: '',
+              hacim: '',
+              islenmisAgirlik: '',
+              talasAgirlik: '',
+              hamTutar: '',
+              netTutar: ''
+            };
+            setExtraFieldsDraft(initialDraft);
+            setSelectedGridMaterialTypeId('');
+          }
+          setExtraFieldsEditMode(false);
+        } catch (error) {
+          console.error('Error loading material data:', error);
+          // Yeni parça için boş form
+          const initialDraft = {
+            orjMalz: '',
+            islem: '',
+            alternatif: '',
+            oneri: '',
+            kesit: '',
+            cekmeTipi: '',
+            agirlik: '',
+            parcaAdet: '',
+            toplamMiktar: '',
+            fiyatEuro: '',
+            fiyatTL: '',
+            alisFiyat: '',
+            teklifLink: '',
+            hacim: '',
+            islenmisAgirlik: '',
+            talasAgirlik: '',
+            hamTutar: '',
+            netTutar: ''
+          };
       setExtraFieldsDraft(initialDraft);
       setExtraFieldsEditMode(false);
     }
-  }, [selectedWorkOrder]);
+      };
+      
+      loadMaterialData();
+    }
+  }, [selectedWorkOrder, selectedItemId]);
 
   // Add state for page navigation
-  const [extraFieldsPage, setExtraFieldsPage] = useState(1);
+
   // Kartları 3 sayfaya böl
   const page1Fields = extraFieldColumns.slice(0, 4); // İlk 4 input
   const page2Fields = extraFieldColumns.slice(4, 8); // 4-8 arası (property özellikleri)
   const page3Fields = extraFieldColumns.slice(8); // 8'den sonrası
 
-  // Ek malzeme alanlarını SQL'e kaydet (sadece ek malzeme alanları)
+  // Ek malzeme alanlarını yeni tabloya kaydet
   const handleExtraFieldsSave = async () => {
     if (!selectedWorkOrder) return;
-    const id = selectedWorkOrder.ID;
-    // Backend'in beklediği isimlerle eşleştir
-    const extraMap = {
-      orjMalz: 'OrigMat',
-      islem: 'Process',
-      alternatif: 'Alternative',
-      oneri: 'Suggestion',
-      kesit: 'Section',
-      cekmeTipi: 'DrawType',
-      yuvarlak: 'Round',
-      kare: 'Square',
-      lama: 'FlatBar',
-      boru: 'Pipe',
-      etKal: 'WallThick',
-      agirlik: 'Weight',
-      parcaAdet: 'PieceQty',
-      toplamMiktar: 'TotalQty',
-      fiyatEuro: 'PriceEuro',
-      fiyatTL: 'PriceTRY',
-      alisFiyat: 'PurchasePrice',
-      teklifLink: 'QuoteLink',
-      hacim: 'Volume',
-      islenmisAgirlik: 'ProcWeight',
-      talasAgirlik: 'ChipWeight',
-      hamTutar: 'GrossAmount',
-      netTutar: 'NetAmount',
+    
+    // Parça validasyonu yap (hem kaydedilmemiş hem de kaydedilmiş parçalar için)
+    let currentItemId = selectedItemId;
+    const items = editFormData.items || [];
+    if (items.length === 0) {
+      toast.error(language === 'tr' ? 'Parça bulunamadı! Önce parça ekleyin.' : 'No part found! Please add a part first.', {
+        position: 'top-right',
+        autoClose: 3000,
+        theme: 'colored',
+      });
+      return;
+    }
+    
+    // Zorunlu alanları kontrol et
+    const missingFields = [];
+    
+    // Temel alanları kontrol et
+    const requiredFields = {
+      partCode: language === 'tr' ? 'Parça kodu' : 'Part code',
+      libalCode: language === 'tr' ? 'Libal kodu' : 'Libal code',
+      quantity: language === 'tr' ? 'Miktar' : 'Quantity',
+      batchQty: language === 'tr' ? 'Parti miktarı' : 'Batch quantity',
+      date: language === 'tr' ? 'Tarih' : 'Date'
     };
-    // Mailden gelen alanlar için eşleme
-    const mailMap = {
-      quoteNo: 'quote_no',
-      quoteDate: 'quote_date',
-      deadline: 'deadline',
-      documentNo: 'document_no',
-      customerProjectNo: 'customer_project_no',
-      firstDeliveryDate: 'first_delivery_date',
-      revisedDelivery: 'revised_delivery',
-      companyName: 'company_name',
-      partCode: 'part_code',
-      drawingNo: 'drawing_no',
-      libalCode: 'libal_code',
-      quantity: 'quantity',
-      batchQty: 'batch_qty',
-      shortcut: 'shortcut',
-      date: 'date',
-      euroRate: 'euro_rate',
-      dollarRate: 'dollar_rate',
-      poundRate: 'pound_rate',
-    };
-    const payload = { ID: id };
-    // Mail alanlarını ekle
-    Object.keys(mailMap).forEach(k => {
-      let v = selectedWorkOrder[k];
-      if (v === '' || v === undefined) v = null;
-      payload[mailMap[k]] = v;
-    });
-    // Ek malzeme alanlarını ekle
-    Object.keys(extraMap).forEach(k => {
-      let v = extraFieldsDraft[k];
-      if (v === '' || v === undefined) v = null;
-      payload[extraMap[k]] = v;
-    });
-    // MaterialTypeId'yi ekle
-    payload.MaterialTypeId = selectedGridMaterialTypeId || (selectedWorkOrder && selectedWorkOrder.MaterialTypeId);
-    // --- RESİMLERİ KORU ---
-    payload.drawings = selectedWorkOrder.drawings || [];
+    
+    // Her parça için kontrol yap
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const itemErrors = [];
+      
+      // Temel alanları kontrol et
+      for (const [field, label] of Object.entries(requiredFields)) {
+        if (!item[field] || item[field].toString().trim() === '') {
+          itemErrors.push(label);
+        }
+      }
+      
+      // Çizimler kontrolü
+      if (!item.drawings || item.drawings.length === 0) {
+        itemErrors.push(language === 'tr' ? 'Çizimler' : 'Drawings');
+      }
+      
+      // Operasyonlar kontrolü
+      if (!item.operations || item.operations.length === 0) {
+        itemErrors.push(language === 'tr' ? 'Operasyonlar' : 'Operations');
+      }
+      
+      // Eğer bu parçada hata varsa, parça numarasıyla birlikte ekle
+      if (itemErrors.length > 0) {
+        missingFields.push(`Parça ${i + 1}: ${itemErrors.join(', ')}`);
+      }
+    }
+    
+    if (missingFields.length > 0) {
+      // Malzeme verilerini geçici olarak sakla
+      setTempMaterialData({
+        extraFieldsDraft: { ...extraFieldsDraft },
+        selectedGridMaterialTypeId,
+        dynamicProperties: [...dynamicProperties]
+      });
+      
+      toast.error(language === 'tr' 
+        ? `Parça tablosundaki şu alanları doldurun: ${missingFields.join(', ')}` 
+        : `Please fill these fields in the part table: ${missingFields.join(', ')}`, {
+        position: 'top-right',
+        autoClose: 4000,
+        theme: 'colored',
+      });
+      return;
+    }
+    
+    // Eğer selectedItemId yoksa (parça henüz kaydedilmemişse), önce parçayı kaydet
+        if (!currentItemId) {
+      try {
+          // Tüm parçaları kaydet
+          const savedItemIds = [];
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const itemData = {
+              order_mail_id: selectedWorkOrder.ID,
+              part_code: item.partCode,
+              old_part_code: item.oldPartCode || '',
+              libal_code: item.libalCode,
+              yearly_quantity: item.quantity,
+              batch_qty: item.batchQty,
+              date: item.date
+            };
+            
+            // Parçayı kaydet
+            const itemResponse = await axios.post('/api/order-mail-management/items', itemData);
+            savedItemIds.push(itemResponse.data.id);
+          }
+          
+          // İlk parçanın ID'sini selectedItemId olarak kullan
+          currentItemId = savedItemIds[0];
+          setSelectedItemId(currentItemId);
+          
+          // Edit formundaki parça verilerini güncelle (ID'leri ekle)
+          setEditFormData(prev => ({
+            ...prev,
+            items: prev.items.map((item, index) => 
+              index < savedItemIds.length ? { ...item, id: savedItemIds[index] } : item
+            )
+          }));
+        
+        // Eğer geçici malzeme verileri varsa geri yükle
+        if (tempMaterialData) {
+          setExtraFieldsDraft(tempMaterialData.extraFieldsDraft);
+          setSelectedGridMaterialTypeId(tempMaterialData.selectedGridMaterialTypeId);
+          setDynamicProperties(tempMaterialData.dynamicProperties);
+          setTempMaterialData(null); // Geçici verileri temizle
+          
+          toast.success(language === 'tr' ? 'Parça kaydedildi ve malzeme verileri geri yüklendi!' : 'Part saved and material data restored!', {
+            position: 'top-right',
+            autoClose: 2000,
+            theme: 'colored',
+          });
+        } else {
+          toast.success(language === 'tr' ? 'Parça otomatik olarak kaydedildi!' : 'Part automatically saved!', {
+            position: 'top-right',
+            autoClose: 2000,
+            theme: 'colored',
+          });
+        }
+      } catch (err) {
+        toast.error(language === 'tr' ? 'Parça kaydedilemedi! Önce parçayı kaydedin.' : 'Failed to save part! Please save the part first.', {
+          position: 'top-right',
+          autoClose: 3000,
+          theme: 'colored',
+        });
+        console.error(err);
+        return;
+      }
+    }
+    
     try {
-      await axios.put(`/api/order-mail-management/update/${id}`, payload);
+      // Önce mevcut malzeme kayıtlarını kontrol et
+      const existingMaterials = await axios.get(`/api/order-mail-management/item-materials/${currentItemId}`);
+      
+      // Yeni malzeme verisi hazırla
+      const materialData = {
+        orderMailItemId: currentItemId,
+        materialTypeId: selectedGridMaterialTypeId || (selectedWorkOrder && selectedWorkOrder.MaterialTypeId),
+        originalMaterial: extraFieldsDraft.orjMalz || '',
+        process: extraFieldsDraft.islem || '',
+        alternative: extraFieldsDraft.alternatif || '',
+        suggestion: extraFieldsDraft.oneri || '',
+
+        drawType: extraFieldsDraft.cekmeTipi || '',
+        weight: extraFieldsDraft.agirlik || null,
+        pieceQty: extraFieldsDraft.parcaAdet || null,
+        totalQty: extraFieldsDraft.toplamMiktar || null,
+        priceEuro: extraFieldsDraft.fiyatEuro || null,
+        priceTRY: extraFieldsDraft.fiyatTL || null,
+        purchasePrice: extraFieldsDraft.alisFiyat || null,
+        quoteLink: extraFieldsDraft.teklifLink || '',
+        volume: extraFieldsDraft.hacim || null,
+        processedWeight: extraFieldsDraft.islenmisAgirlik || null,
+        chipWeight: extraFieldsDraft.talasAgirlik || null,
+        grossAmount: extraFieldsDraft.hamTutar || null,
+        netAmount: extraFieldsDraft.netTutar || null
+      };
+
+      if (existingMaterials.data && existingMaterials.data.length > 0) {
+        // Mevcut kayıt varsa güncelle
+        await axios.put(`/api/order-mail-management/item-materials/${existingMaterials.data[0].id}`, materialData);
+      } else {
+        // Yeni kayıt oluştur
+        await axios.post('/api/order-mail-management/item-materials', materialData);
+      }
+
       // --- DİNAMİK PROPERTY DEĞERLERİNİ KAYDET ---
 if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   for (const prop of dynamicProperties) {
     if (prop.value !== undefined && prop.value !== null && prop.value !== '') {
       await axios.post('/api/material-property-values', {
-        quoteId: id, // quoteId olarak gönder!
+              orderMailItemId: currentItemId,
         materialTypeId: selectedGridMaterialTypeId,
         propertyId: prop.id || prop.Id,
         value: prop.value
@@ -1564,12 +1726,14 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
     }
   }
 }
+
       toast.success(language === 'tr' ? 'Ek malzeme bilgileri kaydedildi!' : 'Extra material info saved!', {
         position: 'top-right',
         autoClose: 2000,
         theme: 'colored',
       });
-      setWorkOrders(prev => prev.map(w => w.ID === id ? { ...w, extraFields: { ...extraFieldsDraft } } : w));
+      
+      setWorkOrders(prev => prev.map(w => w.ID === selectedWorkOrder.ID ? { ...w, extraFields: { ...extraFieldsDraft } } : w));
       setExtraFieldsEditMode(false);
       await fetchWorkOrders();
     } catch (err) {
@@ -1606,6 +1770,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // Seçili tipin inputunu göstermek için
   const [selectedGridMaterialTypeId, setSelectedGridMaterialTypeId] = useState('');
+  
+  // Geçici malzeme verilerini saklamak için
+  const [tempMaterialData, setTempMaterialData] = useState(null);
 
   const handleAddMaterialType = async () => {
     if (!newMaterialTypeName.trim()) return;
@@ -1647,41 +1814,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   }, [selectedGridMaterialTypeId]);
 
   // Grid'de gösterilecek kartları sıralamak için:
-  let baseFields;
-  if (extraFieldsPage === 1) {
-    baseFields = page1Fields;
-  } else if (extraFieldsPage === 2) {
-    baseFields = page2Fields;
-  } else {
-    baseFields = page3Fields;
-  }
-  
-  let allExtraFields;
-  if (extraFieldsPage === 1) {
-    // Sayfa 1: Sadece ilk 4 input
-    allExtraFields = [...baseFields];
-  } else if (extraFieldsPage === 2) {
-    // Sayfa 2: Property özellikleri + dinamik kartlar
-    const kesitIdx = baseFields.findIndex(f => f.key === 'kesit');
-    allExtraFields = [
-      ...baseFields.slice(0, kesitIdx + 1),
-      // Dinamik property kartları Section'dan (kesit) hemen sonra
-      ...dynamicProperties.map((prop, idx) => ({
-        key: `dynamic_${idx}`,
-        label: { tr: prop.measureName, en: prop.measureName },
-        type: 'text',
-        isDynamic: true,
-        value: prop.value,
-        idx,
-      })),
-      ...baseFields.slice(kesitIdx + 1),
-      // Add property kartı her zaman en sonda
-      { key: 'add_dynamic', isAddDynamic: true }
-    ];
-  } else {
-    // Sayfa 3: Kalan kartlar
-    allExtraFields = [...baseFields];
-  }
+
 
   // Düzenle butonuna tıklandığında:
   const handleExtraFieldsEdit = () => {
@@ -1702,8 +1835,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   };
 
   useEffect(() => {
-    if (selectedWorkOrder && selectedGridMaterialTypeId) {
-      axios.get(`/api/material-property-values?quoteId=${selectedWorkOrder.ID}&materialTypeId=${selectedGridMaterialTypeId}`)
+    if (selectedWorkOrder && selectedItemId && selectedGridMaterialTypeId) {
+      axios.get(`/api/material-property-values?orderMailItemId=${selectedItemId}&materialTypeId=${selectedGridMaterialTypeId}`)
         .then(res => {      
           setDynamicProperties(props =>
             props.map(p => {
@@ -1713,7 +1846,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
           );        
         });
     }
-  }, [selectedWorkOrder, selectedGridMaterialTypeId]);
+  }, [selectedWorkOrder, selectedItemId, selectedGridMaterialTypeId]);
 
   // Yardımcı fonksiyon: Tam URL döndür
   const getDrawingUrl = (drawingNo) => {
@@ -1760,6 +1893,22 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   // Ekstra malzeme modalı için state ekle
   const [showExtraFieldsModal, setShowExtraFieldsModal] = useState(false);
 
+  // Modal açıkken arka sayfanın scroll olmasını engelle
+  useEffect(() => {
+    const isAnyModalOpen = showExtraFieldsModal || openDrawingsModalId || showProcessForm || editFormData;
+    
+    if (isAnyModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'auto';
+    }
+
+    // Cleanup function - component unmount olduğunda overflow'u geri al
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
+  }, [showExtraFieldsModal, openDrawingsModalId, showProcessForm, editFormData]);
+
   // Ekstra malzeme alanlarını snake_case'e çeviren yardımcı fonksiyon
   function extraFieldsDraftToSnake(draft) {
     const map = {
@@ -1767,9 +1916,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       islem: 'Process',
       alternatif: 'Alternative',
       oneri: 'Suggestion',
-      kesit: 'Section',
       cekmeTipi: 'DrawType',
-      yeniMadde: 'NewMaterial',
       agirlik: 'Weight',
       parcaAdet: 'PieceQty',
       toplamMiktar: 'TotalQty',
@@ -1787,6 +1934,15 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
     Object.keys(draft || {}).forEach(k => {
       if (map[k]) out[map[k]] = draft[k];
     });
+    
+    // Dinamik özellikleri ekle
+    dynamicProperties.forEach((prop, idx) => {
+      const key = `dynamic_${prop.id || idx}`;
+      if (draft[key]) {
+        out[`Dynamic_${prop.measureName}`] = draft[key];
+      }
+    });
+    
     return out;
   }
 
@@ -1796,8 +1952,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   const inputStyle = {
     borderRadius: 6,
     border: '1px solid #dbeafe',
-    padding: '8px 10px',
-    fontSize: 14,
+    padding: '14px 16px',
+    fontSize: 16,
     background: '#f1f5f9',
     color: '#1e293b',
     outline: 'none',
@@ -1812,7 +1968,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
     ...inputStyle,
     border: hasError ? '2px solid #ef4444' : '1px solid #dbeafe',
     background: hasError ? '#fef2f2' : '#f1f5f9',
-    boxShadow: hasError ? '0 1px 4px rgba(239,68,68,0.2)' : '0 1px 2px rgba(30,41,59,0.04)'
+    boxShadow: hasError ? '0 1px 4px rgba(239,68,68,0.2)' : '0 1px 2px rgba(30,41,59,0.04)',
+    fontSize: 16,
+    padding: '14px 16px'
   });
 
   // 3. handleItemChange, handleAddItem, handleRemoveItem fonksiyonlarını ekle:
@@ -2080,6 +2238,57 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
       return { ...prev, items: newItems };
     });
   };
+
+  // State'ler
+  const [allExtraFields, setAllExtraFields] = useState([]);
+  const [extraMaterialRows, setExtraMaterialRows] = useState([{ id: 1, data: {} }]);
+  
+
+  
+  // Malzeme satırı ekleme fonksiyonu
+  const handleAddMaterialRow = () => {
+    const newId = Math.max(...extraMaterialRows.map(row => row.id), 0) + 1;
+    setExtraMaterialRows(prev => [...prev, { id: newId, data: {} }]);
+  };
+
+  // Malzeme satırı silme fonksiyonu
+  const handleRemoveMaterialRow = (rowId) => {
+    if (extraMaterialRows.length > 1) {
+      setExtraMaterialRows(prev => prev.filter(row => row.id !== rowId));
+    }
+  };
+
+  // Malzeme satırı veri güncelleme fonksiyonu
+  const handleMaterialRowChange = (rowId, field, value) => {
+    setExtraMaterialRows(prev => prev.map(row => 
+      row.id === rowId 
+        ? { ...row, data: { ...row.data, [field]: value } }
+        : row
+    ));
+  };
+  
+  // allExtraFields'i güncelle - Artık tek sayfa kullanıyoruz
+  useEffect(() => {
+    // Dinamik özellikleri ekle
+    const newFields = [
+      // Temel alanlar
+      { key: 'orjMalz', label: { tr: 'Orj. Malz.', en: 'Orig. Mat.' }, type: 'text' },
+      { key: 'islem', label: { tr: 'İlave Şartlar / Isıl İşlem', en: 'Additional Conditions / Heat Treatment' }, type: 'text' },
+      { key: 'alternatif', label: { tr: 'Alternatif Malzeme', en: 'Alternative Material' }, type: 'text' },
+      { key: 'oneri', label: { tr: 'Önerilen Malzemedeki Ek Şartlar', en: 'Additional Conditions in Recommended Material' }, type: 'text' },
+      // Dinamik özellikler (çekme tipinden önce)
+      ...dynamicProperties.map((prop, idx) => ({
+        key: `dynamic_${prop.id || idx}`,
+        label: { tr: prop.measureName, en: prop.measureName },
+        type: 'text',
+        isDynamic: true,
+        value: prop.value,
+        idx,
+        id: prop.id
+      }))
+    ];
+    setAllExtraFields(newFields);
+  }, [dynamicProperties]);
 
   return (
     <div className={styles.customerManagement}>
@@ -2422,227 +2631,288 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
       {/* 2. Ek malzeme bilgileri grid'i artık modal olarak gösterilecek */}
       {showExtraFieldsModal && (
-        <Modal open={showExtraFieldsModal} onClose={()=>setShowExtraFieldsModal(false)} title={language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'} width={900} zIndex={6000}>
-          <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, height: '100%', padding: '12px 24px 0 24px', background: '#f6faff', scrollbarWidth: 'thin', scrollbarColor: '#3b82f6 #e0e7ef' }}>
+        <Modal open={showExtraFieldsModal} onClose={()=>setShowExtraFieldsModal(false)} title={language === 'tr' ? 'Ek Malzeme Bilgileri' : 'Extra Material Info'} width={1200} zIndex={6000}>
+          <div style={{ 
+            flex: 1, 
+            overflowY: 'auto', 
+            minHeight: 0, 
+            height: '100%', 
+            padding: '12px 24px 0 24px', 
+            background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', 
+            scrollbarWidth: 'thin', 
+            scrollbarColor: '#3b82f6 #e0e7ef' 
+          }}>
             <div 
               style={{ 
-                marginTop: 6, 
-                background: 'linear-gradient(120deg,#f8fafc 60%,#e0e7ef 100%)', 
+                marginTop: 4, 
+                background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)', 
                 borderRadius: 16, 
-                padding: '24px 24px 20px 24px', 
+                padding: '20px 24px 16px 24px', 
                 width: '100%', 
-                boxShadow: '0 4px 24px rgba(30,41,59,0.08)',
-                border: '1.5px solid #e0e7ef',
+                boxShadow: '0 8px 32px rgba(30,41,59,0.12), 0 2px 8px rgba(30,41,59,0.08)',
+                border: '1px solid rgba(226,232,240,0.8)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 14,
+                gap: 16,
                 alignItems: 'stretch',
-                minWidth: 0
+                minWidth: 0,
+                backdropFilter: 'blur(10px)'
               }}
             >
-              {/* Responsive grid for current page */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                  gap: 20,
-                  minWidth: 320,
-                  maxWidth: '100%',
-                }}
-              >
-              {/* Sayfa 1: İlk 4 input */}
-              {extraFieldsPage === 1 && (
-                <>
-                  {/* Dört alanı tek bir card/kutu içinde, en üste ve geniş şekilde göster */}
-                  <div style={{
-                    background: '#f6faff',
-                    borderRadius: 16,
-                    padding: '24px 24px',
-                    marginBottom: 18,
-                    boxShadow: '0 2px 10px rgba(30,41,59,0.06)',
-                    border: '2px solid #dbeafe',
-                    width: '100%',
-                    maxWidth: '100%',
-                    gridColumn: '1 / -1',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 20,
-                  }}>
-                    {/* Orj. Malz. */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[0].label[language]}</label>
-                      <input
-                        type="text"
-                        value={extraFieldsDraft.orjMalz || ''}
-                        disabled={!extraFieldsEditMode}
-                        placeholder={language === 'tr' ? 'Orijinal malzeme türünü giriniz' : 'Enter original material type'}
-                        onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, orjMalz: e.target.value }))}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
-                      />
-                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Siparişte istenen orijinal malzeme türünü giriniz.' : 'Enter the original material type requested in the order.'}</span>
-                    </div>
-                    {/* İlave Şartlar / Isıl İşlem */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[1].label[language]}</label>
-                      <input
-                        type="text"
-                        value={extraFieldsDraft.islem || ''}
-                        disabled={!extraFieldsEditMode}
-                        placeholder={language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem' : 'Special conditions or heat treatment'}
-                        onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, islem: e.target.value }))}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
-                      />
-                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem gereksinimlerini belirtiniz.' : 'Specify special conditions or heat treatment requirements for the material.'}</span>
-                    </div>
-                    {/* Alternatif Malzeme */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[2].label[language]}</label>
-                      <input
-                        type="text"
-                        value={extraFieldsDraft.alternatif || ''}
-                        disabled={!extraFieldsEditMode}
-                        placeholder={language === 'tr' ? 'Varsa önerilen alternatif malzeme' : 'Recommended alternative material (if any)'}
-                        onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, alternatif: e.target.value }))}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
-                      />
-                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Varsa önerilen alternatif malzeme türünü giriniz.' : 'Enter the recommended alternative material type, if any.'}</span>
-                    </div>
-                    {/* Önerilen Malzemedeki Ek Şartlar */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label style={{ fontWeight: 600, color: '#334155', fontSize: 14 }}>{extraFieldColumns[3].label[language]}</label>
-                      <input
-                        type="text"
-                        value={extraFieldsDraft.oneri || ''}
-                        disabled={!extraFieldsEditMode || !(extraFieldsDraft.alternatif && extraFieldsDraft.alternatif.trim())}
-                        placeholder={language === 'tr' ? 'Alternatif malzeme için ek şartlar' : 'Additional conditions for alternative material'}
-                        onChange={e => extraFieldsEditMode && setExtraFieldsDraft(prev => ({ ...prev, oneri: e.target.value }))}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 14, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', width: '100%' }}
-                      />
-                      <span style={{ color: '#64748b', fontSize: 12 }}>{language === 'tr' ? 'Alternatif malzeme için ek şartları belirtiniz.' : 'Specify additional conditions for the alternative material.'}</span>
-                    </div>
-                  </div>
-                </>
-              )}
-              
-              {/* Sayfa 2: Property özellikleri ve Kesit Tipi */}
-              {extraFieldsPage === 2 && (
-                <>
+              {/* Header Section */}
+              <div style={{ 
+                textAlign: 'center', 
+                marginBottom: 4,
+                padding: '0 0 12px 0',
+                borderBottom: '2px solid #e2e8f0'
+              }}>
+                <h3 style={{ 
+                  margin: 0, 
+                  fontSize: 20, 
+                  fontWeight: 800, 
+                  color: '#1e293b',
+                  letterSpacing: '-0.025em'
+                }}>
+                  {language === 'tr' ? 'Malzeme Özellikleri' : 'Material Properties'}
+                </h3>
+                <p style={{ 
+                  margin: '4px 0 0 0', 
+                  fontSize: 13, 
+                  color: '#64748b',
+                  fontWeight: 500
+                }}>
+                  {language === 'tr' ? 'Kesit tipini seçin ve özelliklerini yönetin' : 'Select section type and manage its properties'}
+                </p>
+              </div>
+
+              {/* Kesit Tipi ve Property Add - Tablonun üstünde */}
+              <div style={{ 
+                marginBottom: 20,
+                background: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
+                borderRadius: 12,
+                padding: '16px 20px',
+                border: '1px solid #e2e8f0',
+                boxShadow: '0 2px 8px rgba(30,41,59,0.06)'
+              }}>
+                <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start' }}>
                   {/* Kesit Tipi */}
-                  <div style={{ marginBottom: 24, gridColumn: '1 / -1' }}>
-                    <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ 
+                      fontWeight: 700, 
+                      color: '#1e293b', 
+                      fontSize: 16, 
+                      marginBottom: 12, 
+                      letterSpacing: 0.2,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8
+                    }}>
+                      <div style={{
+                        width: 4,
+                        height: 20,
+                        background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                        borderRadius: 2
+                      }}></div>
                       {language === 'tr' ? 'Kesit Tipi' : 'Section Type'}
                     </label>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1 }}>
                       <select
                         value={selectedGridMaterialTypeId}
-                        onChange={e => setSelectedGridMaterialTypeId(e.target.value)}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                        onChange={async e => {
+                          const newMaterialTypeId = e.target.value;
+                          setSelectedGridMaterialTypeId(newMaterialTypeId);
+                          
+                          // Kesit tipi seçildiğinde dinamik özellikleri yükle
+                          if (newMaterialTypeId) {
+                            try {
+                              const res = await axios.get(`/api/material-properties/${newMaterialTypeId}`);
+                              const properties = res.data || [];
+                              setDynamicProperties(properties);
+                              
+                              // Dinamik özellikleri allExtraFields'e ekle (çekme tipinden önce)
+                              const newDynamicFields = properties.map((prop, index) => ({
+                                key: `dynamic_${prop.id}`,
+                                label: { tr: prop.measureName, en: prop.measureName },
+                                type: 'text',
+                                isDynamic: true,
+                                idx: index,
+                                id: prop.id
+                              }));
+                              
+                              // Mevcut dinamik alanları kaldır ve yenilerini ekle
+                              setAllExtraFields(prev => {
+                                const withoutDynamic = prev.filter(col => !col.isDynamic);
+                                return [...withoutDynamic, ...newDynamicFields];
+                              });
+                            } catch (error) {
+                              console.error('Error loading material properties:', error);
+                            }
+                          } else {
+                            // Kesit tipi seçilmediğinde dinamik alanları temizle
+                            setDynamicProperties([]);
+                            setAllExtraFields(prev => prev.filter(col => !col.isDynamic));
+                          }
+                        }}
+                        style={{ 
+                          borderRadius: 12, 
+                          border: '2px solid #e2e8f0', 
+                          padding: '12px 16px', 
+                          fontSize: 15, 
+                          background:'#ffffff', 
+                          color:'#1e293b', 
+                          outline:'none', 
+                          transition:'all 0.3s ease', 
+                          boxShadow:'0 2px 4px rgba(30,41,59,0.04)',
+                          minWidth: 200,
+                          cursor: 'pointer'
+                        }}
+                        onFocus={(e) => e.target.style.borderColor = '#3b82f6'}
+                        onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
                       >
-                        <option value="">{language === 'tr' ? 'Seçiniz' : 'Select'}</option>
+                        <option value="">{language === 'tr' ? 'Kesit tipini seçiniz...' : 'Select section type...'}</option>
                         {materialTypes.map(mt => (
                           <option key={mt.Id} value={mt.Id}>{mt.Name}</option>
                         ))}
                       </select>
-                      <button type="button" onClick={() => setShowAddMaterialType(v => !v)} disabled={!extraFieldsEditMode} style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 12px', fontWeight: 700, fontSize: 16, cursor: extraFieldsEditMode ? 'pointer' : 'not-allowed' }}>
+                      <button 
+                        type="button" 
+                        onClick={() => setShowAddMaterialType(v => !v)} 
+                        disabled={!extraFieldsEditMode} 
+                        style={{ 
+                          background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', 
+                          color: '#fff', 
+                          border: 'none', 
+                          borderRadius: 12, 
+                          padding: '12px 16px', 
+                          fontWeight: 700, 
+                          fontSize: 16, 
+                          cursor: extraFieldsEditMode ? 'pointer' : 'not-allowed',
+                          transition: 'all 0.3s ease',
+                          boxShadow: '0 2px 8px rgba(59,130,246,0.3)',
+                          minWidth: 48,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                        onMouseEnter={(e) => extraFieldsEditMode && (e.target.style.transform = 'translateY(-2px)', e.target.style.boxShadow = '0 4px 12px rgba(59,130,246,0.4)')}
+                        onMouseLeave={(e) => extraFieldsEditMode && (e.target.style.transform = 'translateY(0)', e.target.style.boxShadow = '0 2px 8px rgba(59,130,246,0.3)')}
+                      >
                         +
                       </button>
+                      </div>
                       {showAddMaterialType && (
-                        <>
+                        <div style={{
+                          display: 'flex',
+                          gap: 8,
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          marginTop: 12,
+                          padding: '16px',
+                          background: '#ffffff',
+                          borderRadius: 12,
+                          border: '1px solid #e2e8f0',
+                          boxShadow: '0 2px 8px rgba(30,41,59,0.08)'
+                        }}>
                           <input
                             type="text"
                             value={newMaterialTypeName}
                             onChange={e => setNewMaterialTypeName(e.target.value)}
                             placeholder={language === 'tr' ? 'Yeni madde cinsi...' : 'New material type...'}
-                            style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '8px 12px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', minWidth: 180, flex: 1, marginTop: 8 }}
+                            style={{ 
+                              borderRadius: 8, 
+                              border: '1px solid #d1d5db', 
+                              padding: '10px 14px', 
+                              fontSize: 15, 
+                              background:'#ffffff', 
+                              color:'#1e293b', 
+                              outline:'none', 
+                              minWidth: 200, 
+                              flex: 1,
+                              transition: 'border 0.3s ease'
+                            }}
+                            onFocus={(e) => e.target.style.borderColor = '#3b82f6'}
+                            onBlur={(e) => e.target.style.borderColor = '#d1d5db'}
                           />
-                          <button type="button" onClick={handleAddMaterialType} style={{ background: '#22c55e', color: '#fff', minWidth: 80, padding: '8px 18px', fontWeight: 700, fontSize: 15, marginLeft: 4, marginTop: 8 }}>
+                          <button 
+                            type="button" 
+                            onClick={handleAddMaterialType} 
+                            style={{ 
+                              background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', 
+                              color: '#fff', 
+                              minWidth: 80, 
+                              padding: '10px 18px', 
+                              fontWeight: 700, 
+                              fontSize: 15, 
+                              border: 'none',
+                              borderRadius: 8,
+                              cursor: 'pointer',
+                              transition: 'all 0.3s ease',
+                              boxShadow: '0 2px 8px rgba(34,197,94,0.3)'
+                            }}
+                            onMouseEnter={(e) => {
+                              e.target.style.transform = 'translateY(-1px)';
+                              e.target.style.boxShadow = '0 4px 12px rgba(34,197,94,0.4)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.target.style.transform = 'translateY(0)';
+                              e.target.style.boxShadow = '0 2px 8px rgba(34,197,94,0.3)';
+                            }}
+                          >
                             {language === 'tr' ? 'Ekle' : 'Add'}
                           </button>
-                        </>
+                        </div>
                       )}
                     </div>
                   </div>
-                </>
-              )}
-              {/* --- Bitiş: MaterialType seçimi ve yeni ekleme --- */}
-              {allExtraFields.map(col => {
-                if (col.isDynamic) {
-                  // Dinamik property kartı
-                  return (
-                    <div
-                      key={col.key}
-                      style={{
-                        background: '#fff',
-                        borderRadius: 16,
-                        boxShadow: extraFieldsEditMode ? '0 4px 24px rgba(37,99,235,0.13)' : '0 2px 10px rgba(30,41,59,0.07)',
-                        padding: '22px 18px 18px 18px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 10,
-                        border: extraFieldsEditMode ? '2px solid #2563eb' : '2px solid #e0e7ef',
-                        transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
-                        transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
-                        minWidth: 0,
-                      }}
-                    >
-                      <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
-                        {col.label[language]}
-                      </label>
-                      <input
-                        type={col.type === 'number' ? 'number' : 'text'}
-                        value={dynamicProperties[col.idx]?.value || ''}
-                        disabled={!extraFieldsEditMode}
-                        placeholder={col.label[language]}
-                        onChange={e => {
-                          if (!extraFieldsEditMode) return;
-                          setExtraFieldsDraft(prev => ({ ...prev, [col.key]: e.target.value }));
-                          setDynamicProperties(props => props.map((p, i) => i === col.idx ? { ...p, value: e.target.value } : p));
-                        }}
-                        style={{
-                          borderRadius: 10,
-                          border: extraFieldsEditMode ? '2px solid #2563eb' : '1.5px solid #d1d5db',
-                          padding: '14px 16px',
-                          fontSize: 16,
-                          background: extraFieldsEditMode ? '#e0e7ef' : '#f3f4f6',
-                          color: '#1e293b',
-                          outline: 'none',
-                          fontWeight: 600,
-                        }}
-                      />
-                    </div>
-                  );
-                }
-                if (col.isAddDynamic) {
-                  // Son eklenen dinamik property'sinin adı (varsa)
-                  const lastDynamicName = dynamicProperties.length > 0 ? dynamicProperties[dynamicProperties.length - 1].name || dynamicProperties[dynamicProperties.length - 1].measureName : '';
-                  return (
-                    <div
-                      key={col.key}
-                      style={{
-                        background: '#f1f5f9',
-                        borderRadius: 16,
-                        boxShadow: '0 2px 10px rgba(30,41,59,0.07)',
-                        padding: '22px 18px 18px 18px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 10,
-                        border: '2px dashed #2563eb',
-                        minWidth: 0,
-                        alignItems: 'stretch',
-                      }}
-                    >
-                      <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
-                        {language === 'tr' ? 'Özellik adı' : 'Property name'}
-                      </label>
+
+                  {/* Property Add - Kesit Tipi'nin yanında */}
+                  <div style={{ flex: 1 }}>
+                    <label style={{ 
+                      fontWeight: 700, 
+                      color: '#1e293b', 
+                      fontSize: 16, 
+                      marginBottom: 12, 
+                      letterSpacing: 0.2,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8
+                    }}>
+                      {language === 'tr' ? 'Yeni Özellik Ekle' : 'Add New Property'}
+                    </label>
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1 }}>
                       <input
                         type="text"
                         value={newPropertyName}
                         onChange={e => setNewPropertyName(e.target.value)}
                         placeholder={language === 'tr' ? 'Özellik adı...' : 'Property name...'}
-                        style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#fff', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)' }}
+                        style={{ 
+                          borderRadius: 12, 
+                          border: '2px solid #e2e8f0', 
+                          padding: '12px 16px', 
+                          fontSize: 15, 
+                          background:'#ffffff', 
+                          color:'#1e293b', 
+                          outline:'none', 
+                          transition:'all 0.3s ease', 
+                          boxShadow:'0 2px 4px rgba(30,41,59,0.04)', 
+                          flex: 1, 
+                          minWidth: 200 
+                        }}
+                        onFocus={(e) => e.target.style.borderColor = '#3b82f6'}
+                        onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
                         onKeyDown={async e => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
+                            if (!selectedGridMaterialTypeId) {
+                              toast.error(language === 'tr' ? 'Kesit tipi seçilmeden özellik girilemez!' : 'Cannot add property without selecting section type!', {
+                                position: 'top-right',
+                                autoClose: 3000,
+                                theme: 'colored',
+                              });
+                              return;
+                            }
                             if (newPropertyName.trim() && selectedGridMaterialTypeId) {
                               await axios.post('/api/material-properties', {
                                 materialTypeId: selectedGridMaterialTypeId,
@@ -2658,6 +2928,14 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       <button
                         type="button"
                         onClick={async () => {
+                          if (!selectedGridMaterialTypeId) {
+                            toast.error(language === 'tr' ? 'Kesit tipi seçilmeden özellik girilemez!' : 'Cannot add property without selecting section type!', {
+                              position: 'top-right',
+                              autoClose: 3000,
+                              theme: 'colored',
+                            });
+                            return;
+                          }
                           if (newPropertyName.trim() && selectedGridMaterialTypeId) {
                             await axios.post('/api/material-properties', {
                               materialTypeId: selectedGridMaterialTypeId,
@@ -2668,203 +2946,496 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                             setNewPropertyName('');
                           }
                         }}
-                        style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 0', fontWeight: 700, fontSize: 15, cursor: 'pointer', marginTop: 6 }}
+                        style={{ 
+                          background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', 
+                          color: '#fff', 
+                          border: 'none', 
+                          borderRadius: 12, 
+                          padding: '12px 20px', 
+                          fontWeight: 700, 
+                          fontSize: 15, 
+                          cursor: 'pointer',
+                          transition: 'all 0.3s ease',
+                          boxShadow: '0 2px 8px rgba(59,130,246,0.3)',
+                          minWidth: 100
+                        }}
+                        onMouseEnter={(e) => {
+                          e.target.style.transform = 'translateY(-2px)';
+                          e.target.style.boxShadow = '0 4px 12px rgba(59,130,246,0.4)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.target.style.transform = 'translateY(0)';
+                          e.target.style.boxShadow = '0 2px 8px rgba(59,130,246,0.3)';
+                        }}
                       >
                         {language === 'tr' ? 'Ekle' : 'Add'}
                       </button>
+                      </div>
                     </div>
-                  );
-                }
-                // Sabit kartlar: Orj. Malz., İlave Şartlar / Isıl İşlem, Alternatif Malzeme, Önerilen Malzemedeki Ek Şartlar kartlarını render etme
-                if (["orjMalz","islem","alternatif","oneri"].includes(col.key)) {
-                  return null;
-                }
-                // Diğer sabit kartlar (ör: kesit, çekme tipi, vs.)
-                  // --- MaterialType özel kontrolü ---
-                const selectedMaterialType = materialTypes.find(mt => String(mt.Id) === String(selectedGridMaterialTypeId));
-                const specialTypes = ['yuvarlak', 'kare', 'lama', 'boru'];
-                if (
-                  selectedMaterialType &&
-                  specialTypes.some(type => selectedMaterialType.Name?.toLowerCase() === type)
-                ) {
-                  const selectedTypeKey = specialTypes.find(type => selectedMaterialType.Name?.toLowerCase() === type);
-                  if (specialTypes.includes(col.key) && col.key !== selectedTypeKey) return null;
-                  if (col.key === 'yeniMadde') return null;
-                } else if (
-                  selectedMaterialType &&
-                  !specialTypes.some(type => selectedMaterialType.Name?.toLowerCase() === type)
-                ) {
-                  if (specialTypes.includes(col.key)) return null;
-                } else {
-                  if (col.key === 'yeniMadde') return null;
-                }
-                // --- Son: MaterialType özel kontrolü ---
+                  </div>
+                </div>
+              </div>
 
-                  // Sabit kart render
-                return (
-                  <div
-                    key={col.key}
-                    style={{
-                      background: '#fff',
-                      borderRadius: 16,
-                      boxShadow: extraFieldsEditMode ? '0 4px 24px rgba(37,99,235,0.13)' : '0 2px 10px rgba(30,41,59,0.07)',
-                      padding: '22px 18px 18px 18px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 10,
-                      border: extraFieldsEditMode ? '2px solid #2563eb' : '2px solid #e0e7ef',
-                      transition: 'border 0.2s, box-shadow 0.2s, transform 0.2s',
-                      transform: extraFieldsEditMode ? 'scale(1.03)' : 'scale(1)',
-                      minWidth: 0,
-                      position: 'relative',
-                      cursor: extraFieldsEditMode ? 'move' : 'default',
-                    }}
-                    draggable={extraFieldsEditMode}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/plain', col.key);
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const draggedKey = e.dataTransfer.getData('text/plain');
-                      if (draggedKey !== col.key) {
-                        // Kartları yeniden sırala
-                        const currentIndex = allExtraFields.findIndex(field => field.key === col.key);
-                        const draggedIndex = allExtraFields.findIndex(field => field.key === draggedKey);
-                        
-                        if (currentIndex !== -1 && draggedIndex !== -1) {
-                          const newFields = [...allExtraFields];
-                          const [draggedItem] = newFields.splice(draggedIndex, 1);
-                          newFields.splice(currentIndex, 0, draggedItem);
-                          
-                          // allExtraFields'i güncelle (bu sadece görsel sıralama için)
-                          // Gerçek veri sıralaması için backend'e kaydetme gerekebilir
-                        }
-                      }
-                    }}
-                  >
-                    <label style={{ fontWeight: 700, color: '#2563eb', fontSize: 16, marginBottom: 2, letterSpacing: 0.2 }}>
-                      {col.label[language]}
-                    </label>
+                             {/* Yatay scroll'lu tablo */}
+               <div style={{
+                      background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                 borderRadius: 16,
+                 border: '1px solid #e2e8f0',
+                 overflowX: 'auto',
+                 boxShadow: '0 4px 16px rgba(30,41,59,0.08), 0 2px 4px rgba(30,41,59,0.06)',
+                 maxWidth: '100%',
+                 paddingBottom: 20,
+                 position: 'relative'
+               }}>
+                 {/* Tablo Başlığı */}
+                 <div style={{
+                   padding: '12px 20px 12px 20px',
+                   borderBottom: '2px solid #e2e8f0',
+                   background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+                   borderTopLeftRadius: 16,
+                   borderTopRightRadius: 16
+                 }}>
+                   <h4 style={{
+                     margin: 0,
+                     fontSize: 16,
+                     fontWeight: 700,
+                     color: '#1e293b',
+                     display: 'flex',
+                     alignItems: 'center',
+                     gap: 8
+                   }}>
+                     {language === 'tr' ? 'Malzeme Özellikleri Tablosu' : 'Material Properties Table'}
+                   </h4>
+                   <p style={{
+                     margin: '2px 0 0 0',
+                     fontSize: 12,
+                     color: '#64748b',
+                     fontWeight: 500
+                   }}>
+                     {language === 'tr' ? 'Tüm malzeme özelliklerini tek satırda görüntüleyin' : 'View all material properties in a single row'}
+                   </p>
+                 </div>
+                 {extraFieldsEditMode && (
+                   <div style={{
+                     padding: '8px 20px',
+                     background: '#f8fafc',
+                     borderBottom: '1px solid #e2e8f0',
+                     display: 'flex',
+                     justifyContent: 'flex-end'
+                   }}>
+                     <button
+                       onClick={handleAddMaterialRow}
+                       style={{
+                         background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                         color: '#fff',
+                         border: 'none',
+                         borderRadius: 6,
+                         padding: '6px 12px',
+                         fontWeight: 600,
+                         fontSize: 13,
+                         cursor: 'pointer',
+                         display: 'flex',
+                         alignItems: 'center',
+                         gap: 4,
+                         transition: 'all 0.2s ease',
+                         boxShadow: '0 2px 4px rgba(59,130,246,0.2)'
+                       }}
+                       onMouseEnter={(e) => {
+                         e.target.style.transform = 'translateY(-1px)';
+                         e.target.style.boxShadow = '0 4px 8px rgba(59,130,246,0.3)';
+                       }}
+                       onMouseLeave={(e) => {
+                         e.target.style.transform = 'translateY(0)';
+                         e.target.style.boxShadow = '0 2px 4px rgba(59,130,246,0.2)';
+                       }}
+                       title={language === 'tr' ? 'Yeni malzeme satırı ekle' : 'Add new material row'}
+                     >
+                       <FiPlus style={{ fontSize: 14 }} />
+                       {language === 'tr' ? 'Malzeme Ekle' : 'Add Material'}
+                     </button>
+                   </div>
+                 )}
+                 <div style={{
+                   position: 'relative',
+                   overflowX: 'auto',
+                   borderRadius: 16,
+                   border: '1px solid #e2e8f0',
+                   boxShadow: '0 4px 16px rgba(30,41,59,0.08), 0 2px 4px rgba(30,41,59,0.06)'
+                 }}>
+
+                 
+                 <table style={{ 
+                   minWidth: 1000, 
+                   borderCollapse: 'collapse', 
+                   fontSize: 13,
+                   width: '100%'
+                 }}>
+                   <thead>
+                     <tr>
+                       {/* Başlıklar */}
+                       {[
+                         { key: 'orjMalz', label: extraFieldColumns[0].label[language], desc: language === 'tr' ? 'Siparişte istenen orijinal malzeme türünü giriniz.' : 'Enter the original material type requested in the order.' },
+                         { key: 'islem', label: extraFieldColumns[1].label[language], desc: language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem gereksinimlerini belirtiniz.' : 'Specify special conditions or heat treatment requirements for the material.' },
+                         { key: 'alternatif', label: extraFieldColumns[2].label[language], desc: language === 'tr' ? 'Varsa önerilen alternatif malzeme türünü giriniz.' : 'Enter the recommended alternative material type, if any.' },
+                         { key: 'oneri', label: extraFieldColumns[3].label[language], desc: language === 'tr' ? 'Alternatif malzeme için ek şartları belirtiniz.' : 'Specify additional conditions for the alternative material.' },
+                         // Dinamik özellikler (çekme tipinden önce):
+                         ...allExtraFields.filter(col => col.isDynamic).map(col => ({ key: col.key, label: col.label[language], desc: language === 'tr' ? 'Dinamik özellik değeri' : 'Dynamic property value', type: col.type, idx: col.idx })),
+                         { key: 'cekmeTipi', label: language === 'tr' ? 'Çekme Tipi' : 'Draw Type', desc: language === 'tr' ? 'Çekme işlemi tipini belirtiniz' : 'Specify the draw type' },
+                         { key: 'agirlik', label: language === 'tr' ? 'Özel Ağırlık' : 'Specific Weight', desc: language === 'tr' ? 'Malzemenin özel ağırlığını giriniz' : 'Enter the specific weight of the material' },
+                         { key: 'parcaAdet', label: language === 'tr' ? 'Parça Adedi' : 'Piece Qty', desc: language === 'tr' ? 'Parça adedini giriniz' : 'Enter the piece quantity' },
+                         { key: 'toplamMiktar', label: language === 'tr' ? 'Toplam Miktar' : 'Total Qty', desc: language === 'tr' ? 'Toplam miktarı giriniz' : 'Enter the total quantity' },
+                         { key: 'fiyatTL', label: language === 'tr' ? 'Fiyat ₺' : 'Price ₺', desc: language === 'tr' ? 'Fiyatı TL cinsinden giriniz' : 'Enter price in TL' },
+                         { key: 'fiyatEuro', label: language === 'tr' ? 'Fiyat €' : 'Price €', desc: language === 'tr' ? 'Fiyatı Euro cinsinden giriniz' : 'Enter price in Euro' },
+                         { key: 'alisFiyat', label: language === 'tr' ? 'Alış Fiyatı' : 'Purchase Price', desc: language === 'tr' ? 'Alış fiyatını giriniz' : 'Enter purchase price' },
+                         { key: 'teklifLink', label: language === 'tr' ? 'Teklif Linki' : 'Quote Link', desc: language === 'tr' ? 'Teklif linkini giriniz' : 'Enter quote link' },
+                         { key: 'hacim', label: language === 'tr' ? 'Hacim' : 'Volume', desc: language === 'tr' ? 'Hacmi giriniz' : 'Enter volume' },
+                         { key: 'islenmisAgirlik', label: language === 'tr' ? 'İşlenmiş Ağırlık' : 'Proc. Weight', desc: language === 'tr' ? 'İşlenmiş ağırlığı giriniz' : 'Enter processed weight' },
+                         { key: 'talasAgirlik', label: language === 'tr' ? 'Talaş Ağırlığı' : 'Chip Weight', desc: language === 'tr' ? 'Talaş ağırlığını giriniz' : 'Enter chip weight' },
+                         { key: 'hamTutar', label: language === 'tr' ? 'Ham Tutar' : 'Gross Amount', desc: language === 'tr' ? 'Ham tutarı giriniz' : 'Enter gross amount' },
+                         { key: 'netTutar', label: language === 'tr' ? 'Net Tutar' : 'Net Amount', desc: language === 'tr' ? 'Net tutarı giriniz' : 'Enter net amount' },
+                         { key: 'actions', label: language === 'tr' ? 'İşlemler' : 'Actions', desc: '' },
+                         { key: 'addMaterial', label: '', desc: '' }
+                       ].map(col => (
+                         <th key={col.key} style={{
+                           padding: '12px 16px',
+                           textAlign: 'left',
+                           borderBottom: '2px solid #e2e8f0',
+                           fontWeight: 700,
+                           color: '#1e293b',
+                           fontSize: 12,
+                           minWidth: 140,
+                           background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+                           position: 'sticky',
+                           top: 0,
+                           zIndex: 10,
+                           boxShadow: '0 2px 4px rgba(30,41,59,0.04)'
+                         }}>{col.label}</th>
+                       ))}
+                     </tr>
+                   </thead>
+                   <tbody>
+                     {extraMaterialRows.map((row, rowIndex) => (
+                       <tr key={row.id}>
+                       {/* Inputlar */}
+                       {[
+                         'orjMalz', 'islem', 'alternatif', 'oneri',
+                         // Dinamik özellikler (çekme tipinden önce):
+                         ...allExtraFields.filter(col => col.isDynamic).map(col => col.key),
+                         'cekmeTipi', 'agirlik', 'parcaAdet', 'toplamMiktar', 'fiyatTL', 'fiyatEuro', 'alisFiyat', 'teklifLink', 'hacim', 'islenmisAgirlik', 'talasAgirlik', 'hamTutar', 'netTutar'
+                       ].map((key, i) => {
+                         // Dinamik mi?
+                         const dynCol = allExtraFields.find(col => col.key === key && col.isDynamic);
+                         if (dynCol) {
+                           return (
+                             <td key={key} style={{ 
+                               padding: '12px 16px', 
+                               borderBottom: '1px solid #e5e7eb', 
+                               background: '#ffffff',
+                               transition: 'background 0.3s ease',
+                               verticalAlign: 'top'
+                             }}
+                             onMouseEnter={(e) => e.target.style.background = '#f8fafc'}
+                             onMouseLeave={(e) => e.target.style.background = '#ffffff'}
+                             >
                     <input
-                      type={col.type === 'number' ? 'number' : 'text'}
-                      value={extraFieldsDraft[col.key] || ''}
+                                 type={dynCol.type === 'number' ? 'number' : 'text'}
+                                 value={dynamicProperties[dynCol.idx]?.value || ''}
                       disabled={!extraFieldsEditMode}
-                      placeholder={col.label[language]}
+                                 placeholder={dynCol.label[language]}
                       onChange={e => {
                         if (!extraFieldsEditMode) return;
-                        if (col.key === 'fiyatTL') {
-                          // Price ₺ değiştiğinde Price € otomatik hesapla
-                          const priceTL = parseFloat(e.target.value.replace(',', '.'));
-                          const euroRate = parseFloat(currentEuroRate || '');
-                          let fiyatEuro = '';
-                          if (!isNaN(priceTL) && !isNaN(euroRate) && euroRate > 0) {
-                            fiyatEuro = (priceTL / euroRate).toFixed(2);
-                          }
-                          setExtraFieldsDraft(prev => ({ ...prev, fiyatTL: e.target.value, fiyatEuro }));
-                        } else {
-                          setExtraFieldsDraft(prev => ({ ...prev, [col.key]: e.target.value }));
-                        }
-                      }}
-                      style={{
-                        borderRadius: 10,
-                        border: extraFieldsEditMode ? '2px solid #2563eb' : '1.5px solid #d1d5db',
-                        padding: '14px 16px',
-                        fontSize: 16,
-                        background: extraFieldsEditMode ? '#e0e7ef' : '#f3f4f6',
-                        color: '#1e293b',
-                        outline: 'none',
-                        fontWeight: 600,
-                      }}
-                    />
-                  </div>
+                                   setExtraFieldsDraft(prev => ({ ...prev, [key]: e.target.value }));
+                                   setDynamicProperties(props => props.map((p, idx) => idx === dynCol.idx ? { ...p, value: e.target.value } : p));
+                                 }}
+                                 style={{ 
+                                   width: '100%', 
+                                   height: '32px',
+                                   borderRadius: 8, 
+                                   border: '1px solid #d1d5db', 
+                                   padding: '8px 10px', 
+                                   fontSize: 12, 
+                                   background: extraFieldsEditMode ? '#ffffff' : '#f3f4f6', 
+                                   color: '#374151', 
+                                   outline: 'none', 
+                                   transition: 'all 0.3s ease',
+                                   boxShadow: '0 1px 3px rgba(30,41,59,0.04)'
+                                 }}
+                                 onFocus={(e) => extraFieldsEditMode && (e.target.style.borderColor = '#3b82f6', e.target.style.boxShadow = '0 0 0 3px rgba(59,130,246,0.1)')}
+                                 onBlur={(e) => e.target.style.borderColor = '#d1d5db'}
+                               />
+                               <div style={{ 
+                                 color: '#6b7280', 
+                                 fontSize: 11, 
+                                 marginTop: 4,
+                                 fontWeight: 500,
+                                 lineHeight: 1.3
+                               }}>{language === 'tr' ? `${dynCol.label[language]} bilgisini giriniz` : `Enter ${dynCol.label[language]} information`}</div>
+                             </td>
+                           );
+                         }
+                         // Sabit alanlar
+                         const colMeta = [
+                           { key: 'orjMalz', desc: language === 'tr' ? 'Siparişte istenen orijinal malzeme türünü giriniz.' : 'Enter the original material type requested in the order.' },
+                           { key: 'islem', desc: language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem gereksinimlerini belirtiniz.' : 'Specify special conditions or heat treatment requirements for the material.' },
+                           { key: 'alternatif', desc: language === 'tr' ? 'Varsa önerilen alternatif malzeme türünü giriniz.' : 'Enter the recommended alternative material type, if any.' },
+                           { key: 'oneri', desc: language === 'tr' ? 'Alternatif malzeme için ek şartları belirtiniz.' : 'Specify additional conditions for the alternative material.' },
+                           { key: 'cekmeTipi', desc: language === 'tr' ? 'Çekme işlemi tipini belirtiniz' : 'Specify the draw type' },
+                           { key: 'agirlik', desc: language === 'tr' ? 'Malzemenin özel ağırlığını giriniz' : 'Enter the specific weight of the material' },
+                           { key: 'parcaAdet', desc: language === 'tr' ? 'Parça adedini giriniz' : 'Enter the piece quantity' },
+                           { key: 'toplamMiktar', desc: language === 'tr' ? 'Toplam miktarı giriniz' : 'Enter the total quantity' },
+                           { key: 'fiyatTL', desc: language === 'tr' ? 'Fiyatı TL cinsinden giriniz' : 'Enter price in TL' },
+                           { key: 'fiyatEuro', desc: language === 'tr' ? 'Fiyatı Euro cinsinden giriniz' : 'Enter price in Euro' },
+                           { key: 'alisFiyat', desc: language === 'tr' ? 'Alış fiyatını giriniz' : 'Enter purchase price' },
+                           { key: 'teklifLink', desc: language === 'tr' ? 'Teklif linkini giriniz' : 'Enter quote link' },
+                           { key: 'hacim', desc: language === 'tr' ? 'Hacmi giriniz' : 'Enter volume' },
+                           { key: 'islenmisAgirlik', desc: language === 'tr' ? 'İşlenmiş ağırlığı giriniz' : 'Enter processed weight' },
+                           { key: 'talasAgirlik', desc: language === 'tr' ? 'Talaş ağırlığını giriniz' : 'Enter chip weight' },
+                           { key: 'hamTutar', desc: language === 'tr' ? 'Ham tutarı giriniz' : 'Enter gross amount' },
+                           { key: 'netTutar', desc: language === 'tr' ? 'Net tutarı giriniz' : 'Enter net amount' }
+                         ].find(c => c.key === key);
+                         return (
+                           <td key={key} style={{ 
+                             padding: '12px 16px', 
+                             borderBottom: '1px solid #e5e7eb', 
+                             background: '#ffffff',
+                             transition: 'background 0.3s ease',
+                             verticalAlign: 'top'
+                           }}
+                           onMouseEnter={(e) => e.target.style.background = '#f8fafc'}
+                           onMouseLeave={(e) => e.target.style.background = '#ffffff'}
+                           >
+                             <input
+                               type={['agirlik','parcaAdet','toplamMiktar','fiyatTL','fiyatEuro','alisFiyat','hacim','islenmisAgirlik','talasAgirlik','hamTutar','netTutar'].includes(key) ? 'number' : 'text'}
+                               value={extraFieldsDraft[key] || ''}
+                               disabled={!extraFieldsEditMode || (key === 'oneri' && !(extraFieldsDraft.alternatif && extraFieldsDraft.alternatif.trim())) || key === 'fiyatEuro'}
+                               placeholder={key === 'orjMalz' ? (language === 'tr' ? 'Orijinal malzeme türünü giriniz' : 'Enter original material type') : ''}
+                               onChange={e => {
+                                 if (!extraFieldsEditMode) return;
+                                 const value = e.target.value;
+                                 setExtraFieldsDraft(prev => ({ ...prev, [key]: value }));
+                               }}
+                               onBlur={async (e) => {
+                                 // Reset border color
+                                 e.target.style.borderColor = '#d1d5db';
+                                 
+                                 if (!extraFieldsEditMode) return;
+                                 const value = e.target.value;
+                                 
+                                 // Auto-convert TL to Euro when fiyatTL is entered and user finishes typing
+                                 if (key === 'fiyatTL' && value && !isNaN(parseFloat(value))) {
+                                   try {
+                                     const rates = await fetchTCMBRates();
+                                                                            if (rates.EUR && rates.EUR !== '') {
+                                         const tlAmount = parseFloat(value);
+                                         const euroRate = parseFloat(rates.EUR);
+                                         const euroAmount = (tlAmount / euroRate).toFixed(2);
+                                         setExtraFieldsDraft(prev => ({ ...prev, fiyatEuro: euroAmount }));
+                                       
+                                       // Show notification with Euro value
+                                       toast.success(language === 'tr' ? `Euro değeri: ${euroAmount}€` : `Euro value: ${euroAmount}€`, {
+                                         position: 'top-right',
+                                         autoClose: 2000,
+                                         theme: 'colored',
+                                       });
+                                     }
+                                   } catch (error) {
+                                     console.error('Currency conversion failed:', error);
+                                     toast.error(language === 'tr' ? 'Döviz kuru alınamadı!' : 'Failed to fetch exchange rate!', {
+                                       position: 'top-right',
+                                       autoClose: 3000,
+                                       theme: 'colored',
+                                     });
+                                   }
+                                 }
+                               }}
+                               style={{ 
+                                 width: '100%', 
+                                 height: '32px',
+                                 borderRadius: 8, 
+                                 border: '1px solid #d1d5db', 
+                                 padding: '8px 10px', 
+                                 fontSize: 12, 
+                                 background: extraFieldsEditMode ? '#ffffff' : '#f3f4f6', 
+                                 color: '#374151', 
+                                 outline: 'none', 
+                                 transition: 'all 0.3s ease',
+                                 boxShadow: '0 1px 3px rgba(30,41,59,0.04)'
+                               }}
+                               onFocus={(e) => extraFieldsEditMode && (e.target.style.borderColor = '#3b82f6', e.target.style.boxShadow = '0 0 0 3px rgba(59,130,246,0.1)')}
+                             />
+                             <div style={{ 
+                               color: '#6b7280', 
+                               fontSize: 11, 
+                               marginTop: 4,
+                               fontWeight: 500,
+                               lineHeight: 1.3
+                             }}>{colMeta?.desc}</div>
+                           </td>
                 );
               })}
-            </div>
-            {/* Stepper navigation */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 32 }}>
-              <button
-                onClick={() => setExtraFieldsPage(1)}
-                disabled={extraFieldsPage === 1}
-                style={{
-                  background: extraFieldsPage === 1 ? '#dbeafe' : '#2563eb',
-                  color: extraFieldsPage === 1 ? '#64748b' : '#fff',
-                  fontWeight: 700,
-                  fontSize: 16,
-                  padding: '10px 32px',
-                  borderRadius: 10,
-                  border: 'none',
-                  cursor: extraFieldsPage === 1 ? 'default' : 'pointer',
-                  transition: 'background 0.2s',
-                }}
-              >
-                {language === 'tr' ? 'Sayfa 1' : 'Page 1'}
-              </button>
-              <button
-                onClick={() => setExtraFieldsPage(2)}
-                disabled={extraFieldsPage === 2}
-                style={{
-                  background: extraFieldsPage === 2 ? '#dbeafe' : '#2563eb',
-                  color: extraFieldsPage === 2 ? '#64748b' : '#fff',
-                  fontWeight: 700,
-                  fontSize: 16,
-                  padding: '10px 32px',
-                  borderRadius: 10,
-                  border: 'none',
-                  cursor: extraFieldsPage === 2 ? 'default' : 'pointer',
-                  transition: 'background 0.2s',
-                }}
-              >
-                {language === 'tr' ? 'Sayfa 2' : 'Page 2'}
-              </button>
-              <button
-                onClick={() => setExtraFieldsPage(3)}
-                disabled={extraFieldsPage === 3}
-                style={{
-                  background: extraFieldsPage === 3 ? '#dbeafe' : '#2563eb',
-                  color: extraFieldsPage === 3 ? '#64748b' : '#fff',
-                  fontWeight: 700,
-                  fontSize: 16,
-                  padding: '10px 32px',
-                  borderRadius: 10,
-                  border: 'none',
-                  cursor: extraFieldsPage === 3 ? 'default' : 'pointer',
-                  transition: 'background 0.2s',
-                }}
-              >
-                {language === 'tr' ? 'Sayfa 3' : 'Page 3'}
-              </button>
+                         {/* Delete Button Column */}
+                         {extraFieldsEditMode && extraMaterialRows.length > 1 && (
+                           <td style={{
+                             padding: '12px 16px',
+                             borderBottom: '1px solid #e5e7eb',
+                             background: '#ffffff',
+                             textAlign: 'center',
+                             minWidth: 80
+                           }}>
+                             <button
+                               onClick={() => handleRemoveMaterialRow(row.id)}
+                               style={{
+                                 background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                                 color: '#fff',
+                                 border: 'none',
+                                 borderRadius: 6,
+                                 padding: '6px 12px',
+                                 fontWeight: 600,
+                                 fontSize: 12,
+                                 cursor: 'pointer',
+                                 display: 'flex',
+                                 alignItems: 'center',
+                                 gap: 4,
+                                 transition: 'all 0.3s ease',
+                                 boxShadow: '0 2px 4px rgba(239,68,68,0.3)'
+                               }}
+                               onMouseEnter={(e) => {
+                                 e.target.style.transform = 'translateY(-1px)';
+                                 e.target.style.boxShadow = '0 4px 8px rgba(239,68,68,0.4)';
+                               }}
+                               onMouseLeave={(e) => {
+                                 e.target.style.transform = 'translateY(0)';
+                                 e.target.style.boxShadow = '0 2px 4px rgba(239,68,68,0.3)';
+                               }}
+                               title={language === 'tr' ? 'Bu satırı sil' : 'Delete this row'}
+                             >
+                               <FiTrash2 style={{ fontSize: 14 }} />
+                               {language === 'tr' ? 'Sil' : 'Delete'}
+                             </button>
+                           </td>
+                         )}
+
+                     </tr>
+                       ))}
+                   </tbody>
+                 </table>
+                   </div>
             </div>
             {/* Button group (edit/save/cancel) remains at the bottom as before */}
-            <div style={{ display: 'flex', gap: 20, justifyContent: 'flex-end', marginTop: 32, padding: '0 38px', }}>
+            <div style={{ 
+              display: 'flex', 
+              gap: 12, 
+              justifyContent: 'flex-end', 
+              marginTop: 24, 
+              padding: '16px 24px', 
+              background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+              borderRadius: 12,
+              border: '1px solid #e2e8f0',
+              boxShadow: '0 2px 8px rgba(30,41,59,0.06)'
+            }}>
               {!extraFieldsEditMode ? (
                 <button
                   className={styles.saveButton}
-                  style={{ background: 'linear-gradient(90deg, #2563eb 0%, #60a5fa 100%)', color: '#fff', fontWeight: 800, fontSize: 18, padding: '13px 48px', borderRadius: 12, boxShadow: '0 2px 12px rgba(37,99,235,0.10)', border: 'none', letterSpacing: 0.3, display: 'flex', alignItems: 'center', gap: 10, }}
+                  style={{ 
+                    background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', 
+                    color: '#fff', 
+                    fontWeight: 700, 
+                    fontSize: 15, 
+                    width: '140px',
+                    height: '44px',
+                    borderRadius: 10, 
+                    padding: '12px 20px', 
+                    margin: 0,
+                    boxShadow: '0 4px 12px rgba(59,130,246,0.3)', 
+                    border: 'none', 
+                    letterSpacing: 0.3, 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    transition: 'all 0.3s ease',
+                    cursor: 'pointer'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.target.style.transform = 'translateY(-2px)';
+                    e.target.style.boxShadow = '0 6px 16px rgba(59,130,246,0.4)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.transform = 'translateY(0)';
+                    e.target.style.boxShadow = '0 4px 12px rgba(59,130,246,0.3)';
+                  }}
                   onClick={handleExtraFieldsEdit}
                 >
-                  <FiEdit style={{ fontSize: 20 }} /> {language === 'tr' ? 'Düzenle' : 'Edit'}
+                  <FiEdit style={{ fontSize: 18 }} /> {language === 'tr' ? 'Düzenle' : 'Edit'}
                 </button>
               ) : (
                 <>
                   <button
                     className={styles.saveButton}
-                    style={{ background: 'linear-gradient(90deg, #64748b 0%, #94a3b8 100%)', color: '#fff', fontWeight: 700, fontSize: 17, padding: '13px 36px', borderRadius: 12, border: 'none', display: 'flex', alignItems: 'center', gap: 8, }}
+                    style={{ 
+                      background: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)', 
+                      color: '#fff', 
+                      fontWeight: 700, 
+                      fontSize: 15, 
+                      width: '140px',
+                      height: '44px',
+                      borderRadius: 10, 
+                      padding: '12px 20px', 
+                      margin: 0,
+                      boxShadow: '0 4px 12px rgba(107,114,128,0.3)', 
+                      border: 'none', 
+                      letterSpacing: 0.3, 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: 8,
+                      transition: 'all 0.3s ease',
+                      cursor: 'pointer'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.target.style.transform = 'translateY(-2px)';
+                      e.target.style.boxShadow = '0 6px 16px rgba(107,114,128,0.4)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.transform = 'translateY(0)';
+                      e.target.style.boxShadow = '0 4px 12px rgba(107,114,128,0.3)';
+                    }}
                     onClick={() => {
-                      setExtraFieldsDraft(selectedWorkOrder.extraFields || {});
                       setExtraFieldsEditMode(false);
                     }}
                   >
-                    <FiXCircle style={{ fontSize: 19 }} /> {language === 'tr' ? 'Vazgeç' : 'Cancel'}
+                    <FiXCircle style={{ fontSize: 18 }} /> {language === 'tr' ? 'Vazgeç' : 'Cancel'}
                   </button>
                   <button
                     className={styles.saveButton}
-                    style={{ background: 'linear-gradient(90deg, #22c55e 0%, #4ade80 100%)', color: '#fff', fontWeight: 800, fontSize: 18, padding: '13px 48px', borderRadius: 12, boxShadow: '0 2px 12px rgba(34,197,94,0.10)', border: 'none', display: 'flex', alignItems: 'center', gap: 10, }}
+                    style={{ 
+                      background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', 
+                      color: '#fff', 
+                      fontWeight: 700, 
+                      fontSize: 15, 
+                      width: '140px',
+                      height: '44px',
+                      borderRadius: 10, 
+                      padding: '12px 20px', 
+                      margin: 0,
+                      boxShadow: '0 4px 12px rgba(59,130,246,0.3)', 
+                      border: 'none', 
+                      letterSpacing: 0.3, 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: 8,
+                      transition: 'all 0.3s ease',
+                      cursor: 'pointer'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.target.style.transform = 'translateY(-2px)';
+                      e.target.style.boxShadow = '0 6px 16px rgba(59,130,246,0.4)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.target.style.transform = 'translateY(0)';
+                      e.target.style.boxShadow = '0 4px 12px rgba(59,130,246,0.3)';
+                    }}
                     onClick={handleExtraFieldsSave}
                   >
-                    <FiCheckCircle style={{ fontSize: 20 }} /> {language === 'tr' ? 'Kaydet' : 'Save'}
+                    <FiSave style={{ fontSize: 18 }} /> {language === 'tr' ? 'Kaydet' : 'Save'}
                   </button>
                 </>
               )}
@@ -3158,47 +3729,47 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                   </div>
                 </div>
                 <div style={{display:'flex', flexDirection:'column', gap:6, marginTop:12}}>
-  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.deadline}</label>
-  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-  <input
-    name="deadline"
-    value={formData.deadline || ''}
-    onChange={handleFormChange}
-    placeholder={t.deadline}
-    type="date"
-      style={{ 
-        borderRadius: 8, 
-        border: '1.5px solid #dbeafe', 
-        padding: '10px 14px 10px 40px', 
-        fontSize: 15, 
-        background:'#f1f5f9', 
-        color:'#1e293b', 
-        outline:'none', 
-        transition:'border 0.2s', 
-        boxShadow:'0 1px 4px rgba(30,41,59,0.04)',
-        width: '100%'
-      }}
-    />
-    <FiCalendar 
-      style={{ 
-        position: 'absolute', 
-        left: '12px', 
-        color: '#64748b', 
-        fontSize: '16px',
-        cursor: 'pointer',
-        transition: 'color 0.2s'
-      }} 
-      onClick={() => {
-        const dateInput = document.querySelector('input[name="deadline"]');
-        if (dateInput) {
-          dateInput.showPicker();
-        }
-      }}
-      onMouseEnter={(e) => e.target.style.color = '#2563eb'}
-      onMouseLeave={(e) => e.target.style.color = '#64748b'}
-    />
-  </div>
-</div>
+                  <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>{t.deadline}</label>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <input
+                      name="deadline"
+                      value={formatDateInputValue(formData.deadline) || ''}
+                      onChange={handleFormChange}
+                      placeholder={t.deadline}
+                      type="date"
+                      style={{ 
+                        borderRadius: 8, 
+                        border: '1.5px solid #dbeafe', 
+                        padding: '10px 14px 10px 40px', 
+                        fontSize: 15, 
+                        background:'#f1f5f9', 
+                        color:'#1e293b', 
+                        outline:'none', 
+                        transition:'border 0.2s', 
+                        boxShadow:'0 1px 4px rgba(30,41,59,0.04)',
+                        width: '100%'
+                      }}
+                    />
+                    <FiCalendar 
+                      style={{ 
+                        position: 'absolute', 
+                        left: '12px', 
+                        color: '#64748b', 
+                        fontSize: '16px',
+                        cursor: 'pointer',
+                        transition: 'color 0.2s'
+                      }} 
+                      onClick={() => {
+                        const dateInput = document.querySelector('input[name="deadline"]');
+                        if (dateInput) {
+                          dateInput.showPicker();
+                        }
+                      }}
+                      onMouseEnter={(e) => e.target.style.color = '#2563eb'}
+                      onMouseLeave={(e) => e.target.style.color = '#64748b'}
+                    />
+                  </div>
+                </div>
                 {/* Çoklu resim ve adet alanı GİZLENDİ */}
                 {/*
                 <div style={{gridColumn:'1 / -1', marginTop: 12}}>
@@ -3231,7 +3802,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                     </div>
                   ))}
                   <button type="button" onClick={handleAddDrawing} style={{ background:'#2563eb', color:'#fff', border:'none', borderRadius:8, padding:'7px 18px', fontWeight:700, fontSize:15, cursor:'pointer', marginTop:4 }}>{language === 'tr' ? 'Yeni Resim Ekle' : 'Add Drawing'}</button>
-                </div>
+                    </div>
                 */}
                 <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
                   <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => { setShowProcessForm(false); setProcessingMail(null); }}>
@@ -3239,7 +3810,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                   </button>
                   <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting}>{language === 'tr' ? 'Kaydet' : 'Save'}</button>
                 </div>
-              </form>
+          </form>
         </Modal>
       )}
       {deleteModalOpen && (
@@ -3321,7 +3892,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 {editFormStep === 1 && (
                   <>
                     <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap: '18px 24px', width:'100%'}}>
-                      {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName','euroRate', 'dollarRate', 'poundRate'].map(col => (
+                      {['quoteNo', 'quoteDate', 'deadline', 'documentNo', 'customerProjectNo', 'firstDeliveryDate', 'revisedDelivery', 'companyName'].map(col => (
                         <div key={col} style={{display:'flex', flexDirection:'column', gap:6}}>
                           <label style={{fontWeight:600, color:'#334155', marginBottom:2, fontSize:15}}>
                             {col === 'quantity' ? (language === 'tr' ? 'Yıllık Adet' : 'Yearly Quantity') : t[col]}
@@ -3338,7 +3909,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                             <input
                               name="revisedDelivery"
-                              value={editFormData.revisedDelivery || ''}
+                              value={formatDateInputValue(editFormData.revisedDelivery) || ''}
                               onChange={handleEditFormChange}
                               placeholder={t.revisedDelivery}
                               type="date"
@@ -3378,7 +3949,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                             <input
                               name={col}
-                              value={editFormData[col] || ''}
+                              value={col.toLowerCase().includes('date') || col === 'deadline' ? formatDateInputValue(editFormData[col]) || '' : editFormData[col] || ''}
                               onChange={handleEditFormChange}
                               placeholder={t[col]}
                                 type={col.toLowerCase().includes('date') || col === 'deadline' ? 'date' : 'text'}
@@ -3473,16 +4044,16 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                         }}
                       >
                         {/* Başlıklar */}
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.partCode} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.oldPartCode}</div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.libalCode} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.quantity} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.batchQty} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.date} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.drawings} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.operations} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 600, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}>{t.materials}</div>
-                        <div style={{ fontWeight: 300, color: '#334155', fontSize: 13, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '10px 6px', background: '#f1f5f9' }}></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.partCode} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.oldPartCode}</div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.libalCode} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.quantity} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.batchQty} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.date} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.drawings} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.operations} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.materials}</div>
+                        <div style={{ fontWeight: 300, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}></div>
                         {/* Satırları map ile render et */}
                         {editFormData.items.map((item, idx) => (
                           <React.Fragment key={idx}>
@@ -3548,8 +4119,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                                 onChange={e => handleItemChange(idx, 'date', e.target.value)} 
                                 style={{
                                   ...getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_date`]), 
-                                  fontSize: 13, 
-                                  padding: '6px 4px 6px 24px'
+                                  fontSize: 16, 
+                                  padding: '14px 4px 14px 32px'
                                 }} 
                               />
                               <FiCalendar 
@@ -3575,67 +4146,67 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                               )}
                             </div>
                             <div style={{ position: 'relative' }}>
-                              <div
-                                style={{
-                                  borderRight: '1px solid #dbeafe',
-                                  textAlign: 'center',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 4,
-                                  minHeight: 32,
-                                  cursor: 'pointer',
+                            <div
+                              style={{
+                                borderRight: '1px solid #dbeafe',
+                                textAlign: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                  gap: 6,
+                                  minHeight: 48,
+                                cursor: 'pointer',
                                   background: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '#fef2f2' : '#f8fafc',
-                                  padding: '2px 4px',
+                                  padding: '8px 6px',
                                   border: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '2px solid #ef4444' : 'none',
                                   borderRadius: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '4px' : '0'
-                                }}
-                                onClick={() => setOpenDrawingsModalItemIndex(idx)}
-                              >
-                                {item.drawings && item.drawings.length > 0 ? (
-                                  <>
-                                    <img
-                                      src={item.drawings[0].drawing_path ? `http://localhost:5000${item.drawings[0].drawing_path}` : ''}
-                                      alt={item.drawings[0].drawing_no || 'Çizim'}
+                              }}
+                              onClick={() => setOpenDrawingsModalItemIndex(idx)}
+                            >
+                              {item.drawings && item.drawings.length > 0 ? (
+                                <>
+                                  <img
+                                    src={item.drawings[0].drawing_path ? `http://localhost:5000${item.drawings[0].drawing_path}` : ''}
+                                    alt={item.drawings[0].drawing_no || 'Çizim'}
                                       style={{ width: 24, height: 24, objectFit: 'cover', borderRadius: 3, border: '1px solid #dbeafe', cursor: 'pointer' }}
-                                    />
-                                    {item.drawings.length > 1 && (
-                                      <span style={{ marginLeft: 4, fontSize: 10, color: '#2563eb', background: '#e0e7ef', borderRadius: 6, padding: '1px 4px', fontWeight: 600 }}>
-                                        +{item.drawings.length - 1}
-                                      </span>
-                                    )}
-                                  </>
-                                ) : (
-                                  <span style={{ color: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '#ef4444' : '#aaa', fontSize: 11, fontWeight: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? 600 : 400 }}>Yok</span>
-                                )}
-                              </div>
+                                  />
+                                  {item.drawings.length > 1 && (
+                                      <span style={{ marginLeft: 4, fontSize: 12, color: '#2563eb', background: '#e0e7ef', borderRadius: 6, padding: '2px 6px', fontWeight: 600 }}>
+                                      +{item.drawings.length - 1}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                  <span style={{ color: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? '#ef4444' : '#aaa', fontSize: 13, fontWeight: showValidationErrors && editFormErrors[`item_${idx}_drawings`] ? 600 : 400 }}>Yok</span>
+                              )}
+                            </div>
                               {showValidationErrors && editFormErrors[`item_${idx}_drawings`] && (
                                 <div style={{color: '#ef4444', fontSize: 11, marginTop: 4, fontWeight: 600, textAlign: 'center'}}>{editFormErrors[`item_${idx}_drawings`]}</div>
                               )}
                             </div>
                             <div style={{ position: 'relative' }}>
-                              <div
-                                style={{
-                                  borderRight: '1px solid #dbeafe',
-                                  textAlign: 'center',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: 4,
-                                  minHeight: 32,
-                                  cursor: 'pointer',
+                            <div
+                              style={{
+                                borderRight: '1px solid #dbeafe',
+                                textAlign: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                  gap: 6,
+                                  minHeight: 48,
+                                cursor: 'pointer',
                                   background: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '#fef2f2' : '#f8fafc',
-                                  padding: '2px 4px',
+                                  padding: '8px 6px',
                                   border: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '2px solid #ef4444' : 'none',
                                   borderRadius: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '4px' : '0'
-                                }}
-                                onClick={() => setOpenOperationsModalItemIndex(idx)}
-                              >
-                                {item.operations && item.operations.length > 0 ? (
-                                  <>
-                                    <span style={{ color: '#2563eb', fontWeight: 600, fontSize: 11 }}>{item.operations.length} Op</span>
-                                  </>
-                                ) : (
+                              }}
+                              onClick={() => setOpenOperationsModalItemIndex(idx)}
+                            >
+                              {item.operations && item.operations.length > 0 ? (
+                                <>
+                                    <span style={{ color: '#2563eb', fontWeight: 600, fontSize: 13 }}>{item.operations.length} Op</span>
+                                </>
+                              ) : (
                                   <span style={{ color: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? '#ef4444' : '#aaa', fontSize: 11, fontWeight: showValidationErrors && editFormErrors[`item_${idx}_operations`] ? 600 : 400 }}>Yok</span>
                                 )}
                               </div>
@@ -3650,19 +4221,22 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                gap: 4,
-                                minHeight: 32,
+                                gap: 6,
+                                minHeight: 48,
                                 cursor: 'pointer',
                                 background: '#f8fafc',
-                                padding: '2px 4px'
+                                padding: '8px 6px'
                               }}
-                              onClick={() => setShowExtraFieldsModal(true)}
+                              onClick={() => {
+                                setSelectedItemId(item.id);
+                                setShowExtraFieldsModal(true);
+                              }}
                               title="Malzeme Bilgileri"
                             >
-                              <span style={{ color: '#22c55e', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 2, fontSize: 11 }}>
+                              <span style={{ color: '#3b82f6', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 2, fontSize: 11 }}>
                                 <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6l4 2" /></svg>
-                                {t.materials}
-                              </span>
+                                 {t.materials}
+                               </span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 60, width: 70 }}>
                               <button
@@ -4134,24 +4708,27 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
             left: 0,
             width: '100vw',
             height: '100vh',
-            background: 'rgba(0,0,0,0.5)',
+            background: 'rgba(30,41,59,0.75)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center'
+            justifyContent: 'center',
+            animation: 'fadeIn 0.18s'
           }} 
           onClick={handleCloseOperationsModalWithErrorClear}
         >
           <div 
             style={{
               background: '#fff',
-              borderRadius: 12,
-              boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
-              minWidth: 600,
-              maxWidth: 1200,
-              maxHeight: '80vh',
+              borderRadius: 'var(--border-radius-lg)',
+              boxShadow: 'var(--shadow-lg)',
+              minWidth: 800,
+              maxWidth: 1400,
+              width: '90vw',
+              maxHeight: '85vh',
               overflowY: 'auto',
-              position: 'relative'
+              position: 'relative',
+              animation: 'modalSlideIn 0.3s ease'
             }} 
             onClick={e => e.stopPropagation()}
           >
@@ -4160,240 +4737,358 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
               onClick={handleCloseOperationsModalWithErrorClear} 
               style={{
                 position: 'absolute',
-                top: 12,
-                right: 12,
+                top: 16,
+                right: 16,
                 background: 'none',
                 border: 'none',
-                fontSize: 20,
+                fontSize: 24,
                 cursor: 'pointer',
-                color: '#666',
-                padding: 4
+                color: '#64748b',
+                padding: 8,
+                borderRadius: '50%',
+                transition: 'all 0.2s ease',
+                zIndex: 10
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.background = '#fee2e2';
+                e.target.style.color = '#dc2626';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background = 'none';
+                e.target.style.color = '#64748b';
               }}
             >
-              ×
+              <FiX />
             </button>
             
             {/* Header */}
             <div style={{
-              padding: '20px 24px',
-              borderBottom: '1px solid #e2e8f0'
+              padding: '24px 32px 20px 32px',
+              borderBottom: '1px solid var(--border-color)',
+              background: 'linear-gradient(90deg, var(--primary-color) 0%, #60a5fa 100%)',
+              color: '#fff',
+              borderTopLeftRadius: 'var(--border-radius-lg)',
+              borderTopRightRadius: 'var(--border-radius-lg)'
             }}>
               <h3 style={{
                 margin: 0,
-                fontSize: '18px',
-                fontWeight: 600,
-                color: '#333'
+                fontSize: '20px',
+                fontWeight: 700,
+                color: '#fff',
+                letterSpacing: '-0.025em'
               }}>
-                Operasyonlar
+                {language === 'tr' ? 'Operasyonlar Yönetimi' : 'Operations Management'}
               </h3>
+              <p style={{
+                margin: '4px 0 0 0',
+                fontSize: '14px',
+                color: 'rgba(255,255,255,0.9)',
+                fontWeight: 400
+              }}>
+                {language === 'tr' ? 'Parça operasyonlarını düzenleyin ve yönetin' : 'Edit and manage part operations'}
+              </p>
             </div>
             
             {/* Content */}
-            <div style={{ padding: '24px' }}>
+            <div style={{ 
+              padding: '32px',
+              background: 'var(--background-light)',
+              borderBottomLeftRadius: 'var(--border-radius-lg)',
+              borderBottomRightRadius: 'var(--border-radius-lg)'
+            }}>
               {operationsLoading ? (
                 <div style={{
                   textAlign: 'center',
-                  color: '#2563eb',
+                  color: 'var(--primary-color)',
                   fontWeight: 600,
-                  fontSize: 14,
-                  margin: '20px 0'
+                  fontSize: 16,
+                  margin: '40px 0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 16
                 }}>
-                  Yükleniyor...
+                  <div style={{
+                    width: 32,
+                    height: 32,
+                    border: '3px solid #e2e8f0',
+                    borderTop: '3px solid var(--primary-color)',
+                    borderRadius: '50%',
+                    animation: 'spin 1s linear infinite'
+                  }}></div>
+                  {language === 'tr' ? 'Operasyonlar yükleniyor...' : 'Loading operations...'}
                 </div>
               ) : operationsError ? (
                 <div style={{
                   textAlign: 'center',
-                  color: '#ef4444',
+                  color: 'var(--error-color)',
                   fontWeight: 600,
-                  fontSize: 14,
-                  margin: '20px 0'
+                  fontSize: 16,
+                  margin: '40px 0',
+                  padding: '20px',
+                  background: '#fef2f2',
+                  borderRadius: 'var(--border-radius)',
+                  border: '1px solid #fecaca'
                 }}>
                   {operationsError}
                 </div>
               ) : (
-                <form className={styles.processMailForm} style={{width:'100%', background:'none', boxShadow:'none', border:'none', padding:0, margin:0, display:'block'}} onSubmit={e=>e.preventDefault()}>
-                  {/* Table */}
+                <div style={{width: '100%'}}>
+                  {/* Table Container */}
                   <div style={{
                     background: '#fff',
-                    borderRadius: 8,
-                    border: '1px solid #e2e8f0',
+                    borderRadius: 'var(--border-radius-lg)',
+                    border: '1px solid var(--border-color)',
                     overflow: 'hidden',
-                    marginBottom: 20
+                    marginBottom: 24,
+                    boxShadow: 'var(--shadow-sm)'
                   }}>
-                    <table style={{
-                      width: '100%',
-                      borderCollapse: 'collapse',
-                      background: '#fff'
+                    <div style={{
+                      overflowX: 'auto',
+                      maxHeight: '400px',
+                      overflowY: 'auto'
                     }}>
-                      <thead>
-                        <tr>
-                          {operationColumns.map(col => (
-                            <th key={col.key} style={{
-                              background: '#2563eb',
-                              color: '#fff',
+                      <table style={{
+                        width: '100%',
+                        borderCollapse: 'separate',
+                        borderSpacing: 0,
+                        background: '#fff'
+                      }}>
+                        <thead style={{
+                          position: 'sticky',
+                          top: 0,
+                          zIndex: 10
+                        }}>
+                          <tr>
+                            {operationColumns.map(col => (
+                              <th key={col.key} style={{
+                                background: 'var(--background-light)',
+                                color: 'var(--text-primary)',
+                                fontWeight: 600,
+                                fontSize: 13,
+                                padding: '16px 12px',
+                                borderBottom: '1px solid var(--border-color)',
+                                textAlign: 'left',
+                                whiteSpace: 'nowrap',
+                                minWidth: 120
+                              }}>
+                                {col.label}
+                              </th>
+                            ))}
+                            <th style={{
+                              background: 'var(--background-light)',
+                              color: 'var(--text-primary)',
                               fontWeight: 600,
                               fontSize: 13,
-                              padding: '12px 8px',
-                              border: 'none',
-                              textAlign: 'center'
+                              padding: '16px 12px',
+                              borderBottom: '1px solid var(--border-color)',
+                              textAlign: 'center',
+                              minWidth: 100
                             }}>
-                              {col.label}
+                              {language === 'tr' ? 'İşlem' : 'Action'}
                             </th>
-                          ))}
-                          <th style={{
-                            background: '#2563eb',
-                            color: '#fff',
-                            fontWeight: 600,
-                            fontSize: 13,
-                            padding: '12px 8px',
-                            border: 'none',
-                            textAlign: 'center',
-                            minWidth: 80
-                          }}>
-                            İşlem
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {editFormData.items[openOperationsModalItemIndex].operations && editFormData.items[openOperationsModalItemIndex].operations.filter(op => !op._deleted).length > 0 ? (
-                          editFormData.items[openOperationsModalItemIndex].operations.map((op, i) => !op._deleted && (
-                            <tr key={op.id || i}>
-                              {operationColumns.map(col => (
-                                <td key={col.key} style={{
-                                  padding: '8px',
-                                  border: '1px solid #e2e8f0',
-                                  background: '#fff'
-                                }}>
-                                  <input
-                                    type="text"
-                                    value={op[col.key] || ''}
-                                    onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
-                                    style={{
-                                      borderRadius: 6,
-                                      border: '1px solid #d1d5db',
-                                      padding: '8px 10px',
-                                      fontSize: 13,
-                                      minWidth: 80,
-                                      width: '100%',
-                                      background: '#f9fafb',
-                                      color: '#374151',
-                                      outline: 'none'
-                                    }}
-                                    onFocus={(e) => {
-                                      e.target.style.border = '1px solid #2563eb';
-                                    }}
-                                    onBlur={(e) => {
-                                      e.target.style.border = '1px solid #d1d5db';
-                                    }}
-                                  />
-                                </td>
-                              ))}
-                              <td style={{
-                                textAlign: 'center',
-                                border: '1px solid #e2e8f0',
-                                background: '#fff',
-                                padding: '8px'
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {editFormData.items[openOperationsModalItemIndex].operations && editFormData.items[openOperationsModalItemIndex].operations.filter(op => !op._deleted).length > 0 ? (
+                            editFormData.items[openOperationsModalItemIndex].operations.map((op, i) => !op._deleted && (
+                              <tr key={op.id || i} style={{
+                                transition: 'background-color 0.2s ease'
                               }}>
-                                <button 
-                                  type="button" 
-                                  onClick={() => handleMarkDeleteOperation(op, i)} 
-                                  style={{
-                                    background: '#ef4444',
-                                    color: '#fff',
-                                    border: 'none',
-                                    borderRadius: 6,
-                                    padding: '6px 12px',
-                                    fontWeight: 600,
-                                    fontSize: 13,
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  Sil
-                                </button>
+                                {operationColumns.map(col => (
+                                  <td key={col.key} style={{
+                                    padding: '12px',
+                                    borderBottom: '1px solid var(--border-color)',
+                                    background: '#fff',
+                                    verticalAlign: 'middle'
+                                  }}>
+                                    <input
+                                      type="text"
+                                      value={op[col.key] || ''}
+                                      onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
+                                      style={{
+                                        borderRadius: 'var(--border-radius)',
+                                        border: '2px solid var(--border-color)',
+                                        padding: '10px 12px',
+                                        fontSize: 14,
+                                        width: '100%',
+                                        background: '#fff',
+                                        color: 'var(--text-primary)',
+                                        outline: 'none',
+                                        transition: 'all 0.2s ease',
+                                        minWidth: 0
+                                      }}
+                                      onFocus={(e) => {
+                                        e.target.style.borderColor = 'var(--primary-color)';
+                                        e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1)';
+                                      }}
+                                      onBlur={(e) => {
+                                        e.target.style.borderColor = 'var(--border-color)';
+                                        e.target.style.boxShadow = 'none';
+                                      }}
+                                      placeholder={col.label}
+                                    />
+                                  </td>
+                                ))}
+                                <td style={{
+                                  textAlign: 'center',
+                                  borderBottom: '1px solid var(--border-color)',
+                                  background: '#fff',
+                                  padding: '12px'
+                                }}>
+                                  <button 
+                                    type="button" 
+                                    onClick={() => handleMarkDeleteOperation(op, i)} 
+                                    style={{
+                                      background: 'var(--error-color)',
+                                      color: '#fff',
+                                      border: 'none',
+                                      borderRadius: 'var(--border-radius)',
+                                      padding: '8px 16px',
+                                      fontWeight: 600,
+                                      fontSize: 13,
+                                      cursor: 'pointer',
+                                      transition: 'all 0.2s ease'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.target.style.background = '#dc2626';
+                                      e.target.style.transform = 'translateY(-1px)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.target.style.background = 'var(--error-color)';
+                                      e.target.style.transform = 'translateY(0)';
+                                    }}
+                                  >
+                                    {language === 'tr' ? 'Sil' : 'Delete'}
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan={operationColumns.length+1} style={{
+                                textAlign: 'center',
+                                color: 'var(--text-secondary)',
+                                padding: '40px 20px',
+                                background: '#f9fafb',
+                                fontSize: 14,
+                                fontWeight: 500
+                              }}>
+                                {language === 'tr' ? 'Henüz operasyon eklenmemiş' : 'No operations added yet'}
                               </td>
                             </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={operationColumns.length+1} style={{
-                              textAlign: 'center',
-                              color: '#6b7280',
-                              padding: '20px',
-                              background: '#f9fafb',
-                              fontSize: 14
-                            }}>
-                              Operasyon bulunamadı
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                   
                   {/* Action Buttons */}
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 12,
-                    marginTop: 20,
-                    justifyContent: 'space-between'
+                    gap: 16,
+                    marginTop: 24,
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap'
                   }}>
                     <button 
                       type="button" 
                       onClick={handleAddOperation} 
                       style={{
-                        background: '#2563eb',
+                        background: 'var(--primary-color)',
                         color: '#fff',
                         border: 'none',
-                        borderRadius: 8,
-                        padding: '10px 20px',
+                        borderRadius: 'var(--border-radius)',
+                        padding: '12px 24px',
                         fontWeight: 600,
                         fontSize: 14,
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8
+                      }}
+                      onMouseEnter={(e) => {
+                        e.target.style.background = 'var(--primary-hover)';
+                        e.target.style.transform = 'translateY(-1px)';
+                        e.target.style.boxShadow = 'var(--shadow-md)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.target.style.background = 'var(--primary-color)';
+                        e.target.style.transform = 'translateY(0)';
+                        e.target.style.boxShadow = 'none';
                       }}
                     >
-                      + Operasyon Ekle
+                      <FiPlus size={16} />
+                      {language === 'tr' ? 'Operasyon Ekle' : 'Add Operation'}
                     </button>
                     <div style={{
                       display: 'flex',
-                      gap: 10
+                      gap: 12
                     }}>
                       <button 
                         type="button" 
                         onClick={handleCloseOperationsModal} 
                         style={{
-                          background: '#6b7280',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 8,
-                          padding: '10px 20px',
+                          background: 'var(--background-light)',
+                          color: 'var(--text-secondary)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: 'var(--border-radius)',
+                          padding: '12px 24px',
                           fontWeight: 600,
                           fontSize: 14,
-                          cursor: 'pointer'
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.target.style.background = '#f1f5f9';
+                          e.target.style.borderColor = '#cbd5e1';
+                          e.target.style.color = '#334155';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.target.style.background = 'var(--background-light)';
+                          e.target.style.borderColor = 'var(--border-color)';
+                          e.target.style.color = 'var(--text-secondary)';
                         }}
                       >
-                        Vazgeç
+                        {language === 'tr' ? 'Vazgeç' : 'Cancel'}
                       </button>
                       <button 
                         type="button" 
                         onClick={handleSaveOperations} 
                         disabled={operationsLoading} 
                         style={{
-                          background: operationsLoading ? '#9ca3af' : '#22c55e',
+                          background: operationsLoading ? '#9ca3af' : 'var(--success-color)',
                           color: '#fff',
                           border: 'none',
-                          borderRadius: 8,
-                          padding: '10px 20px',
+                          borderRadius: 'var(--border-radius)',
+                          padding: '12px 24px',
                           fontWeight: 600,
                           fontSize: 14,
-                          cursor: operationsLoading ? 'not-allowed' : 'pointer'
+                          cursor: operationsLoading ? 'not-allowed' : 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!operationsLoading) {
+                            e.target.style.background = '#16a34a';
+                            e.target.style.transform = 'translateY(-1px)';
+                            e.target.style.boxShadow = 'var(--shadow-md)';
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!operationsLoading) {
+                            e.target.style.background = 'var(--success-color)';
+                            e.target.style.transform = 'translateY(0)';
+                            e.target.style.boxShadow = 'none';
+                          }
                         }}
                       >
-                        {operationsLoading ? 'Kaydediliyor...' : 'Kaydet'}
+                        {operationsLoading ? (language === 'tr' ? 'Kaydediliyor...' : 'Saving...') : (language === 'tr' ? 'Kaydet' : 'Save')}
                       </button>
                     </div>
                   </div>
-                </form>
+                </div>
               )}
             </div>
           </div>
