@@ -353,6 +353,8 @@ const WorkOrdersManagementPage = () => {
     CustomerRevision: 150,
     OrderDate: 120,
     Deadline: 120,
+    operations: 140,
+    materials: 140,
   });
   const [emails, setEmails] = useState([]);
   const [showEmails, setShowEmails] = useState(false);
@@ -3540,6 +3542,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                           }}
                           className={styles.sortableHeader}
                           style={{ width: `${columnWidths[key] || 120}px` }}
+                          data-column={key}
                         >
                           <TableHeaderWithIcon
                             label={t[key] || key}
@@ -4036,11 +4039,11 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       <div
                         style={{
                           display: 'grid',
-                          gridTemplateColumns: '140px 140px 140px 90px 90px 140px 90px 90px 90px 70px', // Biraz daha geniş
+                          gridTemplateColumns: '140px 140px 140px 90px 90px 140px 90px 180px 180px 70px', // Operasyonlar ve Malzemeler için daha da geniş
                           border: '1.5px solid #dbeafe',
                           borderRadius: 12,
                           background: '#f8fafc',
-                          minWidth: '1040px', // Minimum genişlik
+                          minWidth: '1300px', // Minimum genişlik daha da artırıldı
                         }}
                       >
                         {/* Başlıklar */}
@@ -4051,8 +4054,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                         <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.batchQty} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
                         <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.date} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
                         <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.drawings} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.operations} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.materials}</div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 16, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 8px', background: '#f1f5f9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.operations} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 16, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 8px', background: '#f1f5f9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.materials}</div>
                         <div style={{ fontWeight: 300, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}></div>
                         {/* Satırları map ile render et */}
                         {editFormData.items.map((item, idx) => (
@@ -4242,16 +4245,18 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveItem(idx)}
-                                style={{
-                                  background: '#ef4444',
-                                  color: '#fff',
-                                  border: 'none',
-                                  borderRadius: 4,
-                                  padding: '2px 6px',
-                                  fontWeight: 600,
-                                  fontSize: 11,
-                                  cursor: 'pointer'
-                                }}
+                                                                  style={{
+                                    background: '#ef4444',
+                                    color: '#fff',
+                                    border: 'none',
+                                    borderRadius: 6,
+                                    padding: '6px 12px',
+                                    fontWeight: 600,
+                                    fontSize: 12,
+                                    cursor: 'pointer',
+                                    minWidth: '50px',
+                                    minHeight: '32px'
+                                  }}
                               >
                                 Sil
                               </button>
