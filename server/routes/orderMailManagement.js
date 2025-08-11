@@ -2,9 +2,8 @@ import express from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { executeQuery } from '../db/stajconfig.js';
+import { executeQuery, pool, poolConnect } from '../db/stajconfig.js';
 import sql from 'mssql';
-import { poolConnect } from '../db/stajconfig.js';
 
 const router = express.Router();
 
@@ -30,12 +29,38 @@ router.post('/upload-drawing', upload.single('drawing'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded' });
   }
-  // İleride: Dosya yolunu veritabanına kaydetme işlemi eklenebilir
   res.json({
     message: 'Drawing uploaded successfully',
     fileName: req.file.filename,
     filePath: `/uploads/${req.file.filename}`
   });
+});
+
+// POST /api/order-mail-management/upload-quote-link
+router.post('/upload-quote-link', upload.single('quoteLink'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+  res.json({
+    message: 'Quote link file uploaded successfully',
+    fileName: req.file.filename,
+    filePath: `/uploads/${req.file.filename}`
+  });
+});
+
+// GET /api/order-mail-management/processes
+router.get('/processes', async (req, res) => {
+  try {
+    const result = await executeQuery(
+      'SELECT ID, processName FROM [libal1].[db_accessadmin].[Processes] WHERE Active = 1 ORDER BY processName',
+      {},
+      'OrderMailManagement - Get all processes'
+    );
+    res.json(result.recordset);
+  } catch (err) {
+    console.error('Error fetching processes:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 // GET /api/order-mail-management/list
@@ -252,12 +277,64 @@ router.put('/items/:id', async (req, res) => {
 });
 
 router.delete('/items/:id', async (req, res) => {
+  const { id } = req.params;
+  const transaction = new sql.Transaction(pool);
+  
   try {
-    const { id } = req.params;
-    await executeQuery('DELETE FROM OrderMailItems WHERE id=@id', { id });
-    res.json({ message: 'OrderMailItem deleted' });
+    // Begin transaction
+    await transaction.begin();
+    
+    // Create a new request from the transaction
+    const request = new sql.Request(transaction);
+    
+    // Create a new request for each query to avoid parameter name conflicts
+    
+    // First, delete related operations
+    let opRequest = new sql.Request(transaction);
+    await opRequest
+      .input('op_item_id', sql.Int, id)
+      .query('DELETE FROM OrderMailsOperations WHERE order_mail_item_id = @op_item_id');
+      
+    // Then, delete related materials
+    let matRequest = new sql.Request(transaction);
+    await matRequest
+      .input('mat_item_id', sql.Int, id)
+      .query('DELETE FROM OrderMailItemMaterials WHERE orderMailItemId = @mat_item_id');
+      
+    // Then, delete related drawings
+    let drawRequest = new sql.Request(transaction);
+    await drawRequest
+      .input('draw_item_id', sql.Int, id)
+      .query('DELETE FROM OrderMailItemDrawings WHERE order_mail_item_id = @draw_item_id');
+      
+    // Finally, delete the item itself
+    let itemRequest = new sql.Request(transaction);
+    await itemRequest
+      .input('item_id', sql.Int, id)
+      .query('DELETE FROM OrderMailItems WHERE id = @item_id');
+      
+    // Commit the transaction
+    await transaction.commit();
+    
+    res.json({ message: 'OrderMailItem and all related data deleted successfully' });
+    
   } catch (error) {
-    res.status(500).json({ error: 'OrderMailItems delete error', details: error.message });
+    // Rollback in case of error
+    if (transaction._aborted === false) {
+      try {
+        await transaction.rollback();
+      } catch (rollbackError) {
+        console.error('Error rolling back transaction:', rollbackError);
+      }
+    }
+    
+    console.error('Error deleting order item:', error);
+    res.status(500).json({ 
+      error: 'Error deleting order item', 
+      details: error.message,
+      code: error.code,
+      number: error.number
+    });
   }
 });
 
@@ -302,7 +379,14 @@ router.delete('/item-drawings/:id', async (req, res) => {
 router.get('/item-operations/:itemId', async (req, res) => {
   try {
     const { itemId } = req.params;
-    const result = await executeQuery('SELECT * FROM OrderMailsOperations WHERE order_mail_item_id = @order_mail_item_id', { order_mail_item_id: itemId });
+    const result = await executeQuery(`
+      SELECT 
+        o.*,
+        p.processName
+      FROM OrderMailsOperations o
+      LEFT JOIN [libal1].[db_accessadmin].[Processes] p ON o.process_id = CAST(p.ID as nvarchar(50))
+      WHERE o.order_mail_item_id = @order_mail_item_id
+    `, { order_mail_item_id: itemId });
     res.json(result.recordset);
   } catch (error) {
     res.status(500).json({ error: 'OrderMailsOperations get error', details: error.message });
@@ -312,15 +396,59 @@ router.get('/item-operations/:itemId', async (req, res) => {
 // POST /api/order-mail-management/item-operations
 router.post('/item-operations', async (req, res) => {
   try {
-    const { order_mail_item_id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar } = req.body;
+    console.log('POST /item-operations called with body:', req.body);
+    const { order_mail_item_id, process_id, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar } = req.body;
+    
+    // Validation: process_id must be provided (nvarchar type)
+    if (!process_id || process_id === 'undefined' || process_id.toString().trim() === '') {
+      return res.status(400).json({ 
+        error: 'process_id is required and must be a valid value',
+        received: process_id 
+      });
+    }
+
+    // Validation: order_mail_item_id must be provided
+    if (!order_mail_item_id || order_mail_item_id === 'undefined') {
+      return res.status(400).json({ 
+        error: 'order_mail_item_id is required',
+        received: order_mail_item_id 
+      });
+    }
+
+    // Güvenli tip dönüşümleri
+    const safeParseInt = (value) => {
+      if (value === undefined || value === null || value === '' || value === 'undefined' || isNaN(value)) {
+        return null;
+      }
+      return parseInt(value);
+    };
+
+    const safeParseFloat = (value) => {
+      if (value === undefined || value === null || value === '' || value === 'undefined' || isNaN(value)) {
+        return null;
+      }
+      return parseFloat(value);
+    };
+
     const result = await executeQuery(
-      `INSERT INTO OrderMailsOperations (order_mail_item_id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar)
+      `INSERT INTO OrderMailsOperations (order_mail_item_id, process_id, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar)
        OUTPUT INSERTED.*
-       VALUES (@order_mail_item_id, @operation_name, @adet_var, @kayipli_surec, @isleme_suresi, @verim, @ayar_suresi, @birim_fiyat, @tutar)`,
-      { order_mail_item_id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar }
+       VALUES (@order_mail_item_id, @process_id, @adet_var, @kayipli_surec, @isleme_suresi, @verim, @ayar_suresi, @birim_fiyat, @tutar)`,
+      { 
+        order_mail_item_id: safeParseInt(order_mail_item_id), 
+        process_id: process_id.toString(), // nvarchar olarak gönder
+        adet_var: safeParseInt(adet_var), 
+        kayipli_surec: safeParseInt(kayipli_surec), 
+        isleme_suresi: safeParseInt(isleme_suresi), 
+        verim: safeParseInt(verim), 
+        ayar_suresi: safeParseInt(ayar_suresi), 
+        birim_fiyat: safeParseFloat(birim_fiyat), 
+        tutar: safeParseFloat(tutar) 
+      }
     );
     res.status(201).json(result.recordset[0]);
   } catch (error) {
+    console.error('Error adding operation:', error);
     res.status(500).json({ error: 'OrderMailsOperations add error', details: error.message });
   }
 });
@@ -328,14 +456,94 @@ router.post('/item-operations', async (req, res) => {
 // PUT /api/order-mail-management/item-operations/:id
 router.put('/item-operations/:id', async (req, res) => {
   try {
+    console.log('PUT /item-operations/:id called with:', { id: req.params.id, body: req.body });
     const { id } = req.params;
-    const { operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar } = req.body;
-    await executeQuery(
-      `UPDATE OrderMailsOperations SET operation_name=@operation_name, adet_var=@adet_var, kayipli_surec=@kayipli_surec, isleme_suresi=@isleme_suresi, verim=@verim, ayar_suresi=@ayar_suresi, birim_fiyat=@birim_fiyat, tutar=@tutar WHERE id=@id`,
-      { id, operation_name, adet_var, kayipli_surec, isleme_suresi, verim, ayar_suresi, birim_fiyat, tutar }
-    );
+    
+    // ID validation
+    if (!id || id === 'undefined' || id === 'null') {
+      return res.status(400).json({ 
+        error: 'Operation ID is required and must be valid',
+        received: id 
+      });
+    }
+    const updateFields = [];
+    const params = { id };
+
+    // Frontend field name'lerini SQL kolon adlarına map et
+    const fieldMapping = {
+      'processId': 'process_id',
+      'operationName': 'operation_name',
+      'adetVar': 'adet_var',
+      'kayipliSurec': 'kayipli_surec',
+      'islemeSuresi': 'isleme_suresi',
+      'verim': 'verim',
+      'ayarSuresi': 'ayar_suresi',
+      'birimFiyat': 'birim_fiyat',
+      'tutar': 'tutar'
+    };
+
+    // Duplicate field'ları önlemek için işlenmiş alanları takip et
+    const processedFields = new Set();
+    
+    // Sadece gönderilen alanları güncelle
+    Object.entries(req.body).forEach(([key, value]) => {
+      const sqlColumnName = fieldMapping[key] || key; // Map frontend field to SQL column
+      
+      // Duplicate field kontrolü
+      if (processedFields.has(sqlColumnName)) {
+        return; // Bu SQL kolonu zaten işlendi, atla
+      }
+      
+      // process_id için özel kontrol
+      if (key === 'processId' || key === 'process_id') {
+        if (value === undefined || value === null || value === '' || value === 'undefined') {
+          // process_id boşsa güncelleme listesine ekleme
+          return;
+        }
+        updateFields.push(`process_id=@process_id`);
+        params['process_id'] = value.toString(); // her zaman string olarak gönder
+        processedFields.add('process_id');
+      } else if (value !== undefined && value !== null && value !== '' && value !== 'undefined') {
+        // 'undefined' string'ini de kontrol et
+        let processedValue = value;
+        
+        // Integer alanlar için özel işlem
+        const integerFields = ['order_mail_item_id', 'adet_var', 'kayipli_surec', 'isleme_suresi', 'verim', 'ayar_suresi'];
+        if (integerFields.includes(sqlColumnName)) {
+          // Integer alanlar için null veya geçerli sayı kontrolü
+          if (value === '' || isNaN(value)) {
+            processedValue = null;
+          } else {
+            processedValue = parseInt(value);
+          }
+        }
+        
+        // Float alanlar için özel işlem
+        const floatFields = ['birim_fiyat', 'tutar'];
+        if (floatFields.includes(sqlColumnName)) {
+          // Float alanlar için null veya geçerli sayı kontrolü
+          if (value === '' || isNaN(value)) {
+            processedValue = null;
+          } else {
+            processedValue = parseFloat(value);
+          }
+        }
+        
+        updateFields.push(`${sqlColumnName}=@${sqlColumnName}`);
+        params[sqlColumnName] = processedValue;
+        processedFields.add(sqlColumnName);
+      }
+    });
+
+    if (updateFields.length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    const query = `UPDATE OrderMailsOperations SET ${updateFields.join(', ')} WHERE id=@id`;
+    await executeQuery(query, params);
     res.json({ message: 'OrderMailsOperation updated' });
   } catch (error) {
+    console.error('Error updating operation:', error);
     res.status(500).json({ error: 'OrderMailsOperations update error', details: error.message });
   }
 });
@@ -357,7 +565,14 @@ router.get('/item-materials/:orderMailItemId', async (req, res) => {
   try {
     const { orderMailItemId } = req.params;
     const result = await executeQuery(`
-      SELECT omim.*, mt.Name as materialTypeName 
+      SELECT 
+        omim.id, omim.orderMailItemId, omim.materialTypeId, omim.originalMaterial, 
+        omim.process, omim.alternative, omim.suggestion, omim.drawType, 
+        omim.gross_length as grossLength, 
+        omim.weight, omim.pieceQty, omim.totalQty, omim.priceEuro, 
+        omim.priceTRY, omim.purchasePrice, omim.quoteLink, omim.volume, 
+        omim.processedWeight, omim.chipWeight, omim.grossAmount, omim.netAmount,
+        mt.Name as materialTypeName 
       FROM OrderMailItemMaterials omim
       LEFT JOIN MaterialTypes mt ON omim.materialTypeId = mt.Id
       WHERE omim.orderMailItemId = @orderMailItemId
@@ -379,6 +594,7 @@ router.post('/item-materials', async (req, res) => {
       alternative,
       suggestion,
       drawType,
+      grossLength,
       weight,
       pieceQty,
       totalQty,
@@ -393,21 +609,24 @@ router.post('/item-materials', async (req, res) => {
       netAmount
     } = req.body;
 
+    // Convert pieceQty to float to handle decimal values
+    const pieceQtyValue = pieceQty ? parseFloat(pieceQty) : null;
+    
     const result = await executeQuery(
       `INSERT INTO OrderMailItemMaterials (
         orderMailItemId, materialTypeId, originalMaterial, process, alternative, suggestion,
-        drawType, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
+        drawType, gross_length, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
         quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
       )
       OUTPUT INSERTED.*
       VALUES (
         @orderMailItemId, @materialTypeId, @originalMaterial, @process, @alternative, @suggestion,
-        @drawType, @weight, @pieceQty, @totalQty, @priceEuro, @priceTRY, @purchasePrice,
+        @drawType, @grossLength, @weight, @pieceQty, @totalQty, @priceEuro, @priceTRY, @purchasePrice,
         @quoteLink, @volume, @processedWeight, @chipWeight, @grossAmount, @netAmount
       )`,
       {
         orderMailItemId, materialTypeId, originalMaterial, process, alternative, suggestion,
-        drawType, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
+        drawType, grossLength, weight, pieceQty: pieceQtyValue, totalQty, priceEuro, priceTRY, purchasePrice,
         quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
       }
     );
@@ -428,6 +647,7 @@ router.put('/item-materials/:id', async (req, res) => {
       alternative,
       suggestion,
       drawType,
+      grossLength,
       weight,
       pieceQty,
       totalQty,
@@ -442,6 +662,9 @@ router.put('/item-materials/:id', async (req, res) => {
       netAmount
     } = req.body;
 
+    // Convert pieceQty to float to handle decimal values
+    const pieceQtyValue = pieceQty ? parseFloat(pieceQty) : null;
+    
     await executeQuery(
       `UPDATE OrderMailItemMaterials SET 
         materialTypeId = @materialTypeId,
@@ -450,6 +673,7 @@ router.put('/item-materials/:id', async (req, res) => {
         alternative = @alternative,
         suggestion = @suggestion,
         drawType = @drawType,
+        gross_length = @grossLength,
         weight = @weight,
         pieceQty = @pieceQty,
         totalQty = @totalQty,
@@ -466,7 +690,7 @@ router.put('/item-materials/:id', async (req, res) => {
       WHERE id = @id`,
       {
         id, materialTypeId, originalMaterial, process, alternative, suggestion,
-        drawType, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
+        drawType, grossLength, weight, pieceQty: pieceQtyValue, totalQty, priceEuro, priceTRY, purchasePrice,
         quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
       }
     );

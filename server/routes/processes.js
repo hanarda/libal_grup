@@ -104,7 +104,7 @@ router.get('/', async (req, res) => {
         p.[devCode],
         p.[createdDate],
         p.[createdBy]
-      FROM [LIBALSYS_NEW].[db_accessadmin].[Processes] AS p
+      FROM [libal1].[db_accessadmin].[Processes] AS p
       ${whereCondition}
       ORDER BY ${validSortColumns[sortBy] || 'p.[ID]'} ${sortDir}
       OFFSET @offset ROWS
@@ -124,7 +124,7 @@ router.get('/', async (req, res) => {
 
     const countQuery = `
       SELECT COUNT(*) AS totalCount
-      FROM [LIBALSYS_NEW].[db_accessadmin].[Processes] AS p
+      FROM [libal1].[db_accessadmin].[Processes] AS p
       ${whereCondition}
     `;
 
@@ -163,7 +163,7 @@ router.get('/:id', async (req, res) => {
         [devCode],
         [createdDate],
         [createdBy]
-      FROM [LIBALSYS_NEW].[db_accessadmin].[Processes]
+      FROM [libal1].[db_accessadmin].[Processes]
       WHERE ID = @id
     `;
     
@@ -204,7 +204,7 @@ router.post('/', async (req, res) => {
     await pool.connect();
     
     const query = `
-      INSERT INTO [LIBALSYS_NEW].[db_accessadmin].[Processes]
+      INSERT INTO [libal1].[db_accessadmin].[Processes]
         ([ID],
         [parentID],
         [processType],
@@ -313,7 +313,7 @@ router.put('/:id', async (req, res) => {
     }
     
     const query = `
-      UPDATE [LIBALSYS_NEW].[db_accessadmin].[Processes]
+      UPDATE [libal1].[db_accessadmin].[Processes]
       SET ${setClauses.join(', ')}
       WHERE ID = @id
     `;
@@ -339,7 +339,7 @@ router.delete('/:id', async (req, res) => {
     await pool.connect();
     
     const query = `
-      DELETE FROM [LIBALSYS_NEW].[db_accessadmin].[Processes]
+      DELETE FROM [libal1].[db_accessadmin].[Processes]
       WHERE ID = @id
     `;
     

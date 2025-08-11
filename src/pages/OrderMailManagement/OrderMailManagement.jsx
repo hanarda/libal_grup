@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './OrderMailManagement.module.css';
-import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit, FiSave } from 'react-icons/fi';
+import { FiSearch, FiPlus, FiFilter, FiDownload, FiRefreshCw, FiUser, FiCalendar, FiX, FiChevronLeft, FiMail, FiMoreHorizontal, FiTrash2, FiPlus as FiPlusIcon, FiCheckCircle, FiXCircle, FiCornerUpLeft, FiEdit, FiSave, FiList } from 'react-icons/fi';
 import { useLanguage } from '../../context/LanguageContext';
 import { useMsal } from "@azure/msal-react";
 import { InteractionType, InteractionRequiredAuthError } from "@azure/msal-browser";
 import axios from "axios";
 import ReactDOM from 'react-dom';
 import { toast } from 'react-toastify';
+import { saveAs } from 'file-saver';
+import JSZip from 'jszip';
+import 'jszip/dist/jszip';
 import Modal from './Modal';
 
 // Translations object
@@ -66,6 +70,7 @@ const translations = {
     workOrdersTableTitle: "Orders Table",
     editWorkOrder: "Edit Order",
     // Table column headers
+    completionPercentage: "Completion %",
     drawings: "Drawings",
     operations: "Operations", 
     materials: "Materials",
@@ -125,6 +130,7 @@ const translations = {
     workOrdersTableTitle: "Siparişler Tablosu",
     editWorkOrder: "Sipariş Düzenle",
     // Table column headers
+    completionPercentage: "Tamamlanma %",
     drawings: "Çizimler",
     operations: "Operasyonlar",
     materials: "Malzemeler",
@@ -133,7 +139,7 @@ const translations = {
 
 // Tablo ve formda kullanılacak kolonlar
 const columns = [
-  "quoteNo", "quoteDate", "deadline", "documentNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName"
+  "quoteNo", "quoteDate", "deadline", "documentNo", "customerProjectNo", "firstDeliveryDate", "revisedDelivery", "companyName", "completionPercentage"
 ];
 
 // Helper function to generate pagination items
@@ -275,6 +281,60 @@ function formatDateInputValue(val) {
   return '';
 }
 
+// Tamamlanma yüzdesi hesaplama fonksiyonu
+const calculateCompletionPercentage = async (workOrder) => {
+  let percentage = 20; // Sipariş kaydedildi: %20
+  
+  try {
+    // Parçalar kontrol et
+    const itemsRes = await axios.get(`/api/order-mail-management/items/${workOrder.ID}`);
+    const items = itemsRes.data || [];
+    
+    if (items.length > 0) {
+      percentage += 25; // Parçalar eklendi: +%25
+      
+      // Her item için çizimler, operasyonlar ve malzemeleri kontrol et
+      let hasDrawings = false;
+      let hasOperations = false;
+      let hasMaterials = false;
+      
+      for (const item of items) {
+        // Çizimler kontrol et
+        if (!hasDrawings) {
+          const drawingsRes = await axios.get(`/api/order-mail-management/item-drawings/${item.id}`);
+          if (drawingsRes.data && drawingsRes.data.length > 0) {
+            hasDrawings = true;
+          }
+        }
+        
+        // Operasyonlar kontrol et
+        if (!hasOperations) {
+          const operationsRes = await axios.get(`/api/order-mail-management/item-operations/${item.id}`);
+          if (operationsRes.data && operationsRes.data.length > 0) {
+            hasOperations = true;
+          }
+        }
+        
+        // Malzemeler kontrol et
+        if (!hasMaterials) {
+          const materialsRes = await axios.get(`/api/order-mail-management/item-materials/${item.id}`);
+          if (materialsRes.data && materialsRes.data.length > 0) {
+            hasMaterials = true;
+          }
+        }
+      }
+      
+      if (hasDrawings) percentage += 25; // Çizimler eklendi: +%25
+      if (hasOperations) percentage += 15; // Operasyonlar eklendi: +%15
+      if (hasMaterials) percentage += 15; // Malzemeler eklendi: +%15
+    }
+  } catch (error) {
+    console.error('Error calculating completion percentage:', error);
+  }
+  
+  return Math.min(percentage, 100); // Maximum %100
+};
+
 // WorkOrdersManagementPage fonksiyonunun başına ekle:
 const toSnake = (obj, selectedMaterialTypeId) => {
   const map = {
@@ -328,6 +388,51 @@ const WorkOrdersManagementPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [operations, setOperations] = useState([]);
+  const [processes, setProcesses] = useState([]);
+
+  // Fetch processes when component mounts
+  useEffect(() => {
+    const fetchProcesses = async () => {
+      try {
+        const response = await axios.get('/api/order-mail-management/processes');
+        setProcesses(response.data);
+      } catch (error) {
+        console.error('Error fetching processes:', error);
+      }
+    };
+    fetchProcesses();
+  }, []);
+
+  // Fetch operations when selectedItemId changes
+  useEffect(() => {
+    const fetchOperations = async () => {
+      if (selectedItemId) {
+        try {
+          const response = await axios.get(`/api/order-mail-management/item-operations/${selectedItemId}`);
+          setOperations(response.data);
+        } catch (error) {
+          console.error('Error fetching operations:', error);
+        }
+      }
+    };
+    fetchOperations();
+  }, [selectedItemId]);
+
+  // Operations fetching is already defined at the top of the component
+  useEffect(() => {
+    const fetchOperations = async () => {
+      if (selectedItemId) {
+        try {
+          const response = await axios.get(`/api/order-mail-management/item-operations/${selectedItemId}`);
+          setOperations(response.data);
+        } catch (error) {
+          console.error('Error fetching operations:', error);
+        }
+      }
+    };
+    fetchOperations();
+  }, [selectedItemId]);
   const [sortConfig, setSortConfig] = useState({ key: 'ID', direction: 'ascending' });
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState(
@@ -372,14 +477,56 @@ const WorkOrdersManagementPage = () => {
 
   // Yeni iş emri ekleme fonksiyonu
   const [workOrders, setWorkOrders] = useState([]);
+
+  // Handle file upload for quote link
+  const handleQuoteLinkUpload = async (file) => {
+    try {
+      const formData = new FormData();
+      formData.append('quoteLink', file);
+
+      const response = await fetch('/api/order-mail-management/upload-quote-link', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Upload failed:', errorText);
+        throw new Error(`File upload failed: ${errorText}`);
+      }
+
+      const result = await response.json();
+      console.log('Upload successful:', result);
+      
+      if (!result.filePath) {
+        throw new Error('Server did not return a file path');
+      }
+      
+      return result.filePath;
+    } catch (error) {
+      console.error('Error in handleQuoteLinkUpload:', error);
+      throw error;
+    }
+  };
   // Manuel ekleme için modalı açma state'i
   const [manualAddMode, setManualAddMode] = useState(false);
+  
+  // Tamamlanma yüzdelerini saklamak için state
+  const [completionPercentages, setCompletionPercentages] = useState(() => {
+    const saved = localStorage.getItem('completionPercentages');
+    return saved ? JSON.parse(saved) : {};
+  });
 
   // Gizlenen mailler state'i localStorage'dan yükle
   const [hiddenMails, setHiddenMails] = useState(() => {
     const saved = localStorage.getItem('hiddenMails');
     return saved ? JSON.parse(saved) : [];
   });
+
+  // Tamamlanma yüzdelerini localStorage'a kaydet
+  useEffect(() => {
+    localStorage.setItem('completionPercentages', JSON.stringify(completionPercentages));
+  }, [completionPercentages]);
 
   // SQL'den gelen veriyi camelCase'e çeviren yardımcı fonksiyon
   const toCamel = (obj) => {
@@ -435,7 +582,18 @@ const WorkOrdersManagementPage = () => {
     try {
       const res = await axios.get('/api/order-mail-management/list');
       // camelCase'e çevir
-      setWorkOrders((res.data || []).map(toCamel));
+      const workOrdersData = (res.data || []).map(toCamel);
+      setWorkOrders(workOrdersData);
+      
+      // Tamamlanma yüzdelerini hesapla
+      const newCompletionPercentages = {};
+      for (const workOrder of workOrdersData) {
+        const percentage = await calculateCompletionPercentage(workOrder);
+        newCompletionPercentages[workOrder.ID] = percentage;
+      }
+      
+      setCompletionPercentages(newCompletionPercentages);
+      localStorage.setItem('completionPercentages', JSON.stringify(newCompletionPercentages));
     } catch (err) {
       toast.error(language === 'tr' ? 'İş emirleri yüklenemedi!' : 'Failed to load work orders!', {
         position: 'top-right',
@@ -498,7 +656,7 @@ const WorkOrdersManagementPage = () => {
         ID: '',
         quoteNo: getNextQuoteNo(),
         quoteDate: processingMail.date ? processingMail.date.slice(0, 10) : today,
-        deadline: parsed.deadline || (processingMail.date ? processingMail.date.slice(0, 10) : today),
+        deadline: '', // Do not auto-fill, let user enter
         documentNo: '',
         customerProjectNo: subject || '',
         firstDeliveryDate: today,
@@ -520,6 +678,16 @@ const WorkOrdersManagementPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    // Teslim tarihi zorunlu kontrolü
+    if (!formData.deadline || formData.deadline.trim() === '') {
+      toast.error(language === 'tr' ? 'Teslim tarihi zorunludur, lütfen doldurun!' : 'Delivery date is required, please fill it in!', {
+        position: 'top-right',
+        autoClose: 2500,
+        theme: 'colored',
+      });
+      setIsSubmitting(false);
+      return;
+    }
     setIsSubmitting(true);
     try {
       // 2. Form verisini backend'e gönder
@@ -761,35 +929,68 @@ const WorkOrdersManagementPage = () => {
     setCurrentPage(1);
   };
 
-  // Handle CSV Export
-  const handleExport = () => {
-    const exportColumns = Object.keys(visibleColumns).filter(key => visibleColumns[key]);
-    const headers = exportColumns.map(key => t[key.charAt(0).toLowerCase() + key.slice(1)] || key);
-
-    const csvData = filteredAndSortedData.map(workOrder =>
-      exportColumns.map(key => {
-        let value = workOrder[key];
-        return getDisplayValue(value);
-      })
-    );
-
-    const csvContent = [
-      headers.join(','),
-      ...csvData.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-    ].join('\n');
-
-    const BOM = '\uFEFF';
-    const csvContentWithBOM = BOM + csvContent;
-
-    const blob = new Blob([csvContentWithBOM], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `work-orders-${new Date().toISOString().slice(0, 10)}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  // Handle Export - Save each order as a separate CSV file
+  const handleExport = async () => {
+    try {
+      const exportColumns = Object.keys(visibleColumns).filter(key => visibleColumns[key]);
+      const headers = exportColumns.map(key => t[key.charAt(0).toLowerCase() + key.slice(1)] || key);
+      
+      // Process each work order and download as separate file
+      for (const workOrder of filteredAndSortedData) {
+        // Skip if no quote number is available
+        if (!workOrder.quoteNo) continue;
+        
+        // Create CSV content for this order
+        const orderData = exportColumns.map(key => {
+          let value = workOrder[key];
+          return `"${String(getDisplayValue(value)).replace(/"/g, '""')}"`;
+        });
+        
+        const csvContent = [
+          headers.join(','),
+          orderData.join(',')
+        ].join('\n');
+        
+        // Add BOM for Excel compatibility
+        const BOM = '\uFEFF';
+        const csvContentWithBOM = BOM + csvContent;
+        
+        // Create a safe filename from the quote number
+        const safeQuoteNo = String(workOrder.quoteNo || '').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+        const fileName = `siparis_${safeQuoteNo || 'no_quote'}.csv`;
+        
+        // Create blob and download link for this file
+        const blob = new Blob([csvContentWithBOM], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', fileName);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        
+        // Clean up
+        setTimeout(() => {
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }, 100);
+      }
+      setTimeout(() => {
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      }, 0);
+      
+      // Show success message
+      toast.success(language === 'tr' 
+        ? 'Siparişler başarıyla dışa aktarıldı.' 
+        : 'Orders exported successfully.');
+      
+    } catch (error) {
+      console.error('Export failed:', error);
+      toast.error(language === 'tr'
+        ? 'Dışa aktarma sırasında bir hata oluştu.'
+        : 'An error occurred during export.');
+    }
   };
 
   // Handle search term change
@@ -1075,10 +1276,10 @@ const WorkOrdersManagementPage = () => {
           if (!item.drawings || item.drawings.length === 0) {
             errors[`item_${index}_drawings`] = language === 'tr' ? 'En az bir çizim eklemelisiniz' : 'You must add at least one drawing';
           }
-          // Operasyonlar kontrolü
-          if (!item.operations || item.operations.length === 0) {
-            errors[`item_${index}_operations`] = language === 'tr' ? 'En az bir operasyon eklemelisiniz' : 'You must add at least one operation';
-          }
+          // Operasyonlar kontrolü - artık zorunlu değil
+          // if (!item.operations || item.operations.length === 0) {
+          //   errors[`item_${index}_operations`] = language === 'tr' ? 'En az bir operasyon eklemelisiniz' : 'You must add at least one operation';
+          // }
         });
       }
     }
@@ -1156,6 +1357,7 @@ const WorkOrdersManagementPage = () => {
         firstDeliveryDate: formatDate(selectedWorkOrder.firstDeliveryDate),
         date: formatDate(selectedWorkOrder.date),
         revisedDelivery: formatDate(selectedWorkOrder.revisedDelivery),
+        documentNo: selectedWorkOrder.quoteNo ? `G-${selectedWorkOrder.quoteNo}` : selectedWorkOrder.documentNo,
 
         items: items.length > 0 ? items.map(item => ({
           id: item.id,
@@ -1168,13 +1370,13 @@ const WorkOrdersManagementPage = () => {
           drawings: item.drawings || [],
           operations: item.operations || [],
         })) : [
-          { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
+          { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: new Date().toISOString().split('T')[0], drawings: [], operations: [] }
         ]
       });
     } else {
       setEditFormData({
         items: [
-          { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
+          { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: new Date().toISOString().split('T')[0], drawings: [], operations: [] }
         ]
       });
       
@@ -1196,7 +1398,22 @@ const WorkOrdersManagementPage = () => {
       }
       return;
     }
-    setEditFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Evrak No alanını skip et - read-only
+    if (name === 'documentNo') {
+      return;
+    }
+    
+    setEditFormData(prev => {
+      const updated = { ...prev, [name]: value };
+      
+      // Teklif No değiştiğinde Evrak No'yu otomatik güncelle
+      if (name === 'quoteNo') {
+        updated.documentNo = value ? `G-${value}` : '';
+      }
+      
+      return updated;
+    });
     
     // Validasyon hatasını temizle
     if (editFormErrors[name]) {
@@ -1209,7 +1426,7 @@ const WorkOrdersManagementPage = () => {
   };
   // Edit kaydet
   const handleEditSave = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault(); // Form submit olarak çağrıldıysa prevent default yap
     setIsSubmitting(true);
     try {
       // 1. Ana OrderMail güncelle
@@ -1274,8 +1491,30 @@ const WorkOrdersManagementPage = () => {
           // Eklenecekler
           for (const op of ops) {
             if (!op.id && !op._deleted) {
+              // Operasyon tamamen boşsa skip et
+              const hasAnyData = op.adetVar || op.kayipliSurec || op.islemeSuresi || 
+                               op.verim || op.ayarSuresi || op.birimFiyat || op.tutar;
+              
+              if (!hasAnyData && (!op.processId || op.processId === 'undefined' || op.processId.toString().trim() === '')) {
+                // Tamamen boş operasyon - skip et
+                console.log('Skipping empty operation:', op);
+                continue;
+              }
+              
+              // Eğer veri varsa ama process_id yoksa hata ver
+              if (hasAnyData && (!op.processId || op.processId === 'undefined' || op.processId.toString().trim() === '')) {
+                console.error('Invalid process_id for operation with data:', op);
+                toast.error(language === 'tr' ? 'Operasyon için geçerli bir süreç seçiniz!' : 'Please select a valid process for the operation!', {
+                  position: 'top-right',
+                  autoClose: 3000,
+                  theme: 'colored',
+                });
+                continue; // Skip this operation
+              }
+
               await axios.post('/api/order-mail-management/item-operations', {
                 order_mail_item_id: itemId,
+                process_id: op.processId.toString(), // nvarchar olarak gönder
                 operation_name: op.operationName,
                 adet_var: op.adetVar,
                 kayipli_surec: op.kayipliSurec,
@@ -1290,7 +1529,7 @@ const WorkOrdersManagementPage = () => {
           // Güncellenecekler
           for (const op of ops) {
             if (op.id && !op._deleted && op._dirty) {
-              await axios.put(`/api/order-mail-management/item-operations/${op.id}`, {
+              const updatePayload = {
                 operation_name: op.operationName,
                 adet_var: op.adetVar,
                 kayipli_surec: op.kayipliSurec,
@@ -1299,7 +1538,14 @@ const WorkOrdersManagementPage = () => {
                 ayar_suresi: op.ayarSuresi,
                 birim_fiyat: op.birimFiyat,
                 tutar: op.tutar
-              });
+              };
+
+              // Add process_id only if it's valid (nvarchar type)
+              if (op.processId && op.processId !== 'undefined' && op.processId.toString().trim() !== '') {
+                updatePayload.process_id = op.processId.toString();
+              }
+
+              await axios.put(`/api/order-mail-management/item-operations/${op.id}`, updatePayload);
             }
           }
         }
@@ -1315,6 +1561,14 @@ const WorkOrdersManagementPage = () => {
       if (selectedWorkOrder && selectedWorkOrder.ID === editFormData.ID) {
         selectedWorkOrder.extraFields = { ...selectedWorkOrder.extraFields, ...extraFieldsDraft };
       }
+      
+      // Tamamlanma yüzdesini yeniden hesapla
+      const updatedPercentage = await calculateCompletionPercentage(selectedWorkOrder);
+      setCompletionPercentages(prev => ({
+        ...prev,
+        [selectedWorkOrder.ID]: updatedPercentage
+      }));
+      
       // Kaydetme işlemi başarılı olduğunda formu kapat
       setIsEditMode(false);
       setEditFormData(null);
@@ -1440,6 +1694,48 @@ const WorkOrdersManagementPage = () => {
   const [extraFieldsEditMode, setExtraFieldsEditMode] = useState(false);
   const [extraFieldsDraft, setExtraFieldsDraft] = useState({});
 
+  // Calculate İşlenmiş Ağırlık when hacim or özgül ağırlık changes
+  // Talaş Ağırlığı when parcaAdet or islenmisAgirlik changes
+  // and Parça Adedi as 3000 / Ham Boyu
+  useEffect(() => {
+    const hacim = parseFloat(extraFieldsDraft.hacim) || 0;
+    const ozgulAgirlik = parseFloat(extraFieldsDraft.agirlik) || 0;
+    const hamBoyu = parseFloat(extraFieldsDraft.hamBoyu) || 0;
+    const islenmisAgirlik = parseFloat(extraFieldsDraft.islenmisAgirlik) || 0;
+    
+    // Calculate Parça Adedi as 3000 / Ham Boyu
+    const calculatedParcaAdet = hamBoyu > 0 ? (3000 / hamBoyu) : 0;
+    
+    // Calculate İşlenmiş Ağırlık using the formula: ((Hacim * Özgül Ağırlık) * 1.1) / 1000
+    const calculatedIslenmisAgirlik = ((hacim * ozgulAgirlik) * 1.1) / 1000;
+    
+    // Calculate Talaş Ağırlığı using the formula: (Parça Adedi - İşlenmiş Ağırlık) * 1.1
+    const talasAgirlik = (calculatedParcaAdet - islenmisAgirlik) * 1.1;
+    
+    // Only update if the calculated values are valid numbers
+    const updates = {};
+    
+    // Update Parça Adedi if Ham Boyu is valid
+    if (hamBoyu > 0 && !isNaN(calculatedParcaAdet)) {
+      updates.parcaAdet = calculatedParcaAdet.toFixed(2);
+    }
+    
+    if (!isNaN(calculatedIslenmisAgirlik) && calculatedIslenmisAgirlik > 0) {
+      updates.islenmisAgirlik = calculatedIslenmisAgirlik.toFixed(4);
+    }
+    
+    if (!isNaN(talasAgirlik)) {
+      updates.talasAgirlik = talasAgirlik.toFixed(4);
+    }
+    
+    if (Object.keys(updates).length > 0) {
+      setExtraFieldsDraft(prev => ({
+        ...prev,
+        ...updates
+      }));
+    }
+  }, [extraFieldsDraft.hacim, extraFieldsDraft.agirlik, extraFieldsDraft.hamBoyu, extraFieldsDraft.islenmisAgirlik]);
+
   // --- Başlangıç: Yuvarlak, Kare, Lama, Boru exclusive gösterim ---
   const sectionKeys = ['yuvarlak', 'kare', 'lama', 'boru'];
   // Hangi inputa değer girildiğini bul
@@ -1461,13 +1757,18 @@ const WorkOrdersManagementPage = () => {
               oneri: materialData.suggestion || '',
               kesit: materialData.section || '',
               cekmeTipi: materialData.drawType || '',
+              hamBoyu: materialData.grossLength || '',
               agirlik: materialData.weight || '',
               parcaAdet: materialData.pieceQty || '',
               toplamMiktar: materialData.totalQty || '',
               fiyatEuro: materialData.priceEuro || '',
               fiyatTL: materialData.priceTRY || '',
               alisFiyat: materialData.purchasePrice || '',
-              teklifLink: materialData.quoteLink || '',
+              teklifLink: materialData.quoteLink ? { 
+                filePath: materialData.quoteLink,
+                fileName: materialData.quoteLink.split('/').pop() || 'Dosya',
+                isLoading: false
+              } : '',
               hacim: materialData.volume || '',
               islenmisAgirlik: materialData.processedWeight || '',
               talasAgirlik: materialData.chipWeight || '',
@@ -1485,6 +1786,7 @@ const WorkOrdersManagementPage = () => {
               oneri: '',
               kesit: '',
               cekmeTipi: '',
+              hamBoyu: '',
               agirlik: '',
               parcaAdet: '',
               toplamMiktar: '',
@@ -1512,6 +1814,7 @@ const WorkOrdersManagementPage = () => {
             oneri: '',
             kesit: '',
             cekmeTipi: '',
+            hamBoyu: '',
             agirlik: '',
             parcaAdet: '',
             toplamMiktar: '',
@@ -1525,9 +1828,9 @@ const WorkOrdersManagementPage = () => {
             hamTutar: '',
             netTutar: ''
           };
-      setExtraFieldsDraft(initialDraft);
-      setExtraFieldsEditMode(false);
-    }
+          setExtraFieldsDraft(initialDraft);
+          setExtraFieldsEditMode(false);
+        }
       };
       
       loadMaterialData();
@@ -1693,13 +1996,14 @@ const WorkOrdersManagementPage = () => {
         suggestion: extraFieldsDraft.oneri || '',
 
         drawType: extraFieldsDraft.cekmeTipi || '',
+        grossLength: extraFieldsDraft.hamBoyu || null,
         weight: extraFieldsDraft.agirlik || null,
         pieceQty: extraFieldsDraft.parcaAdet || null,
         totalQty: extraFieldsDraft.toplamMiktar || null,
         priceEuro: extraFieldsDraft.fiyatEuro || null,
         priceTRY: extraFieldsDraft.fiyatTL || null,
         purchasePrice: extraFieldsDraft.alisFiyat || null,
-        quoteLink: extraFieldsDraft.teklifLink || '',
+        quoteLink: typeof extraFieldsDraft.teklifLink === 'object' ? extraFieldsDraft.teklifLink.filePath : (extraFieldsDraft.teklifLink || ''),
         volume: extraFieldsDraft.hacim || null,
         processedWeight: extraFieldsDraft.islenmisAgirlik || null,
         chipWeight: extraFieldsDraft.talasAgirlik || null,
@@ -1966,14 +2270,19 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   };
 
   // Hata durumunda input style'ı
-  const getInputStyle = (hasError) => ({
-    ...inputStyle,
-    border: hasError ? '2px solid #ef4444' : '1px solid #dbeafe',
-    background: hasError ? '#fef2f2' : '#f1f5f9',
-    boxShadow: hasError ? '0 1px 4px rgba(239,68,68,0.2)' : '0 1px 2px rgba(30,41,59,0.04)',
-    fontSize: 16,
-    padding: '14px 16px'
-  });
+  const getInputStyle = (hasError, isDateInput = false) => {
+    const baseStyle = {
+      ...inputStyle,
+      border: hasError ? '2px solid #ef4444' : '1px solid #dbeafe',
+      background: hasError ? '#fef2f2' : '#f1f5f9',
+      boxShadow: hasError ? '0 1px 4px rgba(239,68,68,0.2)' : '0 1px 2px rgba(30,41,59,0.04)',
+      fontSize: 16,
+      padding: isDateInput ? '14px 4px 14px 32px' : '14px 16px',
+      position: isDateInput ? 'relative' : 'static'
+    };
+    
+    return baseStyle;
+  };
 
   // 3. handleItemChange, handleAddItem, handleRemoveItem fonksiyonlarını ekle:
   const handleItemChange = (idx, field, value) => {
@@ -1994,6 +2303,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   };
   const handleAddItem = async () => {
     try {
+      // Bugünün tarihi (YYYY-MM-DD formatında)
+      const today = new Date().toISOString().split('T')[0];
+      
       // Optionally, you can set a loading state here
       const res = await axios.post('/api/order-mail-management/items', {
         order_mail_id: editFormData.ID, // make sure this is set
@@ -2002,7 +2314,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
         libal_code: '',
         yearly_quantity: '',
         batch_qty: '',
-        date: ''
+        date: today
       });
       setEditFormData(prev => ({
         ...prev,
@@ -2015,7 +2327,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
             libalCode: '',
             quantity: '',
             batchQty: '',
-            date: '',
+            date: today,
             drawings: [],
             operations: []
           }
@@ -2050,18 +2362,39 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   // 1. Add state for operations modal
   const [openOperationsModalItemIndex, setOpenOperationsModalItemIndex] = useState(null);
 
+  // Fetch processes is already defined at the top of the component
+  useEffect(() => {
+    const fetchProcesses = async () => {
+      try {
+        const response = await axios.get('/api/order-mail-management/processes');
+        setProcesses(response.data);
+      } catch (error) {
+        console.error('Error fetching processes:', error);
+        toast.error(language === 'tr' ? 'Operasyon listesi yüklenemedi!' : 'Failed to load operations list!');
+      }
+    };
+    fetchProcesses();
+  }, []);
+
   // Define the columns for operations as per user request
   const operationColumns = [
-    { key: 'operationName', label: 'OPERASYON TANIMI 1' },
-    { key: 'adetVar', label: 'OP1 ADET/VAR' },
-    { key: 'kayipliSurec', label: '1 NCI OP. KAYIPLI ISLEME SURECI' },
-    { key: 'islemeSuresi', label: '1 NCI OP. ISLEM SURESI' },
-    { key: 'verim', label: '1 NCI OP. VERIM %' },
-    { key: 'ayarSuresi', label: '1 NCI OP. AYAR SURESI SAAT' },
-    { key: 'birimFiyat', label: '1 NCI OP. BIRIM FIYAT' },
-    { key: 'tutar', label: '1 NCI OP. TUTAR' },
+    { 
+      key: 'processId', // Frontend'de processId kullanıyoruz
+      label: 'OPERASYON TANIMI',
+      type: 'select',
+      options: processes.map(p => ({ value: p.ID.toString(), label: p.processName })) // String olarak value
+    },
+    { key: 'islemeSuresi', label: 'İŞLEM SÜRESİ', type: 'number' },
+    { key: 'verim', label: 'VERİM %', type: 'number' },
+    { key: 'ayarSuresi', label: 'AYAR SÜRESİ SAAT', type: 'number' },
+    { key: 'birimFiyat', label: 'BİRİM FİYAT', type: 'number' },
+    { key: 'adetVar', label: 'ADET/VAR', type: 'number' },
+    { key: 'kayipliSurec', label: 'KAYIPLI İŞLEME SÜRECİ', type: 'number' },
+    { key: 'tutar', label: 'TUTAR', type: 'number' },
   ];
   const emptyOperation = {
+    processId: '', // process_id alanını ekle (nvarchar)
+    processName: '',
     operationName: '',
     adetVar: '',
     kayipliSurec: '',
@@ -2076,9 +2409,13 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   const [operationsLoading, setOperationsLoading] = useState(false);
   const [operationsError, setOperationsError] = useState(null);
 
+
+
   // Mapping function for backend -> frontend operation fields
   const mapOperationFromBackend = (op) => ({
     id: op.id,
+    processId: op.process_id, // process_id alanını ekle
+    processName: op.processName, // processName alanını ekle
     operationName: op.operation_name,
     adetVar: op.adet_var,
     kayipliSurec: op.kayipli_surec,
@@ -2113,38 +2450,129 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // Add operation
   const handleAddOperation = () => {
+    // Yeni operasyon hem editFormData hem de operations state'ine eklenir
+    const newOperation = { ...emptyOperation };
+    
     setEditFormData(prev => {
       const newItems = [...prev.items];
       newItems[openOperationsModalItemIndex].operations = [
         ...(newItems[openOperationsModalItemIndex].operations || []),
-        { ...emptyOperation } // id yok!
+        newOperation
       ];
       return { ...prev, items: newItems };
     });
+
+    // operations state'ini de güncelle (ana UI için)
+    setOperations(prev => [
+      ...prev,
+      newOperation
+    ]);
+  };
+
+  // Process ID'sini process ismine çeviren fonksiyon
+  const getProcessNameById = (processId) => {
+    if (!processId) return '';
+    const process = processes.find(p => p.ID.toString() === processId.toString());
+    return process ? process.processName : processId;
   };
 
   // Update operation
-  const handleUpdateOperation = async (opId, field, value) => {
+  const handleUpdateOperation = async (operationId, field, value) => {
     try {
-      await axios.put(`/api/order-mail-management/item-operations/${opId}`, {
-        [field]: value
-      });
+      // Operation ID validation
+      if (!operationId || operationId === 'undefined' || operationId === undefined) {
+        console.error('Invalid operation ID:', operationId);
+        toast.error(language === 'tr' ? 'Operasyon ID geçersiz!' : 'Invalid operation ID!');
+        return;
+      }
+
+      // Eğer değer undefined veya null ise güncellemeyi iptal et
+      if (value === undefined || value === null) {
+        console.warn(`Skipping update for field ${field} because value is ${value}`);
+        return;
+      }
+
+      let updateData = {};
+      
+      // processId için özel işlem (frontend field name)
+      if (field === 'processId') {
+        if (!value && value !== 0) {
+          console.error('Invalid processId value:', value);
+          return;
+        }
+        updateData.process_id = value.toString(); // Backend'e sadece process_id olarak gönder
+      } else {
+        updateData[field] = value; // Diğer alanlar için normal field name kullan
+      }
+
+      // Tutar hesapla
+      if (field === 'adetVar' || field === 'birimFiyat') {
+        const numValue = Number(value);
+        if (!isNaN(numValue)) {
+          updateData.tutar = numValue * Number(field === 'adetVar' ? 
+            operations.find(op => op.id === opId)?.birimFiyat : 
+            operations.find(op => op.id === opId)?.adetVar
+          );
+        }
+      }
+
+      await axios.put(`/api/order-mail-management/item-operations/${opId}`, updateData);
+      
+      // Eğer processId güncellendiyse, operations state'ini güncelle ve processName'i Processes tablosundan al
+      if (field === 'processId') {
+        const selectedProcess = processes.find(p => p.ID.toString() === value.toString());
+        setOperations(prev => prev.map(op => {
+          if (op.id === opId) {
+            return { 
+              ...op, 
+              processId: value.toString(), // Frontend'de processId olarak sakla
+              processName: selectedProcess ? selectedProcess.processName : '' 
+            };
+          }
+          return op;
+        }));
+      } else {
+        setOperations(prev => prev.map(op => {
+          if (op.id === opId) {
+            return { ...op, [field]: value };
+          }
+          return op;
+        }));
+      }
+
     } catch (err) {
-      toast.error('Operasyon güncellenemedi');
+      console.error('Error updating operation:', err);
+      toast.error(language === 'tr' ? 'Operasyon güncellenemedi!' : 'Failed to update operation');
     }
   };
 
   // Delete operation
   const handleDeleteOperation = async (opId) => {
+    if (!opId) return;
+    
     try {
+      // Show confirmation dialog
+      const confirmDelete = window.confirm('Bu operasyonu silmek istediğinizden emin misiniz?');
+      if (!confirmDelete) return;
+      
+      // Delete from database
       await axios.delete(`/api/order-mail-management/item-operations/${opId}`);
+      
+      // Update local state
       setEditFormData(prev => {
         const newItems = [...prev.items];
-        newItems[openOperationsModalItemIndex].operations = newItems[openOperationsModalItemIndex].operations.filter(op => op.id !== opId);
+        if (newItems[openOperationsModalItemIndex]?.operations) {
+          newItems[openOperationsModalItemIndex].operations = newItems[openOperationsModalItemIndex].operations.filter(op => op.id !== opId);
+        }
         return { ...prev, items: newItems };
       });
-    } catch (err) {
-      toast.error('Operasyon silinemedi');
+      
+      // Show success message
+      toast.success('Operasyon başarıyla silindi.');
+      
+    } catch (error) {
+      console.error('Error deleting operation:', error);
+      toast.error('Operasyon silinirken bir hata oluştu.');
     }
   };
 
@@ -2225,17 +2653,130 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
   }, [editFormData?.items]);
 
   const handleSaveOperations = async () => {
-    // Artık sadece modalı kapat, SQL kaydetme işlemi yapma
-    // Operasyonlar ana form kaydetme işleminde kaydedilecek
+    if (openOperationsModalItemIndex === null) return;
+    
+    try {
+      const currentItem = editFormData.items[openOperationsModalItemIndex];
+      if (!currentItem?.id) return;
+      
+      // Get the current operations for this item
+      const operations = currentItem.operations || [];
+      
+      // Save each operation
+      for (const op of operations) {
+        // Skip empty operations
+        if (!op.processId) continue;
+        
+        // Prepare the operation data for the API
+        const operationData = {
+          order_mail_item_id: currentItem.id,
+          process_id: op.processId,
+          operation_name: op.operationName || '',
+          adet_var: op.adetVar ? parseFloat(op.adetVar) : null,
+          kayipli_surec: op.kayipliSurec ? parseFloat(op.kayipliSurec) : null,
+          isleme_suresi: op.islemeSuresi ? parseFloat(op.islemeSuresi) : null,
+          verim: op.verim ? parseFloat(op.verim) : null,
+          ayar_suresi: op.ayarSuresi ? parseFloat(op.ayarSuresi) : null,
+          birim_fiyat: op.birimFiyat ? parseFloat(op.birimFiyat) : null,
+          tutar: op.tutar ? parseFloat(op.tutar) : null
+        };
+        
+        // Remove undefined values
+        Object.keys(operationData).forEach(key => {
+          if (operationData[key] === undefined) {
+            delete operationData[key];
+          }
+        });
+        
+        if (op.id) {
+          // Update existing operation
+          await axios.put(`/api/order-mail-management/item-operations/${op.id}`, operationData);
+        } else {
+          // Create new operation
+          await axios.post('/api/order-mail-management/item-operations', operationData);
+        }
+      }
+      
+      // Show success message
+      toast.success('Operasyonlar başarıyla kaydedildi.');
+      
+      // Close the modal
       setOpenOperationsModalItemIndex(null);
+      
+      // Refresh the operations data
+      if (editFormData.items[openOperationsModalItemIndex]?.id) {
+        const response = await axios.get(
+          `/api/order-mail-management/item-operations/${editFormData.items[openOperationsModalItemIndex].id}`
+        );
+        
+        setEditFormData(prev => {
+          const newItems = [...prev.items];
+          newItems[openOperationsModalItemIndex].operations = response.data;
+          return { ...prev, items: newItems };
+        });
+      }
+      
+    } catch (error) {
+      console.error('Error saving operations:', error);
+      toast.error('Operasyonlar kaydedilirken bir hata oluştu.');
+    }
   };
 
-  // 5. input değişikliğinde _dirty işaretle
+  // 5. input değişikliğinde sadece local state'i güncelle (yeni operasyonlar için)
   const handleOperationInputChange = (i, col, value) => {
     setEditFormData(prev => {
       const newItems = [...prev.items];
       const newOps = [...newItems[openOperationsModalItemIndex].operations];
+      
+      // Update the changed field
       newOps[i] = { ...newOps[i], [col]: value, _dirty: true };
+      
+      // If islemeSuresi or verim is updated, automatically calculate kayipliSurec
+      if (col === 'islemeSuresi' || col === 'verim' || col === 'birimFiyat' || col === 'ayarSuresi') {
+        const islemeSuresi = parseFloat(newOps[i].islemeSuresi || 0);
+        const verim = parseFloat(newOps[i].verim || 100);
+        const birimFiyat = parseFloat(newOps[i].birimFiyat || 0);
+        const ayarSuresi = parseFloat(newOps[i].ayarSuresi || 0);
+        const partiMiktari = parseFloat(editFormData.items[openOperationsModalItemIndex]?.batchQty || 0);
+        
+        // Calculate kayipliSurec = islemeSuresi / (verim / 100)
+        // Only calculate if both values are valid numbers
+        if (!isNaN(islemeSuresi) && !isNaN(verim) && verim > 0) {
+          const kayipliSurec = (islemeSuresi / (verim / 100)).toFixed(2);
+          newOps[i].kayipliSurec = kayipliSurec;
+          
+          // Calculate adetVar = 9 * 3600 / kayipliSurec when kayipliSurec is valid
+          if (!isNaN(parseFloat(kayipliSurec)) && parseFloat(kayipliSurec) > 0) {
+            const adetVar = Math.floor((9 * 3600) / parseFloat(kayipliSurec));
+            newOps[i].adetVar = adetVar.toString();
+          } else {
+            newOps[i].adetVar = '';
+          }
+          
+          // Calculate tutar = (birimFiyat * kayipliSurec / 60) + (birimFiyat * 60 * ayarSuresi / partiMiktari)
+          if (!isNaN(birimFiyat) && !isNaN(ayarSuresi) && !isNaN(partiMiktari) && partiMiktari > 0) {
+            const tutar = (birimFiyat * parseFloat(kayipliSurec) / 60) + (birimFiyat * 60 * ayarSuresi / partiMiktari);
+            newOps[i].tutar = tutar.toFixed(2);
+          } else if (!isNaN(birimFiyat) && !isNaN(parseFloat(kayipliSurec))) {
+            // If we can't calculate the full formula, at least calculate the first part
+            const tutar = (birimFiyat * parseFloat(kayipliSurec) / 60);
+            newOps[i].tutar = tutar.toFixed(2);
+          } else {
+            newOps[i].tutar = '';
+          }
+        } else if (verim === 0) {
+          // Handle division by zero case
+          newOps[i].kayipliSurec = '0.00';
+          newOps[i].adetVar = '';
+          newOps[i].tutar = '';
+        } else if (isNaN(islemeSuresi) || isNaN(verim)) {
+          // If either value is not a valid number, clear all calculated fields
+          newOps[i].kayipliSurec = '';
+          newOps[i].adetVar = '';
+          newOps[i].tutar = '';
+        }
+      }
+      
       newItems[openOperationsModalItemIndex].operations = newOps;
       return { ...prev, items: newItems };
     });
@@ -2243,42 +2784,26 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
 
   // State'ler
   const [allExtraFields, setAllExtraFields] = useState([]);
-  const [extraMaterialRows, setExtraMaterialRows] = useState([{ id: 1, data: {} }]);
-  
-
-  
-  // Malzeme satırı ekleme fonksiyonu
-  const handleAddMaterialRow = () => {
-    const newId = Math.max(...extraMaterialRows.map(row => row.id), 0) + 1;
-    setExtraMaterialRows(prev => [...prev, { id: newId, data: {} }]);
-  };
-
-  // Malzeme satırı silme fonksiyonu
-  const handleRemoveMaterialRow = (rowId) => {
-    if (extraMaterialRows.length > 1) {
-      setExtraMaterialRows(prev => prev.filter(row => row.id !== rowId));
-    }
-  };
-
-  // Malzeme satırı veri güncelleme fonksiyonu
-  const handleMaterialRowChange = (rowId, field, value) => {
-    setExtraMaterialRows(prev => prev.map(row => 
-      row.id === rowId 
-        ? { ...row, data: { ...row.data, [field]: value } }
-        : row
-    ));
-  };
   
   // allExtraFields'i güncelle - Artık tek sayfa kullanıyoruz
   useEffect(() => {
-    // Dinamik özellikleri ekle
     const newFields = [
       // Temel alanlar
       { key: 'orjMalz', label: { tr: 'Orj. Malz.', en: 'Orig. Mat.' }, type: 'text' },
       { key: 'islem', label: { tr: 'İlave Şartlar / Isıl İşlem', en: 'Additional Conditions / Heat Treatment' }, type: 'text' },
       { key: 'alternatif', label: { tr: 'Alternatif Malzeme', en: 'Alternative Material' }, type: 'text' },
       { key: 'oneri', label: { tr: 'Önerilen Malzemedeki Ek Şartlar', en: 'Additional Conditions in Recommended Material' }, type: 'text' },
-      // Dinamik özellikler (çekme tipinden önce)
+      // Çekme Tipi alanı - Dropdown olarak güncellendi
+      { 
+        key: 'cekmeTipi', 
+        label: { tr: 'Çekme Tipi', en: 'Draw Type' }, 
+        type: 'select',
+        options: [
+          { value: 'Sıcak', label: { tr: 'Sıcak', en: 'Hot' } },
+          { value: 'Soğuk', label: { tr: 'Soğuk', en: 'Cold' } }
+        ]
+      },
+      // Dinamik özellikler
       ...dynamicProperties.map((prop, idx) => ({
         key: `dynamic_${prop.id || idx}`,
         label: { tr: prop.measureName, en: prop.measureName },
@@ -2616,7 +3141,72 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
               >
                 <FiEdit style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
                 {language === 'tr' ? 'Düzenle' : 'Edit'}
-                </button>
+              </button>
+              <button
+                className={styles.editButton}
+                style={{ marginRight: 8 }}
+                onClick={async () => {
+                  // Önce edit form datasını hazırla
+                  const formatDate = (val) => {
+                    if (!val) return '';
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+                    if (val instanceof Date) return val.toISOString().slice(0, 10);
+                    if (typeof val === 'string' && val.length >= 10) return val.slice(0, 10);
+                    return val;
+                  };
+
+                  if (selectedWorkOrder) {
+                    // OrderMailItems'ı çek
+                    let items = [];
+                    try {
+                      const itemsRes = await axios.get(`/api/order-mail-management/items/${selectedWorkOrder.ID}`);
+                      items = itemsRes.data || [];
+                      // Her item için çizimleri ve operasyonları çek
+                      for (let i = 0; i < items.length; i++) {
+                        const item = items[i];
+                        // Drawings
+                        const drawingsRes = await axios.get(`/api/order-mail-management/item-drawings/${item.id}`);
+                        items[i].drawings = drawingsRes.data || [];
+                        // Operations
+                        const operationsRes = await axios.get(`/api/order-mail-management/item-operations/${item.id}`);
+                        items[i].operations = operationsRes.data || [];
+                      }
+                    } catch (err) {
+                      console.error('Error fetching items:', err);
+                      items = [];
+                    }
+
+                    setEditFormData({
+                      ...selectedWorkOrder,
+                      quoteDate: formatDate(selectedWorkOrder.quoteDate),
+                      deadline: formatDate(selectedWorkOrder.deadline),
+                      firstDeliveryDate: formatDate(selectedWorkOrder.firstDeliveryDate),
+                      date: formatDate(selectedWorkOrder.date),
+                      revisedDelivery: formatDate(selectedWorkOrder.revisedDelivery),
+                      items: items.length > 0 ? items.map(item => ({
+                        id: item.id,
+                        partCode: item.part_code || '',
+                        oldPartCode: item.old_part_code || '',
+                        libalCode: item.libal_code || '',
+                        quantity: item.yearly_quantity || '',
+                        batchQty: item.batch_qty || '',
+                        date: formatDate(item.date),
+                        drawings: item.drawings || [],
+                        operations: item.operations || []
+                      })) : [
+                        { partCode: '', oldPartCode: '', libalCode: '', quantity: '', batchQty: '', date: '', drawings: [], operations: [] }
+                      ]
+                    });
+                  }
+
+                  // Sonra edit modu ve adımı ayarla
+                  setIsEditMode(true);
+                  setEditFormStep(2); // Direkt olarak parça tablosuna git
+                }}
+              >
+                <FiList style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
+                {language === 'tr' ? 'Parçalar' : 'Parts'}
+              </button>
               <button
                 className={styles.deleteButton}
                 style={{ marginRight: 8 }}
@@ -2625,7 +3215,6 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                 <FiTrash2 style={{ marginRight: 6, fontSize: 18, verticalAlign: 'middle' }} />
                 {language === 'tr' ? 'Sil' : 'Delete'}
               </button>
-
             </div>
           )}
         </div>
@@ -3017,46 +3606,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                      {language === 'tr' ? 'Tüm malzeme özelliklerini tek satırda görüntüleyin' : 'View all material properties in a single row'}
                    </p>
                  </div>
-                 {extraFieldsEditMode && (
-                   <div style={{
-                     padding: '8px 20px',
-                     background: '#f8fafc',
-                     borderBottom: '1px solid #e2e8f0',
-                     display: 'flex',
-                     justifyContent: 'flex-end'
-                   }}>
-                     <button
-                       onClick={handleAddMaterialRow}
-                       style={{
-                         background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                         color: '#fff',
-                         border: 'none',
-                         borderRadius: 6,
-                         padding: '6px 12px',
-                         fontWeight: 600,
-                         fontSize: 13,
-                         cursor: 'pointer',
-                         display: 'flex',
-                         alignItems: 'center',
-                         gap: 4,
-                         transition: 'all 0.2s ease',
-                         boxShadow: '0 2px 4px rgba(59,130,246,0.2)'
-                       }}
-                       onMouseEnter={(e) => {
-                         e.target.style.transform = 'translateY(-1px)';
-                         e.target.style.boxShadow = '0 4px 8px rgba(59,130,246,0.3)';
-                       }}
-                       onMouseLeave={(e) => {
-                         e.target.style.transform = 'translateY(0)';
-                         e.target.style.boxShadow = '0 2px 4px rgba(59,130,246,0.2)';
-                       }}
-                       title={language === 'tr' ? 'Yeni malzeme satırı ekle' : 'Add new material row'}
-                     >
-                       <FiPlus style={{ fontSize: 14 }} />
-                       {language === 'tr' ? 'Malzeme Ekle' : 'Add Material'}
-                     </button>
-                   </div>
-                 )}
+
                  <div style={{
                    position: 'relative',
                    overflowX: 'auto',
@@ -3080,22 +3630,22 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                          { key: 'islem', label: extraFieldColumns[1].label[language], desc: language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem gereksinimlerini belirtiniz.' : 'Specify special conditions or heat treatment requirements for the material.' },
                          { key: 'alternatif', label: extraFieldColumns[2].label[language], desc: language === 'tr' ? 'Varsa önerilen alternatif malzeme türünü giriniz.' : 'Enter the recommended alternative material type, if any.' },
                          { key: 'oneri', label: extraFieldColumns[3].label[language], desc: language === 'tr' ? 'Alternatif malzeme için ek şartları belirtiniz.' : 'Specify additional conditions for the alternative material.' },
-                         // Dinamik özellikler (çekme tipinden önce):
-                         ...allExtraFields.filter(col => col.isDynamic).map(col => ({ key: col.key, label: col.label[language], desc: language === 'tr' ? 'Dinamik özellik değeri' : 'Dynamic property value', type: col.type, idx: col.idx })),
                          { key: 'cekmeTipi', label: language === 'tr' ? 'Çekme Tipi' : 'Draw Type', desc: language === 'tr' ? 'Çekme işlemi tipini belirtiniz' : 'Specify the draw type' },
-                         { key: 'agirlik', label: language === 'tr' ? 'Özel Ağırlık' : 'Specific Weight', desc: language === 'tr' ? 'Malzemenin özel ağırlığını giriniz' : 'Enter the specific weight of the material' },
-                         { key: 'parcaAdet', label: language === 'tr' ? 'Parça Adedi' : 'Piece Qty', desc: language === 'tr' ? 'Parça adedini giriniz' : 'Enter the piece quantity' },
+                         // Dinamik özellikler (çekme tipinden sonra):
+                         ...allExtraFields.filter(col => col.isDynamic).map(col => ({ key: col.key, label: col.label[language], desc: language === 'tr' ? 'Dinamik özellik değeri' : 'Dynamic property value', type: col.type, idx: col.idx })),
+                         { key: 'hamBoyu', label: language === 'tr' ? 'Ham Boyu' : 'Gross Length', desc: language === 'tr' ? 'Ham boyunu giriniz' : 'Enter the gross length' },
+                         { key: 'agirlik', label: language === 'tr' ? 'Özgül Ağırlık' : 'Specific Weight', desc: language === 'tr' ? 'Malzemenin özgül ağırlığını giriniz' : 'Enter the specific weight of the material' },
+                         { key: 'parcaAdet', label: language === 'tr' ? 'Parça Adedi ' : 'Piece Weight', desc: language === 'tr' ? 'Parça adedini giriniz' : 'Enter the piece quantity' },
                          { key: 'toplamMiktar', label: language === 'tr' ? 'Toplam Miktar' : 'Total Qty', desc: language === 'tr' ? 'Toplam miktarı giriniz' : 'Enter the total quantity' },
                          { key: 'fiyatTL', label: language === 'tr' ? 'Fiyat ₺' : 'Price ₺', desc: language === 'tr' ? 'Fiyatı TL cinsinden giriniz' : 'Enter price in TL' },
                          { key: 'fiyatEuro', label: language === 'tr' ? 'Fiyat €' : 'Price €', desc: language === 'tr' ? 'Fiyatı Euro cinsinden giriniz' : 'Enter price in Euro' },
-                         { key: 'alisFiyat', label: language === 'tr' ? 'Alış Fiyatı' : 'Purchase Price', desc: language === 'tr' ? 'Alış fiyatını giriniz' : 'Enter purchase price' },
+                         { key: 'alisFiyat', label: language === 'tr' ? 'Malzeme Alış Fiyatı' : 'Purchase Price', desc: language === 'tr' ? 'Alış fiyatını giriniz' : 'Enter purchase price' },
                          { key: 'teklifLink', label: language === 'tr' ? 'Teklif Linki' : 'Quote Link', desc: language === 'tr' ? 'Teklif linkini giriniz' : 'Enter quote link' },
                          { key: 'hacim', label: language === 'tr' ? 'Hacim' : 'Volume', desc: language === 'tr' ? 'Hacmi giriniz' : 'Enter volume' },
                          { key: 'islenmisAgirlik', label: language === 'tr' ? 'İşlenmiş Ağırlık' : 'Proc. Weight', desc: language === 'tr' ? 'İşlenmiş ağırlığı giriniz' : 'Enter processed weight' },
                          { key: 'talasAgirlik', label: language === 'tr' ? 'Talaş Ağırlığı' : 'Chip Weight', desc: language === 'tr' ? 'Talaş ağırlığını giriniz' : 'Enter chip weight' },
-                         { key: 'hamTutar', label: language === 'tr' ? 'Ham Tutar' : 'Gross Amount', desc: language === 'tr' ? 'Ham tutarı giriniz' : 'Enter gross amount' },
-                         { key: 'netTutar', label: language === 'tr' ? 'Net Tutar' : 'Net Amount', desc: language === 'tr' ? 'Net tutarı giriniz' : 'Enter net amount' },
-                         { key: 'actions', label: language === 'tr' ? 'İşlemler' : 'Actions', desc: '' },
+                         { key: 'hamTutar', label: language === 'tr' ? 'Ham Malzeme Tutarı' : 'Gross Amount', desc: language === 'tr' ? 'Ham tutarı giriniz' : 'Enter gross amount' },
+                         { key: 'netTutar', label: language === 'tr' ? 'Net Malzeme Tutarı' : 'Net Amount', desc: language === 'tr' ? 'Net tutarı giriniz' : 'Enter net amount' },
                          { key: 'addMaterial', label: '', desc: '' }
                        ].map(col => (
                          <th key={col.key} style={{
@@ -3116,14 +3666,13 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                      </tr>
                    </thead>
                    <tbody>
-                     {extraMaterialRows.map((row, rowIndex) => (
-                       <tr key={row.id}>
+                       <tr>
                        {/* Inputlar */}
                        {[
-                         'orjMalz', 'islem', 'alternatif', 'oneri',
-                         // Dinamik özellikler (çekme tipinden önce):
-                         ...allExtraFields.filter(col => col.isDynamic).map(col => col.key),
-                         'cekmeTipi', 'agirlik', 'parcaAdet', 'toplamMiktar', 'fiyatTL', 'fiyatEuro', 'alisFiyat', 'teklifLink', 'hacim', 'islenmisAgirlik', 'talasAgirlik', 'hamTutar', 'netTutar'
+                          'orjMalz', 'islem', 'alternatif', 'oneri', 'cekmeTipi',
+                          // Dinamik özellikler (çekme tipinden sonra):
+                          ...allExtraFields.filter(col => col.isDynamic).map(col => col.key),
+                          'hamBoyu', 'agirlik', 'parcaAdet', 'toplamMiktar', 'fiyatTL', 'fiyatEuro', 'alisFiyat', 'teklifLink', 'hacim', 'islenmisAgirlik', 'talasAgirlik', 'hamTutar', 'netTutar'
                        ].map((key, i) => {
                          // Dinamik mi?
                          const dynCol = allExtraFields.find(col => col.key === key && col.isDynamic);
@@ -3181,8 +3730,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                            { key: 'islem', desc: language === 'tr' ? 'Malzeme için özel şartlar veya ısıl işlem gereksinimlerini belirtiniz.' : 'Specify special conditions or heat treatment requirements for the material.' },
                            { key: 'alternatif', desc: language === 'tr' ? 'Varsa önerilen alternatif malzeme türünü giriniz.' : 'Enter the recommended alternative material type, if any.' },
                            { key: 'oneri', desc: language === 'tr' ? 'Alternatif malzeme için ek şartları belirtiniz.' : 'Specify additional conditions for the alternative material.' },
+                           { key: 'hamBoyu', desc: language === 'tr' ? 'Ham boyunu giriniz' : 'Enter the gross length' },
                            { key: 'cekmeTipi', desc: language === 'tr' ? 'Çekme işlemi tipini belirtiniz' : 'Specify the draw type' },
-                           { key: 'agirlik', desc: language === 'tr' ? 'Malzemenin özel ağırlığını giriniz' : 'Enter the specific weight of the material' },
+                           { key: 'agirlik', desc: language === 'tr' ? 'Malzemenin özgül ağırlığını giriniz' : 'Enter the specific weight of the material' },
                            { key: 'parcaAdet', desc: language === 'tr' ? 'Parça adedini giriniz' : 'Enter the piece quantity' },
                            { key: 'toplamMiktar', desc: language === 'tr' ? 'Toplam miktarı giriniz' : 'Enter the total quantity' },
                            { key: 'fiyatTL', desc: language === 'tr' ? 'Fiyatı TL cinsinden giriniz' : 'Enter price in TL' },
@@ -3206,122 +3756,193 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                            onMouseEnter={(e) => e.target.style.background = '#f8fafc'}
                            onMouseLeave={(e) => e.target.style.background = '#ffffff'}
                            >
-                             <input
-                               type={['agirlik','parcaAdet','toplamMiktar','fiyatTL','fiyatEuro','alisFiyat','hacim','islenmisAgirlik','talasAgirlik','hamTutar','netTutar'].includes(key) ? 'number' : 'text'}
-                               value={extraFieldsDraft[key] || ''}
-                               disabled={!extraFieldsEditMode || (key === 'oneri' && !(extraFieldsDraft.alternatif && extraFieldsDraft.alternatif.trim())) || key === 'fiyatEuro'}
-                               placeholder={key === 'orjMalz' ? (language === 'tr' ? 'Orijinal malzeme türünü giriniz' : 'Enter original material type') : ''}
-                               onChange={e => {
-                                 if (!extraFieldsEditMode) return;
-                                 const value = e.target.value;
-                                 setExtraFieldsDraft(prev => ({ ...prev, [key]: value }));
-                               }}
-                               onBlur={async (e) => {
-                                 // Reset border color
-                                 e.target.style.borderColor = '#d1d5db';
-                                 
-                                 if (!extraFieldsEditMode) return;
-                                 const value = e.target.value;
-                                 
-                                 // Auto-convert TL to Euro when fiyatTL is entered and user finishes typing
-                                 if (key === 'fiyatTL' && value && !isNaN(parseFloat(value))) {
-                                   try {
-                                     const rates = await fetchTCMBRates();
-                                                                            if (rates.EUR && rates.EUR !== '') {
-                                         const tlAmount = parseFloat(value);
-                                         const euroRate = parseFloat(rates.EUR);
-                                         const euroAmount = (tlAmount / euroRate).toFixed(2);
-                                         setExtraFieldsDraft(prev => ({ ...prev, fiyatEuro: euroAmount }));
-                                       
-                                       // Show notification with Euro value
-                                       toast.success(language === 'tr' ? `Euro değeri: ${euroAmount}€` : `Euro value: ${euroAmount}€`, {
-                                         position: 'top-right',
-                                         autoClose: 2000,
-                                         theme: 'colored',
-                                       });
+                             {key === 'teklifLink' ? (
+                               <div>
+                                 <input
+                                   type="file"
+                                   accept=".csv,.xlsx,.xls"
+                                   disabled={!extraFieldsEditMode}
+                                   onChange={async e => {
+                                     if (!extraFieldsEditMode) return;
+                                     const file = e.target.files[0];
+                                     if (file) {
+                                       try {
+                                         // Show loading state
+                                         setExtraFieldsDraft(prev => ({
+                                           ...prev,
+                                           [key]: {
+                                             fileName: 'Yükleniyor...',
+                                             isLoading: true
+                                           }
+                                         }));
+                                         
+                                         // Upload the file
+                                         const filePath = await handleQuoteLinkUpload(file);
+                                         
+                                         // Update state with the file path
+                                         setExtraFieldsDraft(prev => ({
+                                           ...prev,
+                                           [key]: {
+                                             fileName: file.name,
+                                             filePath: filePath,
+                                             lastModified: file.lastModified,
+                                             isLoading: false
+                                           }
+                                         }));
+                                       } catch (error) {
+                                         console.error('Error handling file upload:', error);
+                                         // Reset the file input on error
+                                         e.target.value = '';
+                                         setExtraFieldsDraft(prev => ({
+                                           ...prev,
+                                           [key]: null
+                                         }));
+                                         
+                                         // Show error message to user
+                                         alert(language === 'tr' 
+                                           ? 'Dosya yüklenirken bir hata oluştu. Lütfen tekrar deneyin.' 
+                                           : 'An error occurred while uploading the file. Please try again.');
+                                       }
                                      }
-                                   } catch (error) {
-                                     console.error('Currency conversion failed:', error);
-                                     toast.error(language === 'tr' ? 'Döviz kuru alınamadı!' : 'Failed to fetch exchange rate!', {
-                                       position: 'top-right',
-                                       autoClose: 3000,
-                                       theme: 'colored',
-                                     });
-                                   }
-                                 }
-                               }}
-                               style={{ 
-                                 width: '100%', 
-                                 height: '32px',
-                                 borderRadius: 8, 
-                                 border: '1px solid #d1d5db', 
-                                 padding: '8px 10px', 
-                                 fontSize: 12, 
-                                 background: extraFieldsEditMode ? '#ffffff' : '#f3f4f6', 
-                                 color: '#374151', 
-                                 outline: 'none', 
-                                 transition: 'all 0.3s ease',
-                                 boxShadow: '0 1px 3px rgba(30,41,59,0.04)'
-                               }}
-                               onFocus={(e) => extraFieldsEditMode && (e.target.style.borderColor = '#3b82f6', e.target.style.boxShadow = '0 0 0 3px rgba(59,130,246,0.1)')}
-                             />
-                             <div style={{ 
-                               color: '#6b7280', 
-                               fontSize: 11, 
-                               marginTop: 4,
-                               fontWeight: 500,
-                               lineHeight: 1.3
-                             }}>{colMeta?.desc}</div>
+                                   }}
+                                   style={{ display: 'none' }}
+                                   id="teklifLinkInput"
+                                 />
+                                 <button
+                                   type="button"
+                                   onClick={() => document.getElementById('teklifLinkInput').click()}
+                                   style={{
+                                     width: '100%',
+                                     padding: '8px 12px',
+                                     borderRadius: '8px',
+                                     border: '1px dashed #3b82f6',
+                                     background: '#f0f9ff',
+                                     color: '#0369a1',
+                                     cursor: 'pointer',
+                                     display: 'flex',
+                                     alignItems: 'center',
+                                     justifyContent: 'center',
+                                     gap: '8px',
+                                     fontSize: '14px'
+                                   }}
+                                 >
+                                   <FiDownload />
+                                   {extraFieldsDraft[key]?.fileName || (language === 'tr' ? 'Dosya Yükle' : 'Upload File')}
+                                 </button>
+                                 {extraFieldsDraft[key]?.fileName && (
+                                   <div style={{ marginTop: '4px', fontSize: '12px', color: '#4b5563' }}>
+                                     {extraFieldsDraft[key].fileName}
+                                   </div>
+                                 )}
+                               </div>
+                             ) : (
+                               <>
+                                  {key === 'cekmeTipi' ? (
+                                    <select
+                                      value={extraFieldsDraft[key] || ''}
+                                      disabled={!extraFieldsEditMode}
+                                      onChange={(e) => {
+                                        if (!extraFieldsEditMode) return;
+                                        setExtraFieldsDraft(prev => ({
+                                          ...prev,
+                                          [key]: e.target.value
+                                        }));
+                                      }}
+                                      style={{
+                                        width: '100%',
+                                        height: '32px',
+                                        borderRadius: 8,
+                                        border: '1px solid #d1d5db',
+                                        padding: '0 10px',
+                                        fontSize: 12,
+                                        backgroundColor: extraFieldsEditMode ? '#ffffff' : '#f3f4f6',
+                                        color: '#374151',
+                                        outline: 'none',
+                                        transition: 'all 0.3s ease',
+                                        boxShadow: '0 1px 3px rgba(30,41,59,0.04)',
+                                        cursor: extraFieldsEditMode ? 'pointer' : 'not-allowed',
+                                        appearance: 'none',
+                                        background: `url("data:image/svg+xml;charset=US-ASCII,<svg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'><path d='M1 1L5 5L9 1' stroke='%236B7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 10px center, ${extraFieldsEditMode ? '#ffffff' : '#f3f4f6'}`,
+                                        paddingRight: '30px'
+                                      }}
+                                      onFocus={(e) => {
+                                        if (extraFieldsEditMode) {
+                                          e.target.style.borderColor = '#3b82f6';
+                                          e.target.style.boxShadow = '0 0 0 3px rgba(59,130,246,0.1)';
+                                        }
+                                      }}
+                                      onBlur={(e) => {
+                                        e.target.style.borderColor = '#d1d5db';
+                                        e.target.style.boxShadow = '0 1px 3px rgba(30,41,59,0.04)';
+                                      }}
+                                    >
+                                      <option value="">{language === 'tr' ? 'Seçiniz' : 'Select'}</option>
+                                      <option value="Sıcak">{language === 'tr' ? 'Sıcak' : 'Hot'}</option>
+                                      <option value="Soğuk">{language === 'tr' ? 'Soğuk' : 'Cold'}</option>
+                                    </select>
+                                  ) : (
+                                    <input
+                                      type="text"
+                                      value={extraFieldsDraft[key] || ''}
+                                      disabled={key === 'islenmisAgirlik' || key === 'talasAgirlik' || key === 'parcaAdet'}
+                                      readOnly={key === 'islenmisAgirlik' || key === 'talasAgirlik' || key === 'parcaAdet'}
+                                      onChange={(e) => {
+                                        if (!extraFieldsEditMode || key === 'islenmisAgirlik' || key === 'talasAgirlik' || key === 'parcaAdet') return;
+                                        setExtraFieldsDraft(prev => ({
+                                          ...prev,
+                                          [key]: e.target.value
+                                        }));
+                                      }}
+                                      style={{ 
+                                        width: '100%', 
+                                        height: '32px',
+                                        borderRadius: 8, 
+                                        border: '1px solid #d1d5db', 
+                                        padding: '8px 10px', 
+                                        fontSize: 12, 
+                                        background: (key === 'islenmisAgirlik' || key === 'talasAgirlik' || key === 'parcaAdet') ? '#f3f4f6' : (extraFieldsEditMode ? '#ffffff' : '#f3f4f6'), 
+                                        color: (key === 'islenmisAgirlik' || key === 'talasAgirlik' || key === 'parcaAdet') ? '#6b7280' : '#374151',
+                                        outline: 'none', 
+                                        transition: 'all 0.3s ease',
+                                        boxShadow: '0 1px 3px rgba(30,41,59,0.04)',
+                                        cursor: (key === 'islenmisAgirlik' || key === 'talasAgirlik' || key === 'parcaAdet') ? 'not-allowed' : 'text'
+                                      }}
+                                      onFocus={(e) => {
+                                        if (extraFieldsEditMode && key !== 'islenmisAgirlik' && key !== 'talasAgirlik') {
+                                          e.target.style.borderColor = '#3b82f6';
+                                          e.target.style.boxShadow = '0 0 0 3px rgba(59,130,246,0.1)';
+                                        }
+                                      }}
+                                      onBlur={(e) => {
+                                        e.target.style.borderColor = '#d1d5db';
+                                        e.target.style.boxShadow = '0 1px 3px rgba(30,41,59,0.04)';
+                                      }}
+                                      onMouseEnter={(e) => {
+                                        if (key === 'islenmisAgirlik' || key === 'talasAgirlik') {
+                                          e.target.style.cursor = 'not-allowed';
+                                        }
+                                      }}
+                                      data-desc={colMeta?.desc}
+                                    />
+                                  )}
+                                  {colMeta?.desc && (
+                                    <div style={{ 
+                                      color: '#6b7280', 
+                                      fontSize: 11, 
+                                      marginTop: 4,
+                                      fontWeight: 500,
+                                      lineHeight: 1.3
+                                    }}>{colMeta.desc}</div>
+                                  )}
+                                </>
+                             )}
                            </td>
                 );
               })}
-                         {/* Delete Button Column */}
-                         {extraFieldsEditMode && extraMaterialRows.length > 1 && (
-                           <td style={{
-                             padding: '12px 16px',
-                             borderBottom: '1px solid #e5e7eb',
-                             background: '#ffffff',
-                             textAlign: 'center',
-                             minWidth: 80
-                           }}>
-                             <button
-                               onClick={() => handleRemoveMaterialRow(row.id)}
-                               style={{
-                                 background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                                 color: '#fff',
-                                 border: 'none',
-                                 borderRadius: 6,
-                                 padding: '6px 12px',
-                                 fontWeight: 600,
-                                 fontSize: 12,
-                                 cursor: 'pointer',
-                                 display: 'flex',
-                                 alignItems: 'center',
-                                 gap: 4,
-                                 transition: 'all 0.3s ease',
-                                 boxShadow: '0 2px 4px rgba(239,68,68,0.3)'
-                               }}
-                               onMouseEnter={(e) => {
-                                 e.target.style.transform = 'translateY(-1px)';
-                                 e.target.style.boxShadow = '0 4px 8px rgba(239,68,68,0.4)';
-                               }}
-                               onMouseLeave={(e) => {
-                                 e.target.style.transform = 'translateY(0)';
-                                 e.target.style.boxShadow = '0 2px 4px rgba(239,68,68,0.3)';
-                               }}
-                               title={language === 'tr' ? 'Bu satırı sil' : 'Delete this row'}
-                             >
-                               <FiTrash2 style={{ fontSize: 14 }} />
-                               {language === 'tr' ? 'Sil' : 'Delete'}
-                             </button>
-                           </td>
-                         )}
-
-                     </tr>
-                       ))}
+                       </tr>
                    </tbody>
                  </table>
-                   </div>
+               </div>
             </div>
             {/* Button group (edit/save/cancel) remains at the bottom as before */}
             <div style={{ 
@@ -3628,7 +4249,44 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                         {columns.map(key => 
                           visibleColumns[key] && (
                             <td key={`${workOrder.ID}-${key}`}>
-                              {key === 'drawingNo' && workOrder[key] && typeof workOrder[key] === 'string' && isImageFile(workOrder[key]) ? (
+                              {key === 'completionPercentage' ? (
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '8px'
+                                }}>
+                                  <div style={{
+                                    width: '60px',
+                                    height: '8px',
+                                    background: '#e5e7eb',
+                                    borderRadius: '4px',
+                                    overflow: 'hidden'
+                                  }}>
+                                    <div style={{
+                                      width: `${completionPercentages[workOrder.ID] || 20}%`,
+                                      height: '100%',
+                                      background: `linear-gradient(90deg, 
+                                        ${(completionPercentages[workOrder.ID] || 20) < 30 ? '#ef4444' : 
+                                          (completionPercentages[workOrder.ID] || 20) < 60 ? '#f59e0b' : 
+                                          (completionPercentages[workOrder.ID] || 20) < 90 ? '#3b82f6' : '#10b981'} 0%, 
+                                        ${(completionPercentages[workOrder.ID] || 20) < 30 ? '#dc2626' : 
+                                          (completionPercentages[workOrder.ID] || 20) < 60 ? '#d97706' : 
+                                          (completionPercentages[workOrder.ID] || 20) < 90 ? '#1d4ed8' : '#059669'} 100%)`,
+                                      borderRadius: '4px',
+                                      transition: 'width 0.3s ease'
+                                    }}></div>
+                                  </div>
+                                  <span style={{
+                                    fontSize: '12px',
+                                    fontWeight: '600',
+                                    color: (completionPercentages[workOrder.ID] || 20) < 30 ? '#ef4444' : 
+                                           (completionPercentages[workOrder.ID] || 20) < 60 ? '#f59e0b' : 
+                                           (completionPercentages[workOrder.ID] || 20) < 90 ? '#3b82f6' : '#10b981'
+                                  }}>
+                                    {completionPercentages[workOrder.ID] || 20}%
+                                  </span>
+                                </div>
+                              ) : key === 'drawingNo' && workOrder[key] && typeof workOrder[key] === 'string' && isImageFile(workOrder[key]) ? (
                                 <img
                                   src={getDrawingUrl(workOrder[key])}
                                   alt="drawing"
@@ -3908,6 +4566,13 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                               readOnly
                               style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
                             />
+                          ) : col === "documentNo" ? (
+                            <input
+                              name="documentNo"
+                              value={editFormData.documentNo || (editFormData.quoteNo ? `G-${editFormData.quoteNo}` : '')}
+                              readOnly
+                              style={{ borderRadius: 8, border: '1.5px solid #dbeafe', padding: '10px 14px', fontSize: 15, background:'#f1f5f9', color:'#1e293b', outline:'none', transition:'border 0.2s', boxShadow:'0 1px 4px rgba(30,41,59,0.04)', opacity: 0.7, cursor: 'not-allowed' }}
+                            />
                           ) : col === 'revisedDelivery' ? (
                             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                             <input
@@ -4001,23 +4666,59 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={handleEditCancel}>
                         {language === 'tr' ? 'Vazgeç' : 'Cancel'}
                       </button>
-                      <button type="button" className={styles.saveButton} style={{ background:'#2563eb', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => {
-                        const errors = validateEditForm();
-                        if (Object.keys(errors).length > 0) {
-                          setEditFormErrors(errors);
-                          setShowValidationErrors(true);
+                      <button 
+                        type="button" 
+                        className={styles.saveButton} 
+                        style={{ 
+                          background:'#2563eb', 
+                          color:'#fff', 
+                          fontWeight:600, 
+                          fontSize:16, 
+                          padding:'10px 28px', 
+                          borderRadius:10,
+                          opacity: isSubmitting ? 0.7 : 1,
+                          cursor: isSubmitting ? 'not-allowed' : 'pointer'
+                        }} 
+                        onClick={async () => {
+                          const errors = validateEditForm();
+                          if (Object.keys(errors).length > 0) {
+                            setEditFormErrors(errors);
+                            setShowValidationErrors(true);
                           toast.error(language === 'tr' ? 'Lütfen tüm zorunlu alanları doldurunuz!' : 'Please fill all required fields!', {
                             position: 'top-right',
                             autoClose: 3000,
                             theme: 'colored',
                           });
-                        } else {
-                          setEditFormErrors({});
-                          setShowValidationErrors(false);
-                          setEditFormStep(2);
+                          return;
                         }
-                      }}>
-                        {language === 'tr' ? 'İlerle' : 'Next'}
+                        setEditFormErrors({});
+                        setShowValidationErrors(false);
+                        try {
+                          await handleEditSave();
+                          // Başarılı kayıt mesajı göster
+                          toast.success(language === 'tr' ? 'Değişiklikler kaydedildi!' : 'Changes saved successfully!', {
+                            position: 'top-right',
+                            autoClose: 3000,
+                            theme: 'colored',
+                          });
+                          // Modal'ı kapat
+                          handleEditCancel();
+                        } catch (error) {
+                          console.error('Save error:', error);
+                          toast.error(language === 'tr' ? 'Kayıt sırasında bir hata oluştu!' : 'An error occurred while saving!', {
+                            position: 'top-right',
+                            autoClose: 3000,
+                            theme: 'colored',
+                          });
+                        }
+                      }}
+                      disabled={isSubmitting}
+                      >
+                        {isSubmitting ? (
+                          language === 'tr' ? 'Kaydediliyor...' : 'Saving...'
+                        ) : (
+                          language === 'tr' ? 'Kaydet' : 'Save'
+                        )}
                       </button>
                     </div>
                   </>
@@ -4054,7 +4755,7 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                         <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.batchQty} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
                         <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.date} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
                         <div style={{ fontWeight: 700, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}>{t.drawings} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
-                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 16, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 8px', background: '#f1f5f9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.operations} <span style={{color: '#ef4444', marginLeft: 2}}>*</span></div>
+                        <div style={{ fontWeight: 700, color: '#334155', fontSize: 16, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 8px', background: '#f1f5f9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.operations}</div>
                         <div style={{ fontWeight: 700, color: '#334155', fontSize: 16, textAlign: 'center', borderBottom: '1px solid #dbeafe', borderRight: '1px solid #dbeafe', padding: '16px 8px', background: '#f1f5f9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.materials}</div>
                         <div style={{ fontWeight: 300, color: '#334155', fontSize: 17, textAlign: 'center', borderBottom: '1px solid #dbeafe', padding: '16px 10px', background: '#f1f5f9' }}></div>
                         {/* Satırları map ile render et */}
@@ -4121,9 +4822,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                                 value={item.date} 
                                 onChange={e => handleItemChange(idx, 'date', e.target.value)} 
                                 style={{
-                                  ...getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_date`]), 
-                                  fontSize: 16, 
-                                  padding: '14px 4px 14px 32px'
+                                  ...getInputStyle(showValidationErrors && editFormErrors[`item_${idx}_date`], true),
+                                  fontSize: 16
                                 }} 
                               />
                               <FiCalendar 
@@ -4272,8 +4972,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                       </button>
                     </div>
                     <div style={{display:'flex', gap:14, marginTop:22, justifyContent:'center', width:'100%', gridColumn: '1 / -1'}}>
-                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={() => setEditFormStep(1)}>
-                        {language === 'tr' ? 'Geri' : 'Back'}
+                      <button type="button" className={styles.saveButton} style={{ background:'#aaa', color:'#fff', fontWeight:600, fontSize:16, padding:'10px 28px', borderRadius:10 }} onClick={handleEditCancel}>
+                        {language === 'tr' ? 'Vazgeç' : 'Cancel'}
                       </button>
                       <button type="submit" className={styles.saveButton} style={{ background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: 16, padding: '10px 28px', borderRadius: 10 }} disabled={isSubmitting} onClick={(e) => {
                         const errors = validateEditForm();
@@ -4800,7 +5500,9 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
               background: 'var(--background-light)',
               borderBottomLeftRadius: 'var(--border-radius-lg)',
               borderBottomRightRadius: 'var(--border-radius-lg)'
-            }}>
+}}>
+
+
               {operationsLoading ? (
                 <div style={{
                   textAlign: 'center',
@@ -4907,32 +5609,182 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                                     background: '#fff',
                                     verticalAlign: 'middle'
                                   }}>
-                                    <input
-                                      type="text"
-                                      value={op[col.key] || ''}
-                                      onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
-                                      style={{
-                                        borderRadius: 'var(--border-radius)',
-                                        border: '2px solid var(--border-color)',
-                                        padding: '10px 12px',
-                                        fontSize: 14,
-                                        width: '100%',
-                                        background: '#fff',
-                                        color: 'var(--text-primary)',
-                                        outline: 'none',
-                                        transition: 'all 0.2s ease',
-                                        minWidth: 0
-                                      }}
-                                      onFocus={(e) => {
-                                        e.target.style.borderColor = 'var(--primary-color)';
-                                        e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1)';
-                                      }}
-                                      onBlur={(e) => {
-                                        e.target.style.borderColor = 'var(--border-color)';
-                                        e.target.style.boxShadow = 'none';
-                                      }}
-                                      placeholder={col.label}
-                                    />
+                                    {col.key === 'processId' ? (
+                                       <select
+                                         value={op[col.key] || ''}
+                                         onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
+                                         style={{
+                                           borderRadius: 'var(--border-radius)',
+                                           border: '2px solid var(--border-color)',
+                                           padding: '10px 12px',
+                                           fontSize: 14,
+                                           width: '100%',
+                                           background: '#fff',
+                                           color: 'var(--text-primary)',
+                                           outline: 'none',
+                                           transition: 'all 0.2s ease',
+                                           minWidth: 0
+                                         }}
+                                         onFocus={(e) => {
+                                           e.target.style.borderColor = 'var(--primary-color)';
+                                           e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1)';
+                                         }}
+                                         onBlur={(e) => {
+                                           e.target.style.borderColor = 'var(--border-color)';
+                                           e.target.style.boxShadow = 'none';
+                                         }}
+                                       >
+                                         <option value="">Operasyon Seçin</option>
+                                         {processes.map(process => (
+                                           <option key={process.ID} value={process.ID}>
+                                             {process.processName}
+                                           </option>
+                                         ))}
+                                       </select>
+                                     ) : col.key === 'kayipliSurec' ? (
+                                       <input
+                                         type="text"
+                                         value={op[col.key] || ''}
+                                         readOnly
+                                         onClick={(e) => {
+                                           if ((!op.islemeSuresi || !op.verim) && op.islemeSuresi !== 0 && op.verim !== 0) {
+                                             e.preventDefault();
+                                             toast.info(
+                                               language === 'tr' 
+                                                 ? 'Lütfen önce İşlem Süresi ile Verim giriniz' 
+                                                 : 'Please enter Processing Time and Efficiency first',
+                                               {
+                                                 position: 'top-right',
+                                                 autoClose: 3000,
+                                                 hideProgressBar: true,
+                                                 closeOnClick: true,
+                                                 pauseOnHover: false,
+                                                 draggable: true,
+                                                 style: { 
+                                                   zIndex: 9999999,
+                                                   position: 'fixed',
+                                                   top: '20px',
+                                                   right: '20px',
+                                                   margin: 0,
+                                                   padding: '15px',
+                                                   minWidth: '300px',
+                                                   boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                                                 }
+                                               }
+                                             );
+                                           }
+                                         }}
+                                         style={{
+                                           borderRadius: 'var(--border-radius)',
+                                           border: '1px solid var(--border-color)',
+                                           padding: '10px 12px',
+                                           fontSize: 14,
+                                           width: '100%',
+                                           background: '#f5f5f5',
+                                           color: 'var(--text-secondary)',
+                                           outline: 'none',
+                                           transition: 'all 0.2s ease',
+                                           minWidth: 0,
+                                           cursor: 'not-allowed'
+                                         }}
+                                         placeholder={col.label}
+                                       />
+                                     ) : col.key === 'adetVar' || col.key === 'tutar' ? (
+                                       <input
+                                         type="text"
+                                         value={op[col.key] || ''}
+                                         readOnly
+                                         onClick={(e) => {
+                                           if (col.key === 'adetVar' && !op.kayipliSurec) {
+                                             e.preventDefault();
+const toastId = 'kayipli-surec-uyari';
+                                             toast.dismiss(toastId);
+                                             const toastOptions = {
+                                               position: 'top-right',
+                                               autoClose: 3000,
+                                               theme: 'colored',
+                                               toastId: toastId,
+                                               style: { 
+                                                 zIndex: 100000, // Very high z-index to ensure it's on top
+                                                 position: 'fixed',
+                                                 top: '20px',
+                                                 right: '20px',
+                                                 margin: 0,
+                                                 padding: '15px',
+                                                 minWidth: '300px',
+                                                 boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                                               }
+                                             };
+                                             
+                                             toast.info(
+                                               language === 'tr' 
+                                                 ? 'Lütfen önce "Kayıplı İşlem Süreci"ni giriniz' 
+                                                 : 'Please enter "Processing Time with Loss" first',
+                                               {
+                                                 position: 'top-right',
+                                                 autoClose: 3000,
+                                                 hideProgressBar: true,
+                                                 closeOnClick: true,
+                                                 pauseOnHover: false,
+                                                 draggable: true,
+                                                 style: { 
+                                                   zIndex: 2147483647,
+                                                   position: 'fixed',
+                                                   top: '20px',
+                                                   right: '20px',
+                                                   margin: 0,
+                                                   padding: '15px',
+                                                   minWidth: '300px',
+                                                   boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                                                 }
+                                               }
+                                             );
+                                           }
+                                         }}
+                                         style={{
+                                           borderRadius: 'var(--border-radius)',
+                                           border: '1px solid var(--border-color)',
+                                           padding: '10px 12px',
+                                           fontSize: 14,
+                                           width: '100%',
+                                           background: '#f5f5f5',
+                                           color: 'var(--text-secondary)',
+                                           outline: 'none',
+                                           transition: 'all 0.2s ease',
+                                           minWidth: 0,
+                                           cursor: 'not-allowed',
+                                           textAlign: col.key === 'tutar' ? 'right' : 'left'
+                                         }}
+                                         placeholder={col.label}
+                                       />
+                                     ) : (
+                                       <input
+                                         type="text"
+                                         value={op[col.key] || ''}
+                                         onChange={e => handleOperationInputChange(i, col.key, e.target.value)}
+                                         style={{
+                                           borderRadius: 'var(--border-radius)',
+                                           border: '2px solid var(--border-color)',
+                                           padding: '10px 12px',
+                                           fontSize: 14,
+                                           width: '100%',
+                                           background: '#fff',
+                                           color: 'var(--text-primary)',
+                                           outline: 'none',
+                                           transition: 'all 0.2s ease',
+                                           minWidth: 0
+                                         }}
+                                         onFocus={(e) => {
+                                           e.target.style.borderColor = 'var(--primary-color)';
+                                           e.target.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1)';
+                                         }}
+                                         onBlur={(e) => {
+                                           e.target.style.borderColor = 'var(--border-color)';
+                                           e.target.style.boxShadow = 'none';
+                                         }}
+                                         placeholder={col.label}
+                                       />
+                                     )}
                                   </td>
                                 ))}
                                 <td style={{
@@ -4986,6 +5838,8 @@ if (selectedGridMaterialTypeId && Array.isArray(dynamicProperties)) {
                         </tbody>
                       </table>
                     </div>
+                    
+
                   </div>
                   
                   {/* Action Buttons */}
