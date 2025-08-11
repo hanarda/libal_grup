@@ -16,6 +16,9 @@ import prescriptionsRouter from './routes/prescriptions.js';
 import processesRouter from './routes/processes.js';
 import workOrdersRouter from './routes/workOrders.js';
 import machineManagementRouter from './routes/machineManagement.js';
+import materialTypesRoutes from './routes/materialTypes.js';
+import materialPropertiesRoutes from './routes/materialProperties.js';
+import materialPropertyValuesRouter from './routes/materialPropertyValues.js';
 
 import depoRouter from './routes/warehouses.js';
 import isPlanlamaRouter from './routes/isPlanlama.js';
@@ -24,8 +27,9 @@ import orderRawMaterialsRouter from './routes/orderRawMaterials.js';
 import rawMaterialConfirmationRouter from './routes/rawMaterialConfirmation.js';
 import orderMailManagementRoutes from './routes/orderMailManagement.js';
 // Measure types and form names are now handled in rawMaterialConfirmation.js
+import tcmbRoutes from './routes/tcmb.js';
 
-import { poolConnect } from './db/config.js';
+import { poolConnect } from './db/stajconfig.js';
 import fs from 'fs';
 
 // Initialize environment variables
@@ -78,6 +82,10 @@ app.use('/api/prescriptions', prescriptionsRouter);
 app.use('/api/raw-material-confirmation', rawMaterialConfirmationRouter);
 app.use('/api/order-raw-materials', orderRawMaterialsRouter);
 app.use('/api/order-mail-management', orderMailManagementRoutes);
+app.use('/api/material-types', materialTypesRoutes);
+app.use('/api/material-properties', materialPropertiesRoutes);
+app.use('/api/material-property-values', materialPropertyValuesRouter);
+app.use('/api/tcmb', tcmbRoutes);
 
 app.use('/api/warehouses', depoRouter);
 app.use('/api/is-planlama', isPlanlamaRouter);

@@ -1,5 +1,5 @@
 import express from 'express';
-import { pool, executeQuery } from '../db/config.js';
+import { pool, executeQuery } from '../db/stajconfig.js';
 
 const router = express.Router();
 

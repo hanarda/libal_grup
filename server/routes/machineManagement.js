@@ -1,5 +1,5 @@
 import express from 'express';
-import { pool } from '../db/config.js';
+import { pool } from '../db/stajconfig.js';
 import sql from 'mssql';
 
 const router = express.Router();
@@ -396,7 +396,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update machine
-router.put('/:id', async (req, res) => {
+router.put('/:id', async (re, res) => {
   try {
     const { id } = req.params;
     const {

@@ -1,5 +1,5 @@
 import express from 'express';
-import { pool } from '../db/config.js';
+import { pool } from '../db/stajconfig.js';
 import sql from 'mssql'; // Import sql object for types
 import nodemailer from 'nodemailer'; // Add nodemailer for sending emails
 import path from 'path'; // Import path for handling file paths

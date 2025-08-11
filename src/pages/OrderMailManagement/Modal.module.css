@@ -1,0 +1,105 @@
+.overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(30,41,59,0.75);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.18s;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.modal {
+  background: #fff;
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 0;
+  max-width: 96vw;
+  min-width: 320px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes scaleIn {
+  from { transform: scale(0.97); }
+  to { transform: scale(1); }
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%);
+  color: #fff;
+  padding: 18px 24px 14px 24px;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+.closeBtn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.closeBtn:hover {
+  color: #ef4444;
+}
+.body {
+  padding: 24px;
+  background: #f6faff;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+@media (max-width: 600px) {
+  .modal {
+    min-width: 0;
+    width: 98vw !important;
+    padding: 0;
+  }
+  .body {
+    padding: 16px;
+  }
+  .header {
+    padding: 16px 16px 12px 16px;
+  }
+}
+
+/* Tarih inputlarının yerleşik ikonlarını gizle */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
+input[type="date"]::-webkit-inner-spin-button,
+input[type="date"]::-webkit-outer-spin-button {
+  display: none !important;
+}
+
+input[type="date"]::-webkit-clear-button {
+  display: none !important;
+}
+
+/* Firefox için */
+input[type="date"]::-moz-calendar-picker-indicator {
+  display: none !important;
+}
+
+/* Edge için */
+input[type="date"]::-ms-clear,
+input[type="date"]::-ms-expand {
+  display: none !important;
+} 
