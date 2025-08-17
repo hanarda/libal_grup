@@ -52,7 +52,7 @@ router.post('/upload-quote-link', upload.single('quoteLink'), (req, res) => {
 router.get('/processes', async (req, res) => {
   try {
     const result = await executeQuery(
-      'SELECT ID, processName FROM [libal1].[db_accessadmin].[Processes] WHERE Active = 1 ORDER BY processName',
+      'SELECT ID, processName FROM [libal1].[db_accessadmin].[Processes] WHERE Active = 1 AND processType = 1 ORDER BY processName',
       {},
       'OrderMailManagement - Get all processes'
     );
@@ -295,6 +295,17 @@ router.delete('/items/:id', async (req, res) => {
       .input('op_item_id', sql.Int, id)
       .query('DELETE FROM OrderMailsOperations WHERE order_mail_item_id = @op_item_id');
       
+    // Then, delete related material property values that depend on item materials
+    let mpvRequest = new sql.Request(transaction);
+    await mpvRequest
+      .input('mat_item_id', sql.Int, id)
+      .query(`
+        DELETE mpv
+        FROM MaterialPropertyValues mpv
+        INNER JOIN OrderMailItemMaterials omim ON mpv.orderMailItemMaterialId = omim.id
+        WHERE omim.orderMailItemId = @mat_item_id
+      `);
+
     // Then, delete related materials
     let matRequest = new sql.Request(transaction);
     await matRequest
@@ -570,11 +581,15 @@ router.get('/item-materials/:orderMailItemId', async (req, res) => {
         omim.process, omim.alternative, omim.suggestion, omim.drawType, 
         omim.gross_length as grossLength, 
         omim.weight, omim.pieceQty, omim.totalQty, omim.priceEuro, 
-        omim.priceTRY, omim.purchasePrice, omim.quoteLink, omim.volume, 
+        omim.priceTRY, omim.priceDolar, omim.pricePaund, omim.quoteLink, omim.volume, 
         omim.processedWeight, omim.chipWeight, omim.grossAmount, omim.netAmount,
+        omim.originalSection, omim.sectionUnitWeight, omim.pieceUnitWeight, omim.wasteWeightWith1Percent, omim.quantityAt3000mm, omim.chipSalePrice,
+        omim.rawMaterialId,
+        r.rawMaterialName as rawMaterialName,
         mt.Name as materialTypeName 
       FROM OrderMailItemMaterials omim
       LEFT JOIN MaterialTypes mt ON omim.materialTypeId = mt.Id
+      LEFT JOIN [libal1].[dbo].[RawMaterials] r ON r.ID = omim.rawMaterialId
       WHERE omim.orderMailItemId = @orderMailItemId
     `, { orderMailItemId });
     res.json(result.recordset);
@@ -590,6 +605,13 @@ router.post('/item-materials', async (req, res) => {
       orderMailItemId,
       materialTypeId,
       originalMaterial,
+      originalSection,
+      sectionUnitWeight,
+      pieceUnitWeight,
+      wasteWeightWith1Percent,
+      quantityAt3000mm,
+      chipSalePrice,
+      rawMaterialId,
       process,
       alternative,
       suggestion,
@@ -600,7 +622,8 @@ router.post('/item-materials', async (req, res) => {
       totalQty,
       priceEuro,
       priceTRY,
-      purchasePrice,
+      priceDolar,
+      pricePaund,
       quoteLink,
       volume,
       processedWeight,
@@ -614,19 +637,22 @@ router.post('/item-materials', async (req, res) => {
     
     const result = await executeQuery(
       `INSERT INTO OrderMailItemMaterials (
-        orderMailItemId, materialTypeId, originalMaterial, process, alternative, suggestion,
-        drawType, gross_length, weight, pieceQty, totalQty, priceEuro, priceTRY, purchasePrice,
+        orderMailItemId, materialTypeId, originalMaterial, rawMaterialId, process, alternative, suggestion,
+        originalSection, sectionUnitWeight, pieceUnitWeight, wasteWeightWith1Percent, quantityAt3000mm, chipSalePrice,
+        drawType, gross_length, weight, pieceQty, totalQty, priceEuro, priceTRY, priceDolar, pricePaund,
         quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
       )
       OUTPUT INSERTED.*
       VALUES (
-        @orderMailItemId, @materialTypeId, @originalMaterial, @process, @alternative, @suggestion,
-        @drawType, @grossLength, @weight, @pieceQty, @totalQty, @priceEuro, @priceTRY, @purchasePrice,
+        @orderMailItemId, @materialTypeId, @originalMaterial, @rawMaterialId, @process, @alternative, @suggestion,
+        @originalSection, @sectionUnitWeight, @pieceUnitWeight, @wasteWeightWith1Percent, @quantityAt3000mm, @chipSalePrice,
+        @drawType, @grossLength, @weight, @pieceQty, @totalQty, @priceEuro, @priceTRY, @priceDolar, @pricePaund,
         @quoteLink, @volume, @processedWeight, @chipWeight, @grossAmount, @netAmount
       )`,
       {
-        orderMailItemId, materialTypeId, originalMaterial, process, alternative, suggestion,
-        drawType, grossLength, weight, pieceQty: pieceQtyValue, totalQty, priceEuro, priceTRY, purchasePrice,
+        orderMailItemId, materialTypeId, originalMaterial, rawMaterialId, process, alternative, suggestion,
+        originalSection, sectionUnitWeight, pieceUnitWeight, wasteWeightWith1Percent, quantityAt3000mm, chipSalePrice,
+        drawType, grossLength, weight, pieceQty: pieceQtyValue, totalQty, priceEuro, priceTRY, priceDolar, pricePaund,
         quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
       }
     );
@@ -643,6 +669,13 @@ router.put('/item-materials/:id', async (req, res) => {
     const {
       materialTypeId,
       originalMaterial,
+      originalSection,
+      sectionUnitWeight,
+      pieceUnitWeight,
+      wasteWeightWith1Percent,
+      quantityAt3000mm,
+      chipSalePrice,
+      rawMaterialId,
       process,
       alternative,
       suggestion,
@@ -653,7 +686,8 @@ router.put('/item-materials/:id', async (req, res) => {
       totalQty,
       priceEuro,
       priceTRY,
-      purchasePrice,
+      priceDolar,
+      pricePaund,
       quoteLink,
       volume,
       processedWeight,
@@ -669,6 +703,13 @@ router.put('/item-materials/:id', async (req, res) => {
       `UPDATE OrderMailItemMaterials SET 
         materialTypeId = @materialTypeId,
         originalMaterial = @originalMaterial,
+        originalSection = @originalSection,
+        sectionUnitWeight = @sectionUnitWeight,
+        pieceUnitWeight = @pieceUnitWeight,
+        wasteWeightWith1Percent = @wasteWeightWith1Percent,
+        quantityAt3000mm = @quantityAt3000mm,
+        chipSalePrice = @chipSalePrice,
+        rawMaterialId = @rawMaterialId,
         process = @process,
         alternative = @alternative,
         suggestion = @suggestion,
@@ -679,7 +720,8 @@ router.put('/item-materials/:id', async (req, res) => {
         totalQty = @totalQty,
         priceEuro = @priceEuro,
         priceTRY = @priceTRY,
-        purchasePrice = @purchasePrice,
+        priceDolar = @priceDolar,
+        pricePaund = @pricePaund,
         quoteLink = @quoteLink,
         volume = @volume,
         processedWeight = @processedWeight,
@@ -689,14 +731,46 @@ router.put('/item-materials/:id', async (req, res) => {
         updated_at = GETDATE()
       WHERE id = @id`,
       {
-        id, materialTypeId, originalMaterial, process, alternative, suggestion,
-        drawType, grossLength, weight, pieceQty: pieceQtyValue, totalQty, priceEuro, priceTRY, purchasePrice,
+        id, materialTypeId, originalMaterial, originalSection, sectionUnitWeight, pieceUnitWeight, wasteWeightWith1Percent, quantityAt3000mm, chipSalePrice, rawMaterialId, process, alternative, suggestion,
+        drawType, grossLength, weight, pieceQty: pieceQtyValue, totalQty, priceEuro, priceTRY, priceDolar, pricePaund,
         quoteLink, volume, processedWeight, chipWeight, grossAmount, netAmount
       }
     );
     res.json({ message: 'OrderMailItemMaterial updated' });
   } catch (error) {
     res.status(500).json({ error: 'OrderMailItemMaterials update error', details: error.message });
+  }
+});
+
+// --- Raw materials minimal list for dropdown ---
+// GET /api/order-mail-management/raw-materials
+router.get('/raw-materials', async (req, res) => {
+  try {
+    const { search = '', activeOnly = 'true', top = '100' } = req.query;
+    const params = {};
+    let where = 'WHERE 1=1';
+    if (activeOnly === 'true') {
+      where += ' AND [Active] = 1';
+    }
+    if (search) {
+      where += ' AND ([rawMaterialName] LIKE @search OR [rawMaterialStandardNO] LIKE @search)';
+      params.search = `%${search}%`;
+    }
+    const query = `
+      SELECT TOP(${parseInt(top, 10) || 100})
+        [ID] as id,
+        [rawMaterialName],
+        [rawMaterialStandardNO],
+        [specificWeight],
+        [Active]
+      FROM [libal1].[dbo].[RawMaterials]
+      ${where}
+      ORDER BY [rawMaterialName] ASC
+    `;
+    const result = await executeQuery(query, params);
+    res.json(result.recordset);
+  } catch (error) {
+    res.status(500).json({ error: 'RawMaterials list error', details: error.message });
   }
 });
 

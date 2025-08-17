@@ -30,7 +30,7 @@ router.get('/groups', async (req, res) => {
     
     const query = `
       SELECT *
-      FROM [LIBALSYS_NEW].[db_accessadmin].[rawMaterialsGroups]
+      FROM [libal1].[db_accessadmin].[rawMaterialsGroups]
       WHERE Active = 1
       ORDER BY groupName;
     `;
@@ -116,9 +116,9 @@ router.get('/', async (req, res) => {
       SELECT r.*, 
              g.groupName as rawMaterialGroupName,
              s.StandardName as rawMaterialStandardName
-      FROM [LIBALSYS_NEW].[db_accessadmin].[rawMaterials] r
-      LEFT JOIN [LIBALSYS_NEW].[db_accessadmin].[rawMaterialsGroups] g ON r.rawMaterialGroupID = g.ID
-      LEFT JOIN [LIBALSYS_NEW].[db_accessadmin].[rawMaterialStandards] s ON r.rawMaterialStandardID = s.ID
+      FROM [libal1].[db_accessadmin].[rawMaterials] r
+      LEFT JOIN [libal1].[db_accessadmin].[rawMaterialsGroups] g ON r.rawMaterialGroupID = g.ID
+      LEFT JOIN [libal1].[db_accessadmin].[rawMaterialStandards] s ON r.rawMaterialStandardID = s.ID
       ${whereCondition}
       ${orderByClause}
       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;
@@ -149,7 +149,7 @@ router.get('/', async (req, res) => {
 
     const countQuery = `
       SELECT COUNT(*) AS totalCount
-      FROM [LIBALSYS_NEW].[db_accessadmin].[rawMaterials] r
+      FROM [libal1].[db_accessadmin].[rawMaterials] r
       ${whereCondition};
     `;
 
@@ -186,9 +186,9 @@ router.get('/:id', async (req, res) => {
       SELECT r.*,
              g.groupName as rawMaterialGroupName,
              s.StandardName as rawMaterialStandardName
-      FROM [LIBALSYS_NEW].[db_accessadmin].[rawMaterials] r
-      LEFT JOIN [LIBALSYS_NEW].[db_accessadmin].[rawMaterialsGroups] g ON r.rawMaterialGroupID = g.ID
-      LEFT JOIN [LIBALSYS_NEW].[db_accessadmin].[rawMaterialStandards] s ON r.rawMaterialStandardID = s.ID
+      FROM [libal1].[db_accessadmin].[rawMaterials] r
+      LEFT JOIN [libal1].[db_accessadmin].[rawMaterialsGroups] g ON r.rawMaterialGroupID = g.ID
+      LEFT JOIN [libal1].[db_accessadmin].[rawMaterialStandards] s ON r.rawMaterialStandardID = s.ID
       WHERE r.ID = @id;
     `;
 
@@ -230,7 +230,7 @@ router.post('/', async (req, res) => {
     await pool.connect();
 
     const query = `
-      INSERT INTO [LIBALSYS_NEW].[db_accessadmin].[rawMaterials] (
+      INSERT INTO [libal1].[db_accessadmin].[rawMaterials] (
         [rawMaterialGroupID], [rawMaterialStandardID], [rawMaterialName],
         [rawMaterialStandardNO], [specificWeight], [info], [Active],
         [devCode], [createdDate], [createdBy]
@@ -316,7 +316,7 @@ router.put('/:id', async (req, res) => {
     }
 
     const query = `
-      UPDATE [LIBALSYS_NEW].[db_accessadmin].[rawMaterials]
+      UPDATE [libal1].[db_accessadmin].[rawMaterials]
       SET ${setClauses.join(', ')}
       WHERE ID = @id
     `;
@@ -347,7 +347,7 @@ router.delete('/:id', async (req, res) => {
     await pool.connect();
 
     const query = `
-      UPDATE [LIBALSYS_NEW].[db_accessadmin].[rawMaterials]
+      UPDATE [libal1].[db_accessadmin].[rawMaterials]
       SET Active = 0
       WHERE ID = @id
     `;
