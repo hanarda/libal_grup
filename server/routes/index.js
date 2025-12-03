@@ -2,7 +2,7 @@ import express from 'express';
 import suppliersRoutes from './suppliers.js';
 import customersRoutes from './customers.js';
 import rawMaterialsRoutes from './raw-materials.js';
-import rawMaterialManagementRoutes from './rawMaterialManagement.js';
+import rawMaterialManagementRoutes from './rawMaterialManagement.jz';
 import machineManagementRoutes from './machineManagement.js';
 import orderMailManagementRoutes from './orderMailManagement.js';
 

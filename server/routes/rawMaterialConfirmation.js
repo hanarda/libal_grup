@@ -1,6 +1,6 @@
 import express from 'express';
 import sql from 'mssql';
-import { poolConnect } from '../db/config.js';
+import { poolConnect } from '../db/stajconfig.js';
 
 const router = express.Router();
 

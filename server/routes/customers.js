@@ -1,5 +1,5 @@
 import express from 'express';
-import { pool } from '../db/config.js';
+import { pool } from '../db/stajconfig.js';
 import sql from 'mssql'; // Import sql object for types
 import multer from 'multer';
 import path from 'path';

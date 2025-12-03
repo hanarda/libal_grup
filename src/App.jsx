@@ -428,6 +428,17 @@ function App() {
             closeOnClick
             rtl={false}
             pauseOnFocusLoss
+            style={{ zIndex: 9999999, position: 'fixed', top: '20px', right: '20px' }}
+            toastStyle={{
+              backgroundColor: '#0c4a6e',
+              color: 'white',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+              borderRadius: '4px',
+              margin: '10px 0',
+              padding: '12px 24px'
+            }}
+            bodyStyle={{ margin: 0 }}
+            closeButton={false}
             draggable
             pauseOnHover
             theme="light"
