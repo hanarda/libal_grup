@@ -3,12 +3,12 @@
 
 export const STATIC_AUTH_CONFIG = {
   // Enable/disable static authentication
-  enabled: true,
+  enabled: false,
   
   // Static user credentials
   credentials: {
-    username: 'admin',
-    password: 'admin123'
+    username: '',
+    password: ''
   },
   
   // User data returned after successful authentication

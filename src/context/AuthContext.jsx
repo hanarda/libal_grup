@@ -20,7 +20,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (username, password) => {
     try {
-      // First, check if the credentials match the static user
+      // Try API authentication; client-side static credentials are disabled.
       if (validateStaticCredentials(username, password)) {
         // Authenticate with static user
         const userData = getStaticUserData();
